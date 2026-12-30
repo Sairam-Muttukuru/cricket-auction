@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { INR_CRORE, INR_LAKH, IPL_TEAMS, getTeamNeeds } from '@cricket-auction/shared';
 import {
   addUserChat,
+  autoAdvanceNextPlayer,
   autoAssignMissingPlayers,
   claimTeam,
   createInitialRoomState,
@@ -228,5 +229,28 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
     expect(afterNeeds.openerCount).toBeGreaterThanOrEqual(1);
     expect(csk.spentAmount).toBe(csk.squad.reduce((sum, p) => sum + p.price, 0));
     expect(csk.squad.every((p) => p.autoAssigned)).toBe(true);
+    expect(csk.squad[0].stats).toBeTruthy();
+  });
+
+  it('schedules and executes auto-advance to the next player after SOLD', () => {
+    const state = setupLiveRoom();
+    const firstPlayerId = state.currentLot.playerId;
+
+    submitBid(state, 'p_admin', 2 * INR_CRORE, 2100);
+    const sold = finalizeCurrentLot(state, { actorId: 'p_admin', requireAdmin: true, nowMs: 2500 });
+    expect(sold.ok).toBe(true);
+    expect(state.nextPlayerAtMs).toBe(2500 + 3800);
+    expect(state.currentLot).toBeNull();
+
+    // Purchased squad record preserves real stats for Participating Teams view
+    const csk = state.teams.find((t) => t.id === 'csk');
+    expect(csk.squad[0].stats).toBeTruthy();
+
+    // Auto-advance alarm opens the next player automatically (no admin click needed!)
+    const adv = autoAdvanceNextPlayer(state, 6400);
+    expect(adv.ok).toBe(true);
+    expect(state.currentLot).not.toBeNull();
+    expect(state.currentLot.playerId).not.toBe(firstPlayerId);
+    expect(state.nextPlayerAtMs).toBeNull();
   });
 });

@@ -23,6 +23,249 @@ import { TeamLogo } from '../components/TeamLogo.jsx';
 
 const REACTION_EMOJIS = ['🔥', '🔨', '💰', '😱', '👏', '🏏', '😂', '💎'];
 
+function formatMiniStat(player) {
+  const s = player?.stats;
+  if (!s || !s.matches) return player?.country || '';
+  if (player.role === 'pace_bowler' || player.role === 'spin_bowler') {
+    return `${s.matches}m • ${s.wickets}w • ${s.economy}e`;
+  }
+  if (player.role === 'all_rounder') {
+    return `${s.matches}m • ${s.runs}r • ${s.wickets}w`;
+  }
+  return `${s.matches}m • ${s.runs}r • SR ${s.strikeRate}`;
+}
+
+function PlayerThumb({ player, size = 'sm' }) {
+  const dims = size === 'md' ? 'h-10 w-10 rounded-xl' : 'h-8 w-8 rounded-lg';
+  return (
+    <div className={`relative shrink-0 overflow-hidden border border-[#94b3e0]/20 bg-[#0b1221] ${dims}`}>
+      {player?.photo ? (
+        <img
+          src={player.photo}
+          alt={player.name}
+          loading="lazy"
+          className="h-full w-full object-cover object-top"
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#142342] to-[#080e1d] text-[10px] font-black text-[#ebd094]">
+          {getInitials(player?.name)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Deterministic confetti particles colored to match the winning IPL franchise!
+const CONFETTI_SEEDS = Array.from({ length: 24 }, (_, i) => ({
+  id: i,
+  left: 6 + ((i * 37) % 88),
+  x: ((i % 2 === 0 ? 1 : -1) * (18 + (i * 19) % 75)),
+  y: 170 + ((i * 29) % 160),
+  rot: (i % 2 === 0 ? 1 : -1) * (280 + ((i * 53) % 420)),
+  delay: (i % 6) * 0.08,
+  dur: 1.9 + (i % 4) * 0.25,
+  size: i % 3 === 0 ? 'h-2.5 w-2.5 rounded-full' : 'h-2 w-3.5 rounded-[2px]',
+}));
+
+function SoldCelebrationCard({ result, player, team, nextInSec, isAdmin, onNextNow, unsoldCount, onReauction }) {
+  const accent = result.teamColor || team?.color || '#dfb462';
+
+  return (
+    <div
+      className="anim-sold-burst relative overflow-hidden rounded-2xl border p-6 text-center sm:p-8"
+      style={{
+        borderColor: `${accent}88`,
+        background: `radial-gradient(ellipse 80% 65% at 50% 25%, ${accent}30, rgba(9,16,31,0.96) 68%)`,
+        boxShadow: `0 0 60px -18px ${accent}80`,
+      }}
+    >
+      {/* Team-colored confetti burst */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {CONFETTI_SEEDS.map((c) => (
+          <span
+            key={c.id}
+            className={`anim-confetti absolute top-4 ${c.size}`}
+            style={{
+              left: `${c.left}%`,
+              backgroundColor: c.id % 3 === 0 ? '#ffffff' : c.id % 3 === 1 ? accent : '#ebd094',
+              '--cf-x': `${c.x}px`,
+              '--cf-y': `${c.y}px`,
+              '--cf-rot': `${c.rot}deg`,
+              '--cf-delay': `${c.delay}s`,
+              '--cf-dur': `${c.dur}s`,
+            }}
+          />
+        ))}
+      </div>
+
+      <div className="relative z-10 flex flex-col items-center">
+        <span
+          className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.24em]"
+          style={{
+            borderColor: `${accent}80`,
+            backgroundColor: `${accent}22`,
+            color: '#fff',
+          }}
+        >
+          SOLD • HAMMER DOWN
+        </span>
+
+        {/* Player Photo + Winning Team Logo Lockup */}
+        <div className="mt-6 flex items-center justify-center gap-4 sm:gap-6">
+          <div
+            className="relative h-28 w-24 overflow-hidden rounded-2xl border-2 bg-[#060a14] shadow-2xl sm:h-32 sm:w-28"
+            style={{ borderColor: accent }}
+          >
+            {player?.photo ? (
+              <img
+                src={player.photo}
+                alt={result.playerName}
+                className="h-full w-full object-cover object-top"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center font-display text-3xl font-black text-[#ebd094]">
+                {getInitials(result.playerName)}
+              </div>
+            )}
+          </div>
+
+          <div
+            className="flex h-10 w-10 items-center justify-center rounded-full text-lg font-black text-white"
+            style={{ backgroundColor: `${accent}35` }}
+          >
+            →
+          </div>
+
+          <div className="relative">
+            <div
+              className="anim-halo-pulse pointer-events-none absolute -inset-3 rounded-3xl blur-xl"
+              style={{ backgroundColor: accent }}
+            />
+            <TeamLogo
+              team={team}
+              teamId={result.teamId}
+              code={result.teamCode}
+              color={accent}
+              size="xl"
+              className="relative scale-110"
+            />
+          </div>
+        </div>
+
+        <h2 className="mt-5 font-display text-3xl font-black tracking-tight text-white sm:text-4xl">
+          {result.playerName}
+        </h2>
+        <div className="mt-1 text-sm font-semibold" style={{ color: accent }}>
+          Acquired by {result.teamName || team?.name || result.teamCode}
+        </div>
+
+        <div
+          className="mt-4 inline-flex items-baseline gap-2 rounded-2xl border px-6 py-2.5 font-display text-3xl font-black tabular-nums text-white shadow-xl"
+          style={{
+            borderColor: `${accent}70`,
+            backgroundColor: 'rgba(6,10,20,0.75)',
+          }}
+        >
+          {formatInr(result.price)}
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          {nextInSec > 0 && (
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#94b3e0]/20 bg-[#060a14]/70 px-4 py-1.5 text-xs font-semibold text-[#cbd5e1]">
+              <span
+                className="h-2 w-2 animate-pulse rounded-full"
+                style={{ backgroundColor: accent }}
+              />
+              Next player in {nextInSec}s…
+            </span>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onNextNow}
+              className="rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-white/20"
+            >
+              Skip Wait →
+            </button>
+          )}
+          {isAdmin && unsoldCount > 0 && nextInSec === 0 && (
+            <button
+              type="button"
+              onClick={onReauction}
+              className="rounded-xl border border-[#dfb462]/40 bg-[#dfb462]/15 px-4 py-2 text-xs font-bold text-[#f6e2b3]"
+            >
+              Re-Auction Unsold ({unsoldCount})
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Crisp monochrome inline SVG icons for the professional Admin Control Deck
+function Icon({ name }) {
+  const cls = 'h-3.5 w-3.5 shrink-0';
+  switch (name) {
+    case 'gavel':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M14 5l5 5" /><path d="M11 8l5 5" /><path d="M9.5 14.5L4 20" /><path d="M12.5 6.5l5 5-3 3-5-5 3-3z" />
+        </svg>
+      );
+    case 'skip':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <polygon points="5 4 15 12 5 20 5 4" /><line x1="19" y1="5" x2="19" y2="19" />
+        </svg>
+      );
+    case 'fastforward':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <polygon points="13 19 22 12 13 5 13 19" /><polygon points="2 19 11 12 2 5 2 19" />
+        </svg>
+      );
+    case 'undo':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+        </svg>
+      );
+    case 'pause':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+          <line x1="8" y1="5" x2="8" y2="19" /><line x1="16" y1="5" x2="16" y2="19" />
+        </svg>
+      );
+    case 'play':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <polygon points="6 4 20 12 6 20 6 4" />
+        </svg>
+      );
+    case 'refresh':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" /><polyline points="21 3 21 9 15 9" />
+        </svg>
+      );
+    case 'sparkles':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" />
+        </svg>
+      );
+    case 'flag':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 22V4h11l-1 4h6v9h-8l1-4H4" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
 function StatPill({ label, value, highlight = false }) {
   return (
     <div className="rounded-xl border border-[#94b3e0]/14 bg-[#060a14]/75 px-2 py-2 text-center">
@@ -89,6 +332,7 @@ export function RoomPage() {
   const [wsStatus, setWsStatus] = useState('connecting'); // 'connecting' | 'open' | 'closed'
   const [toast, setToast] = useState(null); // { type, message }
   const [timeLeftSec, setTimeLeftSec] = useState(0);
+  const [nextInSec, setNextInSec] = useState(0);
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
 
   const [activeTab, setActiveTab] = useState('teams'); // 'teams' | 'chat' | 'voice' | 'sets'
@@ -279,27 +523,38 @@ export function RoomPage() {
     };
   }, [joinedName, roomCode, selfId, navigate, showToast]);
 
-  // Smooth server-synced countdown timer
+  // Smooth server-synced countdown timer (for active lot AND auto-next countdown!)
   useEffect(() => {
-    if (!room || room.status !== 'live' || !room.currentLot) {
-      if (room?.currentLot?.pausedRemainingMs) {
-        setTimeLeftSec(Math.ceil(room.currentLot.pausedRemainingMs / 1000));
-      } else {
-        setTimeLeftSec(0);
-      }
+    if (!room) {
+      setTimeLeftSec(0);
+      setNextInSec(0);
       return;
     }
 
     const updateClock = () => {
       const serverNow = Date.now() + serverOffsetMs;
-      const ms = Math.max(0, room.currentLot.deadlineAtMs - serverNow);
-      const secs = Math.ceil(ms / 1000);
-      setTimeLeftSec(secs);
 
-      if (secs > 0 && secs <= 3 && secs < prevTickRef.current && soundRef.current) {
-        playWarningTick();
+      if (room.status === 'live' && room.currentLot) {
+        const ms = Math.max(0, room.currentLot.deadlineAtMs - serverNow);
+        const secs = Math.ceil(ms / 1000);
+        setTimeLeftSec(secs);
+        setNextInSec(0);
+        if (secs > 0 && secs <= 3 && secs < prevTickRef.current && soundRef.current) {
+          playWarningTick();
+        }
+        prevTickRef.current = secs;
+      } else {
+        setTimeLeftSec(
+          room.currentLot?.pausedRemainingMs
+            ? Math.ceil(room.currentLot.pausedRemainingMs / 1000)
+            : 0
+        );
+        if (room.status === 'live' && typeof room.nextPlayerAtMs === 'number') {
+          setNextInSec(Math.max(0, Math.ceil((room.nextPlayerAtMs - serverNow) / 1000)));
+        } else {
+          setNextInSec(0);
+        }
       }
-      prevTickRef.current = secs;
     };
 
     updateClock();
@@ -1105,40 +1360,58 @@ export function RoomPage() {
                       </div>
                     </div>
                   </>
+                ) : room.lastResult?.type === 'sold' ? (
+                  <SoldCelebrationCard
+                    result={room.lastResult}
+                    player={room.players.find((p) => p.id === room.lastResult.playerId)}
+                    team={room.teams.find((t) => t.id === room.lastResult.teamId)}
+                    nextInSec={nextInSec}
+                    isAdmin={isAdmin}
+                    onNextNow={() => sendWs({ type: 'admin:next' })}
+                    unsoldCount={unsoldOrPassedCount}
+                    onReauction={() => sendWs({ type: 'admin:reauction' })}
+                  />
                 ) : (
-                  <div className="py-14 text-center">
-                    <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#ebd094]">
-                      {room.lastResult?.type === 'sold'
-                        ? `SOLD TO ${room.lastResult.teamCode}!`
-                        : room.lastResult?.type === 'set_passed'
+                  <div className="py-12 text-center">
+                    <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#ebd094]">
+                      {room.lastResult?.type === 'set_passed'
                         ? `PASSED ${room.lastResult.setName.toUpperCase()}`
                         : room.lastResult?.type === 'passed'
                         ? 'PLAYER PASSED'
+                        : room.lastResult?.type === 'unsold'
+                        ? 'PLAYER UNSOLD'
                         : 'READY FOR NEXT LOT'}
                     </div>
                     <h2 className="mt-2 font-display text-2xl font-extrabold text-white">
-                      {room.lastResult?.type === 'sold'
-                        ? `${room.lastResult.playerName} sold for ${formatInr(room.lastResult.price)}`
-                        : room.lastResult?.type === 'set_passed'
-                        ? `Skipped ${room.lastResult.passedCount} players — ready for ${currentSet?.name}`
-                        : 'Waiting for Admin to nominate the next player'}
+                      {room.lastResult?.type === 'set_passed'
+                        ? `Skipped ${room.lastResult.passedCount} players — moving to ${currentSet?.name}`
+                        : nextInSec > 0
+                        ? `Next player automatically opens in ${nextInSec}s…`
+                        : 'Waiting for next player'}
                     </h2>
+                    {nextInSec > 0 && (
+                      <div className="mx-auto mt-4 h-1.5 w-48 overflow-hidden rounded-full bg-[#94b3e0]/15">
+                        <div className="anim-progress h-full w-full bg-gradient-to-r from-[#f6e2b3] to-[#c8963e]" />
+                      </div>
+                    )}
                     {isAdmin && (
                       <div className="mt-6 flex flex-wrap justify-center gap-3">
                         <button
                           type="button"
                           onClick={() => sendWs({ type: 'admin:next' })}
-                          className="btn-sheen rounded-xl bg-gradient-to-r from-[#f6e2b3] via-[#dfb462] to-[#c8963e] px-6 py-3 text-sm font-extrabold uppercase tracking-wider text-[#0b1221]"
+                          className="btn-sheen inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#f6e2b3] via-[#dfb462] to-[#c8963e] px-6 py-3 text-sm font-extrabold uppercase tracking-wider text-[#0b1221]"
                         >
-                          {upcomingCount > 0 ? 'Next Player →' : 'Finish Auction'}
+                          <Icon name="play" />
+                          {upcomingCount > 0 ? 'Open Next Now' : 'Finish Auction'}
                         </button>
                         {unsoldOrPassedCount > 0 && (
                           <button
                             type="button"
                             onClick={() => sendWs({ type: 'admin:reauction' })}
-                            className="rounded-xl border border-[#94b3e0]/25 bg-[#111b30] px-5 py-3 text-sm font-bold text-white"
+                            className="inline-flex items-center gap-2 rounded-xl border border-[#94b3e0]/25 bg-[#111b30] px-5 py-3 text-sm font-bold text-white hover:border-[#dfb462]/45"
                           >
-                            🔁 Re-Auction Unsold ({unsoldOrPassedCount})
+                            <Icon name="refresh" />
+                            Re-Auction Unsold ({unsoldOrPassedCount})
                           </button>
                         )}
                       </div>
@@ -1147,98 +1420,138 @@ export function RoomPage() {
                 )}
               </div>
 
-              {/* Admin Special Controls Toolbar */}
+              {/* Professional Broadcast Admin Control Console */}
               {isAdmin && room.status !== 'completed' && (
-                <div className="rounded-2xl border border-[#dfb462]/28 bg-[#0b1221]/90 p-4 backdrop-blur-md">
-                  <div className="mb-2.5 flex items-center justify-between">
-                    <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#ebd094]">
-                      👑 Admin / Auctioneer Controls
-                    </span>
-                    <span className="text-[11px] text-[#8da3c4]">
-                      Only you see this panel
+                <div className="overflow-hidden rounded-2xl border border-[#dfb462]/28 bg-gradient-to-b from-[#0e172a]/95 to-[#080e1c]/95 shadow-xl backdrop-blur-xl">
+                  <div className="flex items-center justify-between border-b border-[#94b3e0]/12 bg-[#060a14]/55 px-5 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-[#dfb462]" />
+                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#ebd094]">
+                        Auctioneer Console
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-medium uppercase tracking-widest text-[#6f85a6]">
+                      Host Only • Auto-Next Enabled
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={!activeLot}
-                      onClick={() => sendWs({ type: 'admin:force_sold' })}
-                      className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-35"
-                    >
-                      🔨 Force Sold
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!activeLot}
-                      onClick={() => sendWs({ type: 'admin:pass_player' })}
-                      className="rounded-lg border border-[#dfb462]/40 bg-[#dfb462]/15 px-3 py-2 text-xs font-bold text-[#f6e2b3] transition hover:bg-[#dfb462]/25 disabled:opacity-35"
-                    >
-                      ⏭ Pass Bid
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => sendWs({ type: 'admin:pass_set', setId: room.currentSetId })}
-                      className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
-                    >
-                      ⏩ Pass Set ({currentSet?.shortName})
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!activeLot || activeLot.bids.length === 0}
-                      onClick={() => sendWs({ type: 'admin:undo_bid' })}
-                      className="rounded-lg border border-[#94b3e0]/25 bg-[#111b30] px-3 py-2 text-xs font-bold text-[#e2e8f0] transition hover:bg-white/10 disabled:opacity-35"
-                    >
-                      ↩ Undo Last Bid
-                    </button>
-                    {room.status === 'live' ? (
-                      <button
-                        type="button"
-                        onClick={() => sendWs({ type: 'admin:pause' })}
-                        className="rounded-lg border border-[#94b3e0]/25 bg-[#111b30] px-3 py-2 text-xs font-bold text-white hover:bg-white/10"
-                      >
-                        ⏸ Pause
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => sendWs({ type: 'admin:resume' })}
-                        className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200"
-                      >
-                        ▶ Resume
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      disabled={Boolean(activeLot)}
-                      onClick={() => sendWs({ type: 'admin:next' })}
-                      className="rounded-lg border border-[#dfb462]/40 bg-[#dfb462]/15 px-3 py-2 text-xs font-bold text-[#f6e2b3] disabled:opacity-35"
-                    >
-                      Next Player →
-                    </button>
-                    <button
-                      type="button"
-                      disabled={Boolean(activeLot) || unsoldOrPassedCount === 0}
-                      onClick={() => sendWs({ type: 'admin:reauction' })}
-                      className="rounded-lg border border-[#94b3e0]/25 bg-[#111b30] px-3 py-2 text-xs font-bold text-white disabled:opacity-35"
-                    >
-                      🔁 Re-Auction ({unsoldOrPassedCount})
-                    </button>
-                    <button
-                      type="button"
-                      disabled={Boolean(activeLot) || unsoldOrPassedCount === 0}
-                      onClick={() => sendWs({ type: 'admin:auto_fill' })}
-                      title="Assigns unsold/passed players to teams short of min squad based on missing roles (Indian → WK → Opener/Middle Order → Bowlers)"
-                      className="rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-35"
-                    >
-                      🤖 Smart Auto-Fill
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => sendWs({ type: 'admin:complete' })}
-                      className="rounded-lg border border-rose-500/40 bg-rose-500/12 px-3 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/20"
-                    >
-                      End &amp; Auto-Fill
-                    </button>
+
+                  <div className="grid gap-3 p-4 sm:grid-cols-3">
+                    {/* Lot Actions */}
+                    <div className="space-y-1.5">
+                      <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#6f85a6]">
+                        Active Lot
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          disabled={!activeLot}
+                          onClick={() => sendWs({ type: 'admin:force_sold' })}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#dfb462]/45 bg-gradient-to-b from-[#dfb462]/25 to-[#c8963e]/15 px-3 py-2.5 text-[11px] font-bold text-[#f6e2b3] transition hover:from-[#dfb462]/35 hover:to-[#c8963e]/25 disabled:cursor-not-allowed disabled:opacity-30"
+                        >
+                          <Icon name="gavel" />
+                          Force Sold
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!activeLot}
+                          onClick={() => sendWs({ type: 'admin:pass_player' })}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/22 bg-[#111b30] px-3 py-2.5 text-[11px] font-semibold text-[#e2e8f0] transition hover:border-[#dfb462]/40 hover:bg-[#16233d] disabled:cursor-not-allowed disabled:opacity-30"
+                        >
+                          <Icon name="skip" />
+                          Pass Player
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!activeLot || activeLot.bids.length === 0}
+                          onClick={() => sendWs({ type: 'admin:undo_bid' })}
+                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/18 bg-[#0b1221] px-3 py-2 text-[11px] font-semibold text-[#cbd5e1] transition hover:border-[#94b3e0]/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                        >
+                          <Icon name="undo" />
+                          Undo Last Bid
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Flow Controls */}
+                    <div className="space-y-1.5">
+                      <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#6f85a6]">
+                        Flow Control
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {room.status === 'live' ? (
+                          <button
+                            type="button"
+                            onClick={() => sendWs({ type: 'admin:pause' })}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/22 bg-[#111b30] px-3 py-2.5 text-[11px] font-semibold text-white transition hover:border-[#dfb462]/45 hover:bg-[#16233d]"
+                          >
+                            <Icon name="pause" />
+                            Pause
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => sendWs({ type: 'admin:resume' })}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+                          >
+                            <Icon name="play" />
+                            Resume
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={Boolean(activeLot)}
+                          onClick={() => sendWs({ type: 'admin:next' })}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#dfb462]/35 bg-[#dfb462]/12 px-3 py-2.5 text-[11px] font-bold text-[#f6e2b3] transition hover:bg-[#dfb462]/22 disabled:cursor-not-allowed disabled:opacity-30"
+                        >
+                          <Icon name="play" />
+                          Next Now
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => sendWs({ type: 'admin:pass_set', setId: room.currentSetId })}
+                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/20 bg-[#0b1221] px-3 py-2 text-[11px] font-semibold text-[#ebd094] transition hover:border-[#dfb462]/45 hover:bg-[#dfb462]/10"
+                        >
+                          <Icon name="fastforward" />
+                          Pass {currentSet?.shortName} Set
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Session Controls */}
+                    <div className="space-y-1.5">
+                      <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#6f85a6]">
+                        Session
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          disabled={Boolean(activeLot) || unsoldOrPassedCount === 0}
+                          onClick={() => sendWs({ type: 'admin:reauction' })}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/22 bg-[#111b30] px-2.5 py-2.5 text-[11px] font-semibold text-[#e2e8f0] transition hover:border-[#94b3e0]/45 disabled:cursor-not-allowed disabled:opacity-30"
+                        >
+                          <Icon name="refresh" />
+                          Re-Auction ({unsoldOrPassedCount})
+                        </button>
+                        <button
+                          type="button"
+                          disabled={Boolean(activeLot) || unsoldOrPassedCount === 0}
+                          onClick={() => sendWs({ type: 'admin:auto_fill' })}
+                          title="Smartly fills teams below minimum from unsold/passed players"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-500/12 px-2.5 py-2.5 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-30"
+                        >
+                          <Icon name="sparkles" />
+                          Auto-Fill
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => sendWs({ type: 'admin:complete' })}
+                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-[11px] font-bold text-rose-200 transition hover:bg-rose-500/20"
+                        >
+                          <Icon name="flag" />
+                          End Auction &amp; Auto-Fill Missing
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1397,35 +1710,86 @@ export function RoomPage() {
                           ))}
                         </div>
 
-                        {/* Compact preview of bought players (expanded or latest 3) */}
+                        {/* Detailed bought players list with real photos & stats when clicked! */}
                         {t.squad.length > 0 ? (
-                          <div className="mt-2 flex flex-wrap gap-1.5">
-                            {(isExpanded ? t.squad : t.squad.slice(-3)).map((p) => (
-                              <span
-                                key={p.id}
-                                title={p.autoAssigned ? `Auto-filled (${p.assignReason})` : undefined}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#94b3e0]/14 bg-[#0b1221]/90 px-2 py-1 text-[10px] font-semibold text-white"
-                              >
-                                <span className="max-w-[105px] truncate">{p.name}</span>
-                                {p.overseas && (
-                                  <span className="text-[8px] font-bold text-sky-300">OS</span>
-                                )}
-                                {p.autoAssigned && (
-                                  <span className="rounded bg-sky-500/25 px-1 py-0 text-[8px] font-bold uppercase text-sky-200">
-                                    AUTO
+                          isExpanded ? (
+                            <div className="mt-2.5 max-h-60 space-y-1.5 overflow-y-auto border-t border-[#94b3e0]/12 pt-2.5 pr-1">
+                              {t.squad.map((p) => {
+                                const fullP = room.players.find((rp) => rp.id === p.id) || p;
+                                return (
+                                  <div
+                                    key={p.id}
+                                    className="flex items-center justify-between gap-2 rounded-xl border border-[#94b3e0]/12 bg-[#0b1221]/90 p-2"
+                                  >
+                                    <div className="flex min-w-0 items-center gap-2.5">
+                                      <PlayerThumb player={fullP} size="md" />
+                                      <div className="min-w-0">
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="truncate text-xs font-bold text-white">
+                                            {p.name}
+                                          </span>
+                                          <span
+                                            className={`shrink-0 rounded px-1 py-0.5 text-[8px] font-bold uppercase ${
+                                              p.overseas
+                                                ? 'bg-sky-500/20 text-sky-300'
+                                                : 'bg-[#dfb462]/15 text-[#ebd094]'
+                                            }`}
+                                          >
+                                            {p.overseas ? 'OS' : 'IN'}
+                                          </span>
+                                          {p.autoAssigned && (
+                                            <span
+                                              title={p.assignReason}
+                                              className="shrink-0 rounded bg-sky-500/25 px-1 py-0.5 text-[8px] font-bold uppercase text-sky-200"
+                                            >
+                                              AUTO
+                                            </span>
+                                          )}
+                                        </div>
+                                        <div className="mt-0.5 truncate text-[10px] text-[#8da3c4]">
+                                          {PLAYER_ROLE_LABELS[p.role] || p.role} • {formatMiniStat(fullP)}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <span className="shrink-0 font-mono text-xs font-extrabold text-[#ebd094] tabular-nums">
+                                      {formatInr(p.price)}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {t.squad.slice(-3).map((p) => {
+                                const fullP = room.players.find((rp) => rp.id === p.id) || p;
+                                return (
+                                  <span
+                                    key={p.id}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#94b3e0]/14 bg-[#0b1221]/90 py-0.5 pl-0.5 pr-2 text-[10px] font-semibold text-white"
+                                  >
+                                    <span className="h-5 w-5 overflow-hidden rounded-md bg-[#111b30]">
+                                      {fullP?.photo ? (
+                                        <img src={fullP.photo} alt={p.name} className="h-full w-full object-cover object-top" />
+                                      ) : (
+                                        <span className="flex h-full w-full items-center justify-center text-[8px] font-black text-[#ebd094]">
+                                          {getInitials(p.name)}
+                                        </span>
+                                      )}
+                                    </span>
+                                    <span className="max-w-[90px] truncate">{p.name}</span>
+                                    <span className="font-mono text-[#ebd094]">
+                                      {formatInr(p.price)}
+                                    </span>
                                   </span>
-                                )}
-                                <span className="font-mono text-[#ebd094]">
-                                  {formatInr(p.price)}
+                                );
+                              })}
+                              {t.squad.length > 3 && (
+                                <span className="rounded-lg bg-[#111b30] px-2 py-1 text-[10px] font-bold text-[#9fb2cc]">
+                                  +{t.squad.length - 3} more
                                 </span>
-                              </span>
-                            ))}
-                            {!isExpanded && t.squad.length > 3 && (
-                              <span className="rounded-lg bg-[#111b30] px-2 py-1 text-[10px] font-bold text-[#9fb2cc]">
-                                +{t.squad.length - 3} more
-                              </span>
-                            )}
-                          </div>
+                              )}
+                            </div>
+                          )
                         ) : (
                           <div className="mt-1.5 text-[10px] text-[#5c7291]">
                             No players bought yet
@@ -1556,6 +1920,8 @@ function RoomSidebar({
   voicePeerMap,
   sendWs,
 }) {
+  const [openSetId, setOpenSetId] = useState(room.currentSetId || 'marquee');
+
   const tabs = [
     { id: 'teams', label: 'Teams (11)' },
     { id: 'chat', label: 'Chat' },
@@ -1751,57 +2117,114 @@ function RoomSidebar({
         )}
 
         {activeTab === 'sets' && (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {room.sets.map((s) => {
               const setPlayers = room.players.filter((p) => p.setId === s.id);
               const soldCount = setPlayers.filter((p) => p.status === 'sold').length;
               const upcomingCount = setPlayers.filter((p) => p.status === 'upcoming').length;
+              const isOpen = openSetId === s.id;
               return (
                 <div
                   key={s.id}
-                  className="rounded-xl border border-[#94b3e0]/14 bg-[#060a14]/70 p-3"
+                  className="overflow-hidden rounded-xl border border-[#94b3e0]/15 bg-[#060a14]/75"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-xs font-extrabold text-white">{s.name}</div>
-                      <div className="text-[10px] text-[#8da3c4]">
-                        {soldCount} sold • {upcomingCount} left
+                  <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setOpenSetId(isOpen ? null : s.id)}
+                      className="flex flex-1 items-center gap-2 text-left"
+                    >
+                      <span className="text-[10px] text-[#8da3c4]">
+                        {isOpen ? '▾' : '▸'}
+                      </span>
+                      <div>
+                        <div className="text-xs font-extrabold text-white">{s.name}</div>
+                        <div className="text-[10px] text-[#8da3c4]">
+                          {soldCount} sold • {upcomingCount} left • {setPlayers.length} total
+                        </div>
                       </div>
-                    </div>
+                    </button>
                     {isAdmin && upcomingCount > 0 && (
                       <button
                         type="button"
                         onClick={() => sendWs({ type: 'admin:pass_set', setId: s.id })}
-                        className="rounded-lg border border-amber-400/35 bg-amber-500/12 px-2.5 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-500/20"
+                        className="rounded-lg border border-[#dfb462]/35 bg-[#dfb462]/12 px-2.5 py-1 text-[10px] font-bold text-[#f6e2b3] hover:bg-[#dfb462]/22"
                       >
                         Pass Set
                       </button>
                     )}
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {setPlayers.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        disabled={!isAdmin || p.status === 'sold'}
-                        onClick={() =>
-                          isAdmin && p.status !== 'sold' && sendWs({ type: 'admin:nominate', playerId: p.id })
-                        }
-                        title={isAdmin && p.status !== 'sold' ? `Nominate ${p.name}` : p.status}
-                        className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition ${
-                          p.status === 'live'
-                            ? 'bg-[#dfb462] text-[#060a14]'
-                            : p.status === 'sold'
-                            ? 'bg-emerald-500/15 text-emerald-300 line-through opacity-75'
-                            : p.status === 'passed' || p.status === 'unsold'
-                            ? 'bg-slate-800 text-slate-400 hover:text-white'
-                            : 'bg-[#111b30] text-[#cbd5e1] hover:border-[#dfb462]'
-                        }`}
-                      >
-                        {p.name.split(' ').slice(-1)[0]}
-                      </button>
-                    ))}
-                  </div>
+
+                  {isOpen && (
+                    <div className="max-h-72 space-y-1.5 overflow-y-auto border-t border-[#94b3e0]/10 p-2">
+                      {setPlayers.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          disabled={!isAdmin || p.status === 'sold'}
+                          onClick={() =>
+                            isAdmin && p.status !== 'sold' && sendWs({ type: 'admin:nominate', playerId: p.id })
+                          }
+                          className={`flex w-full items-center justify-between gap-2 rounded-xl border p-2 text-left transition ${
+                            p.status === 'live'
+                              ? 'border-[#dfb462]/60 bg-[#dfb462]/15'
+                              : p.status === 'sold'
+                              ? 'border-emerald-500/20 bg-emerald-500/[0.06] opacity-75'
+                              : p.status === 'passed' || p.status === 'unsold'
+                              ? 'border-[#94b3e0]/10 bg-[#0b1221]/50 opacity-80 hover:border-[#dfb462]/40'
+                              : 'border-[#94b3e0]/12 bg-[#0b1221]/85 hover:border-[#dfb462]/45'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <PlayerThumb player={p} size="sm" />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1">
+                                <span
+                                  className={`truncate text-[11px] font-bold ${
+                                    p.status === 'sold' ? 'text-emerald-200 line-through' : 'text-white'
+                                  }`}
+                                >
+                                  {p.name}
+                                </span>
+                                <span
+                                  className={`shrink-0 rounded px-1 text-[8px] font-bold uppercase ${
+                                    p.overseas
+                                      ? 'bg-sky-500/20 text-sky-300'
+                                      : 'bg-[#dfb462]/15 text-[#ebd094]'
+                                  }`}
+                                >
+                                  {p.overseas ? 'OS' : 'IN'}
+                                </span>
+                              </div>
+                              <div className="truncate text-[9px] text-[#8da3c4]">
+                                {formatMiniStat(p)}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="shrink-0 text-right">
+                            {p.status === 'live' ? (
+                              <span className="rounded bg-[#dfb462] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#060a14]">
+                                LIVE
+                              </span>
+                            ) : p.status === 'sold' ? (
+                              <span className="font-mono text-[10px] font-bold text-emerald-300">
+                                {formatInr(p.soldPrice || p.basePrice)}
+                              </span>
+                            ) : p.status === 'passed' || p.status === 'unsold' ? (
+                              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[8px] font-bold uppercase text-slate-300">
+                                {p.status}
+                              </span>
+                            ) : (
+                              <span className="font-mono text-[10px] font-bold text-[#ebd094]">
+                                {formatInr(p.basePrice)}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })}

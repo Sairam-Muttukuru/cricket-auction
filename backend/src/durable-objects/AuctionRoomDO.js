@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
   addUserChat,
+  autoAdvanceNextPlayer,
   autoAssignMissingPlayers,
   buildClientSnapshot,
   claimTeam,
@@ -70,16 +71,17 @@ export class AuctionRoomDO extends DurableObject {
   }
 
   async syncAlarm() {
-    if (
-      this.state &&
-      this.state.status === 'live' &&
-      this.state.currentLot &&
-      typeof this.state.currentLot.deadlineAtMs === 'number'
-    ) {
-      await this.ctx.storage.setAlarm(this.state.currentLot.deadlineAtMs);
-    } else {
-      await this.ctx.storage.deleteAlarm();
+    if (this.state && this.state.status === 'live') {
+      if (this.state.currentLot && typeof this.state.currentLot.deadlineAtMs === 'number') {
+        await this.ctx.storage.setAlarm(this.state.currentLot.deadlineAtMs);
+        return;
+      }
+      if (typeof this.state.nextPlayerAtMs === 'number') {
+        await this.ctx.storage.setAlarm(this.state.nextPlayerAtMs);
+        return;
+      }
     }
+    await this.ctx.storage.deleteAlarm();
   }
 
   broadcast(payload, excludeId = null) {
@@ -511,20 +513,41 @@ export class AuctionRoomDO extends DurableObject {
 
   async alarm() {
     await this.ensureLoaded();
-    if (!this.state || this.state.status !== 'live' || !this.state.currentLot) return;
+    if (!this.state || this.state.status !== 'live') return;
 
     const nowMs = Date.now();
-    // Guard against slightly early alarm fires
-    if (nowMs + 250 < this.state.currentLot.deadlineAtMs) {
-      await this.ctx.storage.setAlarm(this.state.currentLot.deadlineAtMs);
+
+    // Case 1: Active bidding lot expired -> finalize SOLD/UNSOLD & schedule auto-next!
+    if (this.state.currentLot) {
+      if (nowMs + 250 < this.state.currentLot.deadlineAtMs) {
+        await this.ctx.storage.setAlarm(this.state.currentLot.deadlineAtMs);
+        return;
+      }
+
+      const res = finalizeCurrentLot(this.state, { requireAdmin: false, nowMs });
+      if (res.ok) {
+        await this.saveState();
+        await this.syncAlarm();
+        this.broadcast({ type: 'lot:result', result: res.result });
+        this.broadcastState();
+      }
       return;
     }
 
-    const res = finalizeCurrentLot(this.state, { requireAdmin: false, nowMs });
-    if (res.ok) {
+    // Case 2: Celebration finished -> automatically bring the next player on the block!
+    if (typeof this.state.nextPlayerAtMs === 'number') {
+      if (nowMs + 150 < this.state.nextPlayerAtMs) {
+        await this.ctx.storage.setAlarm(this.state.nextPlayerAtMs);
+        return;
+      }
+      const nextRes = autoAdvanceNextPlayer(this.state, nowMs);
       await this.saveState();
-      this.broadcast({ type: 'lot:result', result: res.result });
-      this.broadcastState();
+      await this.syncAlarm();
+      if (nextRes.ok) {
+        this.broadcastState();
+      } else {
+        this.broadcastState();
+      }
     }
   }
 }

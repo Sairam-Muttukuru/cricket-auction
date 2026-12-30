@@ -89,6 +89,7 @@ export function createInitialRoomState({
     currentLot: null,
     // Strict FIFO monotonic sequence counter for bid priority fairness
     bidSeqCounter: 0,
+    nextPlayerAtMs: null, // auto-opens next player after celebration delay
     lastResult: null, // { type: 'sold'|'unsold'|'passed'|'set_passed', ... }
     chat: [
       {
@@ -220,6 +221,7 @@ function openLotForPlayer(state, player, nowMs = Date.now()) {
   state.currentSetId = player.setId;
   state.status = 'live';
   state.lastResult = null;
+  state.nextPlayerAtMs = null;
 
   const deadlineAtMs = nowMs + state.config.bidTimerSeconds * 1000;
   state.currentLot = {
@@ -500,7 +502,10 @@ export function submitBid(state, participantId, requestedAmount, nowMs = Date.no
   return { ok: true, bid: bidEntry, deadlineAtMs: lot.deadlineAtMs };
 }
 
-export function finalizeCurrentLot(state, { actorId = null, requireAdmin = false, nowMs = Date.now() } = {}) {
+export function finalizeCurrentLot(
+  state,
+  { actorId = null, requireAdmin = false, nowMs = Date.now(), autoAdvanceMs = 3800 } = {}
+) {
   if (requireAdmin) {
     const err = assertAdmin(state, actorId);
     if (err) return err;
@@ -530,6 +535,7 @@ export function finalizeCurrentLot(state, { actorId = null, requireAdmin = false
         price: lot.currentBid,
         bidSeq: lot.highestBidSeq,
         photo: player.photo || null,
+        stats: player.stats || null,
       });
 
       state.lastResult = {
@@ -561,13 +567,15 @@ export function finalizeCurrentLot(state, { actorId = null, requireAdmin = false
   }
 
   state.currentLot = null;
+  const hasMore = Boolean(findNextUpcomingPlayer(state, state.currentSetId));
+  state.nextPlayerAtMs = hasMore && state.status === 'live' ? nowMs + autoAdvanceMs : null;
   return { ok: true, result: state.lastResult };
 }
 
 /**
  * Admin: Pass / skip the current active player immediately (marks 'passed').
  */
-export function passCurrentPlayer(state, actorId, nowMs = Date.now()) {
+export function passCurrentPlayer(state, actorId, nowMs = Date.now(), autoAdvanceMs = 2400) {
   const err = assertAdmin(state, actorId);
   if (err) return err;
 
@@ -588,6 +596,8 @@ export function passCurrentPlayer(state, actorId, nowMs = Date.now()) {
   }
 
   state.currentLot = null;
+  const hasMore = Boolean(findNextUpcomingPlayer(state, state.currentSetId));
+  state.nextPlayerAtMs = hasMore && state.status === 'live' ? nowMs + autoAdvanceMs : null;
   return { ok: true, result: state.lastResult };
 }
 
@@ -633,6 +643,9 @@ export function passSet(state, actorId, setId, nowMs = Date.now()) {
 
   if (next) {
     state.currentSetId = next.setId;
+    state.nextPlayerAtMs = state.status === 'live' ? nowMs + 2400 : null;
+  } else {
+    state.nextPlayerAtMs = null;
   }
   return { ok: true, passedCount, nextSetId: next?.setId || null };
 }
@@ -676,6 +689,7 @@ export function pauseAuction(state, actorId, nowMs = Date.now()) {
   }
 
   state.status = 'paused';
+  state.nextPlayerAtMs = null;
   if (state.currentLot) {
     state.currentLot.pausedRemainingMs = Math.max(
       1000,
@@ -700,6 +714,8 @@ export function resumeAuction(state, actorId, nowMs = Date.now()) {
       state.currentLot.pausedRemainingMs ?? state.config.bidTimerSeconds * 1000;
     state.currentLot.deadlineAtMs = nowMs + remaining;
     state.currentLot.pausedRemainingMs = null;
+  } else if (findNextUpcomingPlayer(state, state.currentSetId)) {
+    state.nextPlayerAtMs = nowMs + 1500;
   }
   addSystemChat(state, '▶ Auction resumed by admin!', nowMs);
   return { ok: true };
@@ -728,7 +744,10 @@ export function reauctionUnsold(state, actorId, nowMs = Date.now()) {
   state.round += 1;
   state.status = 'live';
   const next = findNextUpcomingPlayer(state, state.sets[0].id);
-  if (next) state.currentSetId = next.setId;
+  if (next) {
+    state.currentSetId = next.setId;
+    state.nextPlayerAtMs = nowMs + 2000;
+  }
 
   addSystemChat(
     state,
@@ -865,6 +884,7 @@ export function autoAssignMissingPlayers(state, actorId, nowMs = Date.now()) {
         autoAssigned: true,
         assignReason: reasonTag,
         photo: best.photo || null,
+        stats: best.stats || null,
       });
 
       assignments.push({
@@ -908,6 +928,7 @@ export function completeAuction(state, actorId, nowMs = Date.now()) {
   if (err) return err;
 
   state.currentLot = null;
+  state.nextPlayerAtMs = null;
 
   // Automatically fill any participating teams still below minSquadSize from unsold/passed players!
   const fillResult = autoAssignMissingPlayers(state, actorId, nowMs);
@@ -949,6 +970,19 @@ export function kickParticipant(state, actorId, targetId, nowMs = Date.now()) {
 }
 
 const ALLOWED_REACTIONS = new Set(['🔥', '🔨', '💰', '😱', '👏', '🏏', '😂', '💎']);
+
+export function autoAdvanceNextPlayer(state, nowMs = Date.now()) {
+  if (state.status !== 'live' || state.currentLot) {
+    state.nextPlayerAtMs = null;
+    return { ok: false };
+  }
+  const next = findNextUpcomingPlayer(state, state.currentSetId);
+  if (!next) {
+    state.nextPlayerAtMs = null;
+    return { ok: false, done: true };
+  }
+  return openLotForPlayer(state, next, nowMs);
+}
 
 export function createReaction(state, participantId, emoji, nowMs = Date.now()) {
   if (!ALLOWED_REACTIONS.has(emoji)) {
