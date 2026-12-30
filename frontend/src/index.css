@@ -1,0 +1,247 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --color-navy-950: #060a14;
+  --color-navy-900: #0b1221;
+  --color-navy-800: #111b30;
+  --color-gold-200: #f6e2b3;
+  --color-gold-300: #ebd094;
+  --color-gold-400: #dfb462;
+  --color-gold-500: #c8963e;
+  --color-gold-600: #a87624;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-[#060a14] text-[#f1f5f9] font-sans min-h-screen overflow-x-hidden;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+
+  button:not(:disabled),
+  a[href] {
+    @apply cursor-pointer;
+  }
+}
+
+/* Royal midnight stadium atmosphere */
+.arena-grid {
+  background-color: #060a14;
+  background-image:
+    radial-gradient(ellipse 90% 60% at 72% 42%, rgba(30, 64, 125, 0.28), transparent 65%),
+    radial-gradient(ellipse 65% 50% at 18% 12%, rgba(223, 180, 98, 0.09), transparent 60%),
+    linear-gradient(to right, rgba(148, 179, 224, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 179, 224, 0.032) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+}
+
+/* Champagne gold metallic gradient text */
+.text-champagne {
+  background: linear-gradient(125deg, #fff3d6 0%, #e6c27a 48%, #c8963e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Smooth GPU-composited entrance */
+@keyframes heroRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.anim-rise {
+  opacity: 0;
+  animation: heroRise 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-delay-1 { animation-delay: 80ms; }
+.anim-delay-2 { animation-delay: 160ms; }
+.anim-delay-3 { animation-delay: 240ms; }
+.anim-delay-4 { animation-delay: 320ms; }
+.anim-delay-5 { animation-delay: 400ms; }
+
+/* Gentle floating stage lights */
+@keyframes spotlightDriftA {
+  0%, 100% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(6%, 5%, 0) scale(1.1);
+    opacity: 0.96;
+  }
+}
+
+@keyframes spotlightDriftB {
+  0%, 100% {
+    transform: translate3d(4%, 3%, 0) scale(1.04);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translate3d(-6%, -4%, 0) scale(0.95);
+    opacity: 0.88;
+  }
+}
+
+.anim-drift-a {
+  animation: spotlightDriftA 15s ease-in-out infinite;
+}
+
+.anim-drift-b {
+  animation: spotlightDriftB 18s ease-in-out infinite;
+}
+
+/* Slow Ken Burns drift on gavel backdrop */
+@keyframes kenBurns {
+  0%, 100% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.1) translate3d(-1.4%, -1%, 0);
+  }
+}
+
+.anim-ken-burns {
+  animation: kenBurns 22s ease-in-out infinite;
+}
+
+/* Soft glass sheen sweep on CTA */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 250, 235, 0.45) 50%,
+    transparent 80%
+  );
+  transform: translate3d(-125%, 0, 0);
+  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-sheen:hover::after {
+  transform: translate3d(125%, 0, 0);
+}
+
+/* Auto-cycle hairline progress */
+@keyframes spotlightProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.anim-progress {
+  transform-origin: left center;
+  animation: spotlightProgress 4.6s linear forwards;
+}
+
+/* Player swap fade-glide */
+@keyframes playerReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.anim-player-reveal {
+  animation: playerReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Live stage utilities (used on /arena) */
+@keyframes gavelStamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.2) rotate(-14deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+.animate-gavel-stamp {
+  animation: gavelStamp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes bidFlash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(223, 180, 98, 0.45);
+    transform: scale(1.02);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgba(223, 180, 98, 0);
+    transform: scale(1);
+  }
+}
+
+.animate-bid-flash {
+  animation: bidFlash 0.45s ease-out;
+}
+
+@keyframes reactionFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.75);
+  }
+  15% {
+    opacity: 1;
+    transform: translate3d(0, -10px, 0) scale(1.06);
+  }
+  80% {
+    opacity: 0.95;
+    transform: translate3d(var(--rx-drift, 12px), -110px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--rx-drift, 18px), -155px, 0) scale(0.92);
+  }
+}
+
+.anim-reaction-float {
+  animation: reactionFloat 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .anim-drift-a,
+  .anim-drift-b,
+  .anim-ken-burns,
+  .anim-progress,
+  .anim-player-reveal {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

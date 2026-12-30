@@ -1,0 +1,28 @@
+{
+  "name": "cricket-auction-arena",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "frontend": "npm --workspace frontend run dev",
+    "backend": "npx wrangler dev --config wrangler.toml --port 8787 --local",
+    "dev:web": "npm run frontend",
+    "dev:worker": "npm run backend",
+    "build": "npm --workspace frontend run build",
+    "deploy": "npm run build && npm --workspace backend run deploy",
+    "db:migrate:local": "npx wrangler d1 migrations apply cricket-auction-db --local",
+    "db:seed:local": "npx wrangler d1 execute cricket-auction-db --local --file=./database/seed/0001_players.sql",
+    "db:reset:local": "node -e \"import('node:fs').then(fs => fs.rmSync('.wrangler/state/v3/d1', { recursive: true, force: true }))\" && npm run db:migrate:local && npm run db:seed:local",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.0",
+    "wrangler": "^4.14.0"
+  }
+}

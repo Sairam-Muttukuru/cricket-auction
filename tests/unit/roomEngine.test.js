@@ -1,0 +1,232 @@
+import { describe, it, expect } from 'vitest';
+import { INR_CRORE, INR_LAKH, IPL_TEAMS, getTeamNeeds } from '@cricket-auction/shared';
+import {
+  addUserChat,
+  autoAssignMissingPlayers,
+  claimTeam,
+  createInitialRoomState,
+  createReaction,
+  finalizeCurrentLot,
+  nextPlayer,
+  nominatePlayer,
+  passCurrentPlayer,
+  passSet,
+  pauseAuction,
+  reauctionUnsold,
+  resumeAuction,
+  startAuction,
+  submitBid,
+  undoLastBid,
+  updateRoomRules,
+  upsertParticipant,
+} from '../../backend/src/services/roomEngine.js';
+
+describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () => {
+  function setupLiveRoom() {
+    const state = createInitialRoomState({
+      code: 'IPL999',
+      name: 'Friends Mega Auction',
+      adminId: 'p_admin',
+      adminName: 'Arjun',
+      nowMs: 1000,
+    });
+    expect(state.teams).toHaveLength(11);
+    expect(IPL_TEAMS.map((t) => t.code)).toEqual(
+      expect.arrayContaining(['CSK', 'MI', 'RCB', 'SRH', 'KKR', 'LSG', 'GT', 'RR', 'DC', 'PBKS', 'DEC'])
+    );
+
+    upsertParticipant(state, { id: 'p_b', name: 'Ravi' }, 1001);
+    upsertParticipant(state, { id: 'p_c', name: 'Vikram' }, 1002);
+
+    expect(claimTeam(state, 'p_admin', 'csk').ok).toBe(true);
+    expect(claimTeam(state, 'p_b', 'srh').ok).toBe(true);
+    // Duplicate claim must fail
+    expect(claimTeam(state, 'p_c', 'csk').code).toBe('TEAM_TAKEN');
+    expect(claimTeam(state, 'p_c', 'mi').ok).toBe(true);
+
+    expect(startAuction(state, 'p_b', 2000).code).toBe('ADMIN_ONLY');
+    expect(startAuction(state, 'p_admin', 2000).ok).toBe(true);
+    return state;
+  }
+
+  it('enforces strict FIFO priority when two teams submit the exact same bid', () => {
+    const state = setupLiveRoom();
+    const opening = state.currentLot.basePrice; // 2 Cr
+
+    // Both CSK and SRH try to bid 2 Cr at nearly the same millisecond
+    const first = submitBid(state, 'p_admin', opening, 2500);
+    const second = submitBid(state, 'p_b', opening, 2501);
+
+    expect(first.ok).toBe(true);
+    expect(first.bid.seq).toBe(1);
+    expect(first.bid.teamCode).toBe('CSK');
+
+    expect(second.ok).toBe(false);
+    expect(second.code).toBe('OUTBID_FIRST_IN_QUEUE');
+    expect(second.minNextBid).toBe(opening + 20 * INR_LAKH);
+
+    // SRH bids the next valid increment -> gets seq #2
+    const third = submitBid(state, 'p_b', opening + 20 * INR_LAKH, 2600);
+    expect(third.ok).toBe(true);
+    expect(third.bid.seq).toBe(2);
+    expect(state.currentLot.highestTeamId).toBe('srh');
+  });
+
+  it('supports admin undo bid, force sold, and exact purse deduction', () => {
+    const state = setupLiveRoom();
+    submitBid(state, 'p_admin', 2 * INR_CRORE, 2100);
+    submitBid(state, 'p_b', 3 * INR_CRORE, 2200);
+
+    // Non-admin cannot undo or force sold
+    expect(undoLastBid(state, 'p_b', 2300).code).toBe('ADMIN_ONLY');
+    expect(finalizeCurrentLot(state, { actorId: 'p_b', requireAdmin: true }).code).toBe('ADMIN_ONLY');
+
+    // Admin undoes SRH's 3 Cr bid -> CSK holds 2 Cr again
+    expect(undoLastBid(state, 'p_admin', 2300).ok).toBe(true);
+    expect(state.currentLot.highestTeamId).toBe('csk');
+    expect(state.currentLot.currentBid).toBe(2 * INR_CRORE);
+
+    // Admin forces sold
+    const sold = finalizeCurrentLot(state, { actorId: 'p_admin', requireAdmin: true, nowMs: 2400 });
+    expect(sold.ok).toBe(true);
+    expect(sold.result.type).toBe('sold');
+    expect(sold.result.teamCode).toBe('CSK');
+
+    const csk = state.teams.find((t) => t.id === 'csk');
+    expect(csk.spentAmount).toBe(2 * INR_CRORE);
+    expect(csk.initialPurse - csk.spentAmount).toBe(98 * INR_CRORE);
+    expect(csk.squad).toHaveLength(1);
+  });
+
+  it('supports admin pass player, pass entire set, and re-auction unsold/passed', () => {
+    const state = setupLiveRoom();
+
+    // Pass single player
+    expect(passCurrentPlayer(state, 'p_b', 2100).code).toBe('ADMIN_ONLY');
+    const p1 = passCurrentPlayer(state, 'p_admin', 2100);
+    expect(p1.ok).toBe(true);
+    expect(p1.result.type).toBe('passed');
+    expect(state.currentLot).toBeNull();
+
+    // Next player opens another Marquee player
+    expect(nextPlayer(state, 'p_admin', 2200).ok).toBe(true);
+
+    // Pass entire Marquee set -> skips all remaining marquee players & moves to batters!
+    const ps = passSet(state, 'p_admin', 'marquee', 2300);
+    expect(ps.ok).toBe(true);
+    expect(ps.passedCount).toBeGreaterThanOrEqual(5);
+    expect(ps.nextSetId).toBe('batters');
+
+    // Re-auction brings passed players back into upcoming
+    const re = reauctionUnsold(state, 'p_admin', 2400);
+    expect(re.ok).toBe(true);
+    expect(re.round).toBe(2);
+    expect(re.count).toBeGreaterThanOrEqual(6);
+  });
+
+  it('pauses/resumes preserving remaining timer and broadcasts user chat', () => {
+    const state = setupLiveRoom();
+    const initialDeadline = state.currentLot.deadlineAtMs;
+    expect(pauseAuction(state, 'p_admin', initialDeadline - 7000).ok).toBe(true);
+    expect(state.status).toBe('paused');
+    expect(state.currentLot.pausedRemainingMs).toBe(7000);
+
+    expect(resumeAuction(state, 'p_admin', 50000).ok).toBe(true);
+    expect(state.status).toBe('live');
+    expect(state.currentLot.deadlineAtMs).toBe(57000);
+
+    const chatRes = addUserChat(state, 'p_b', 'Nice bid CSK!', 50500);
+    expect(chatRes.ok).toBe(true);
+    expect(chatRes.message.teamCode).toBe('SRH');
+  });
+
+  it('requires at least 2 teams to start and lets admin configure 15/20 squad, overseas, and subs', () => {
+    const state = createInitialRoomState({
+      code: 'MIN2GO',
+      name: 'Rule Test',
+      adminId: 'p_admin',
+      adminName: 'Arjun',
+      nowMs: 1000,
+    });
+    claimTeam(state, 'p_admin', 'csk');
+
+    // Only 1 team claimed -> must block start!
+    expect(startAuction(state, 'p_admin', 1100).code).toBe('MIN_TEAMS_REQUIRED');
+
+    // Admin updates rules to 20 squad, 4 overseas max, 3 subs
+    expect(
+      updateRoomRules(state, 'p_admin', {
+        maxSquadSize: 20,
+        maxOverseasInSquad: 4,
+        maxSubstitutes: 3,
+      }).ok
+    ).toBe(true);
+    expect(state.config.maxSquadSize).toBe(20);
+    expect(state.config.maxOverseasInSquad).toBe(4);
+    expect(state.config.maxSubstitutes).toBe(3);
+
+    // Second team joins -> now auction can start
+    upsertParticipant(state, { id: 'p_2', name: 'Karthik' }, 1200);
+    claimTeam(state, 'p_2', 'mi');
+    expect(startAuction(state, 'p_admin', 1300).ok).toBe(true);
+
+    // Rules locked once live
+    expect(updateRoomRules(state, 'p_admin', { maxSquadSize: 15 }).code).toBe('RULES_LOCKED');
+
+    // Reaction works cleanly
+    const rx = createReaction(state, 'p_2', '🔥', 1400);
+    expect(rx.ok).toBe(true);
+    expect(rx.reaction.teamCode).toBe('MI');
+    expect(createReaction(state, 'p_2', 'invalid', 1401).ok).toBe(false);
+  });
+
+  it('blocks bidding on overseas players when team hits overseas squad cap', () => {
+    const state = setupLiveRoom();
+    state.config.maxOverseasInSquad = 2;
+
+    const csk = state.teams.find((t) => t.id === 'csk');
+    csk.squad.push(
+      { id: 'os1', name: 'OS 1', overseas: true, price: 2 * INR_CRORE },
+      { id: 'os2', name: 'OS 2', overseas: true, price: 2 * INR_CRORE }
+    );
+
+    const overseasPlayer = state.players.find((p) => p.overseas && p.status !== 'sold');
+    nominatePlayer(state, 'p_admin', overseasPlayer.id, 3000);
+
+    const blocked = submitBid(state, 'p_admin', overseasPlayer.basePrice, 3100);
+    expect(blocked.ok).toBe(false);
+    expect(blocked.code).toBe('OVERSEAS_LIMIT_REACHED');
+  });
+
+  it('tracks Indian/Overseas/role needs and smartly auto-fills openers/middle-order from unsold pool', () => {
+    const state = setupLiveRoom();
+    state.config.minSquadSize = 6;
+    state.config.minDomesticInXi = 4;
+
+    // Pass marquee & batters sets so plenty of unsold/passed openers, keepers & bowlers exist
+    passSet(state, 'p_admin', 'marquee', 2500);
+    passSet(state, 'p_admin', 'batters', 2600);
+    passSet(state, 'p_admin', 'wicketkeepers', 2700);
+    passSet(state, 'p_admin', 'pace_bowlers', 2800);
+
+    const csk = state.teams.find((t) => t.id === 'csk');
+    const beforeNeeds = getTeamNeeds(csk, state.config);
+    expect(beforeNeeds.totalNeeded).toBe(6);
+    expect(beforeNeeds.indianNeeded).toBe(4);
+    expect(beforeNeeds.openerCount).toBe(0);
+    expect(beforeNeeds.wkCount).toBe(0);
+
+    // Run smart auto-fill
+    const fill = autoAssignMissingPlayers(state, 'p_admin', 3000);
+    expect(fill.ok).toBe(true);
+    expect(fill.assignedCount).toBe(18); // 3 teams * 6 players each
+
+    const afterNeeds = getTeamNeeds(csk, state.config);
+    expect(afterNeeds.totalNeeded).toBe(0);
+    expect(afterNeeds.indianNeeded).toBe(0);
+    expect(afterNeeds.wkCount).toBeGreaterThanOrEqual(1);
+    expect(afterNeeds.openerCount).toBeGreaterThanOrEqual(1);
+    expect(csk.spentAmount).toBe(csk.squad.reduce((sum, p) => sum + p.price, 0));
+    expect(csk.squad.every((p) => p.autoAssigned)).toBe(true);
+  });
+});

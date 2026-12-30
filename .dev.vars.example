@@ -1,0 +1,5 @@
+# Copy this file to `.dev.vars` for local Wrangler development.
+# In production, run: npx wrangler secret put JWT_SECRET
+JWT_SECRET=replace-with-a-random-64-char-hex-string-for-local-development-only
+APP_ENV=development
+COOKIE_SECURE=false

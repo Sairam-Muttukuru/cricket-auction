@@ -1,0 +1,982 @@
+import {
+  DEFAULT_AUCTION_CONFIG,
+  INR_CRORE,
+  INR_LAKH,
+  IPL_TEAMS,
+  PLAYER_SETS,
+  T20_PLAYER_POOL,
+  formatInr,
+  getBattingPositionTag,
+  getTeamNeeds,
+} from '@cricket-auction/shared';
+
+const MAX_CHAT_HISTORY = 100;
+const MAX_LOT_BIDS = 40;
+
+export function createInitialRoomState({
+  code,
+  name,
+  adminId,
+  adminName,
+  config = {},
+  nowMs = Date.now(),
+}) {
+  const maxSquadSize = config.maxSquadSize === 20 ? 20 : 15;
+  const rawMin = Number(config.minSquadSize);
+  const minSquadSize = Number.isFinite(rawMin)
+    ? Math.min(maxSquadSize, Math.max(5, Math.trunc(rawMin)))
+    : Math.min(maxSquadSize, 11);
+  const maxOverseasInSquad =
+    typeof config.maxOverseasInSquad === 'number'
+      ? Math.min(10, Math.max(2, config.maxOverseasInSquad))
+      : maxSquadSize === 20
+      ? 8
+      : 6;
+  const maxSubstitutes =
+    typeof config.maxSubstitutes === 'number'
+      ? Math.min(4, Math.max(0, config.maxSubstitutes))
+      : 4;
+
+  const mergedConfig = {
+    startingPurse: config.startingPurse ?? 100 * INR_CRORE,
+    minSquadSize,
+    maxSquadSize,
+    maxOverseasInSquad,
+    maxOverseasInXi: config.maxOverseasInXi ?? 4,
+    minDomesticInXi: config.minDomesticInXi ?? 7,
+    maxSubstitutes,
+    bidIncrement: config.bidIncrement ?? 20 * INR_LAKH,
+    bidTimerSeconds: config.bidTimerSeconds ?? 20,
+    reserveMinSquadBudget: config.reserveMinSquadBudget ?? false,
+  };
+
+  return {
+    code: code.toUpperCase(),
+    name: name || 'T20 Mega Auction',
+    format: 'T20',
+    status: 'lobby', // 'lobby' | 'live' | 'paused' | 'completed'
+    adminId,
+    config: mergedConfig,
+    round: 1,
+    createdAtMs: nowMs,
+    // All 11 selectable IPL-style franchises
+    teams: IPL_TEAMS.map((t) => ({
+      ...t,
+      ownerId: null,
+      ownerName: null,
+      initialPurse: mergedConfig.startingPurse,
+      spentAmount: 0,
+      squad: [],
+    })),
+    participants: [
+      {
+        id: adminId,
+        name: adminName || 'Admin',
+        teamId: null,
+        online: true,
+        joinedAtMs: nowMs,
+      },
+    ],
+    sets: PLAYER_SETS.map((s) => ({ ...s, passed: false })),
+    players: T20_PLAYER_POOL.map((p, idx) => ({
+      ...p,
+      order: idx + 1,
+      status: 'upcoming', // 'upcoming' | 'live' | 'sold' | 'unsold' | 'passed'
+      soldToTeamId: null,
+      soldPrice: null,
+    })),
+    currentSetId: PLAYER_SETS[0].id,
+    currentLot: null,
+    // Strict FIFO monotonic sequence counter for bid priority fairness
+    bidSeqCounter: 0,
+    lastResult: null, // { type: 'sold'|'unsold'|'passed'|'set_passed', ... }
+    chat: [
+      {
+        id: `sys_${nowMs}`,
+        type: 'system',
+        text: `Room ${code.toUpperCase()} created by ${adminName || 'Admin'}. Pick your franchise team to begin!`,
+        atMs: nowMs,
+      },
+    ],
+  };
+}
+
+function addSystemChat(state, text, nowMs = Date.now()) {
+  state.chat.push({
+    id: `sys_${nowMs}_${Math.random().toString(36).slice(2, 7)}`,
+    type: 'system',
+    text,
+    atMs: nowMs,
+  });
+  if (state.chat.length > MAX_CHAT_HISTORY) {
+    state.chat = state.chat.slice(-MAX_CHAT_HISTORY);
+  }
+}
+
+export function addUserChat(state, participantId, text, nowMs = Date.now()) {
+  const clean = String(text || '').trim().slice(0, 320);
+  if (!clean) return { ok: false, error: 'Message cannot be empty.' };
+
+  const participant = state.participants.find((p) => p.id === participantId);
+  if (!participant) return { ok: false, error: 'Not a room participant.' };
+
+  const team = state.teams.find((t) => t.id === participant.teamId);
+  const msg = {
+    id: `msg_${nowMs}_${Math.random().toString(36).slice(2, 7)}`,
+    type: 'user',
+    senderId: participant.id,
+    senderName: participant.name,
+    teamCode: team?.code || null,
+    teamColor: team?.color || null,
+    text: clean,
+    atMs: nowMs,
+  };
+  state.chat.push(msg);
+  if (state.chat.length > MAX_CHAT_HISTORY) {
+    state.chat = state.chat.slice(-MAX_CHAT_HISTORY);
+  }
+  return { ok: true, message: msg };
+}
+
+export function upsertParticipant(state, { id, name }, nowMs = Date.now()) {
+  const cleanName = String(name || 'Player').trim().slice(0, 30) || 'Player';
+  let p = state.participants.find((x) => x.id === id);
+  if (p) {
+    p.name = cleanName;
+    p.online = true;
+    const team = state.teams.find((t) => t.ownerId === id);
+    if (team) team.ownerName = cleanName;
+    return { participant: p, isNew: false };
+  }
+
+  p = {
+    id,
+    name: cleanName,
+    teamId: null,
+    online: true,
+    joinedAtMs: nowMs,
+  };
+  state.participants.push(p);
+  addSystemChat(state, `${cleanName} joined the room.`, nowMs);
+  return { participant: p, isNew: true };
+}
+
+export function setParticipantOnline(state, id, online) {
+  const p = state.participants.find((x) => x.id === id);
+  if (p) p.online = online;
+}
+
+export function claimTeam(state, participantId, teamId, nowMs = Date.now()) {
+  const participant = state.participants.find((p) => p.id === participantId);
+  if (!participant) return { ok: false, code: 'NOT_FOUND', message: 'Participant not found.' };
+
+  const targetTeam = state.teams.find((t) => t.id === teamId);
+  if (!targetTeam) return { ok: false, code: 'INVALID_TEAM', message: 'Invalid team selected.' };
+
+  if (targetTeam.ownerId && targetTeam.ownerId !== participantId) {
+    return {
+      ok: false,
+      code: 'TEAM_TAKEN',
+      message: `${targetTeam.name} is already taken by ${targetTeam.ownerName}.`,
+    };
+  }
+
+  // Release previously owned team (only allowed in lobby or if no players bought yet)
+  const prevTeam = state.teams.find((t) => t.ownerId === participantId);
+  if (prevTeam && prevTeam.id !== targetTeam.id) {
+    if (state.status !== 'lobby' && prevTeam.squad.length > 0) {
+      return {
+        ok: false,
+        code: 'CANNOT_SWITCH_LIVE',
+        message: 'Cannot switch teams after acquiring players.',
+      };
+    }
+    prevTeam.ownerId = null;
+    prevTeam.ownerName = null;
+  }
+
+  targetTeam.ownerId = participantId;
+  targetTeam.ownerName = participant.name;
+  participant.teamId = targetTeam.id;
+
+  addSystemChat(state, `${participant.name} claimed ${targetTeam.code} (${targetTeam.shortName}).`, nowMs);
+  return { ok: true, team: targetTeam };
+}
+
+function assertAdmin(state, participantId) {
+  if (participantId !== state.adminId) {
+    return { ok: false, code: 'ADMIN_ONLY', message: 'Only the room admin can perform this action.' };
+  }
+  return null;
+}
+
+function openLotForPlayer(state, player, nowMs = Date.now()) {
+  // Close any previously live player safely
+  for (const pl of state.players) {
+    if (pl.status === 'live') pl.status = 'upcoming';
+  }
+
+  player.status = 'live';
+  state.currentSetId = player.setId;
+  state.status = 'live';
+  state.lastResult = null;
+
+  const deadlineAtMs = nowMs + state.config.bidTimerSeconds * 1000;
+  state.currentLot = {
+    lotId: `lot_${player.id}_r${state.round}_${nowMs}`,
+    playerId: player.id,
+    setId: player.setId,
+    basePrice: player.basePrice,
+    currentBid: null,
+    highestTeamId: null,
+    highestBidderId: null,
+    highestBidderName: null,
+    highestBidSeq: null,
+    deadlineAtMs,
+    pausedRemainingMs: null,
+    bids: [], // strictly ordered FIFO (newest first for display, bidSeq ascending in logic)
+  };
+
+  addSystemChat(
+    state,
+    `🏏 On the block: ${player.name} (Base ${formatInr(player.basePrice)})`,
+    nowMs
+  );
+  return { ok: true, lot: state.currentLot, player };
+}
+
+function findNextUpcomingPlayer(state, startSetId = null) {
+  const setOrder = state.sets.map((s) => s.id);
+  const startIdx = startSetId ? Math.max(0, setOrder.indexOf(startSetId)) : 0;
+
+  // Search from current set onwards first
+  for (let i = startIdx; i < setOrder.length; i++) {
+    const sid = setOrder[i];
+    const match = state.players.find((p) => p.setId === sid && p.status === 'upcoming');
+    if (match) return match;
+  }
+  // Wrap around if needed
+  return state.players.find((p) => p.status === 'upcoming') || null;
+}
+
+export function updateRoomRules(state, actorId, updates = {}, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  if (state.status !== 'lobby') {
+    return {
+      ok: false,
+      code: 'RULES_LOCKED',
+      message: 'Rules are locked once the auction has started.',
+    };
+  }
+
+  if (updates.maxSquadSize === 15 || updates.maxSquadSize === 20) {
+    state.config.maxSquadSize = updates.maxSquadSize;
+    if (state.config.minSquadSize > state.config.maxSquadSize) {
+      state.config.minSquadSize = state.config.maxSquadSize;
+    }
+  }
+  if (typeof updates.minSquadSize === 'number') {
+    state.config.minSquadSize = Math.min(
+      state.config.maxSquadSize,
+      Math.max(5, Math.trunc(updates.minSquadSize))
+    );
+  }
+  if (typeof updates.maxOverseasInSquad === 'number') {
+    state.config.maxOverseasInSquad = Math.min(10, Math.max(2, Math.trunc(updates.maxOverseasInSquad)));
+  }
+  if (typeof updates.maxOverseasInXi === 'number') {
+    state.config.maxOverseasInXi = Math.min(6, Math.max(2, Math.trunc(updates.maxOverseasInXi)));
+    state.config.minDomesticInXi = 11 - state.config.maxOverseasInXi;
+  }
+  if (typeof updates.maxSubstitutes === 'number') {
+    state.config.maxSubstitutes = Math.min(4, Math.max(0, Math.trunc(updates.maxSubstitutes)));
+  }
+  if (typeof updates.startingPurse === 'number' && updates.startingPurse >= 20 * INR_CRORE && updates.startingPurse <= 200 * INR_CRORE) {
+    state.config.startingPurse = Math.trunc(updates.startingPurse);
+    for (const t of state.teams) {
+      if (t.spentAmount === 0) t.initialPurse = state.config.startingPurse;
+    }
+  }
+  if (typeof updates.bidTimerSeconds === 'number') {
+    state.config.bidTimerSeconds = Math.min(60, Math.max(8, Math.trunc(updates.bidTimerSeconds)));
+  }
+  if (typeof updates.bidIncrement === 'number' && updates.bidIncrement >= 5 * INR_LAKH && updates.bidIncrement <= 100 * INR_LAKH) {
+    state.config.bidIncrement = Math.trunc(updates.bidIncrement);
+  }
+
+  addSystemChat(
+    state,
+    `⚙ Admin updated T20 rules: Squad ${state.config.minSquadSize}–${state.config.maxSquadSize} players, Max ${state.config.maxOverseasInSquad} OS in squad (${state.config.maxOverseasInXi} in XI), ${state.config.maxSubstitutes} subs.`,
+    nowMs
+  );
+  return { ok: true, config: state.config };
+}
+
+export function startAuction(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  if (state.status !== 'lobby') {
+    return { ok: false, code: 'ALREADY_STARTED', message: 'Auction has already started.' };
+  }
+
+  const claimedTeams = state.teams.filter((t) => Boolean(t.ownerId));
+  if (claimedTeams.length < 2) {
+    return {
+      ok: false,
+      code: 'MIN_TEAMS_REQUIRED',
+      message: `At least 2 teams must join before starting (currently ${claimedTeams.length}/11).`,
+    };
+  }
+  if (claimedTeams.length > 11) {
+    return {
+      ok: false,
+      code: 'MAX_TEAMS_EXCEEDED',
+      message: 'Maximum 11 teams allowed in a room.',
+    };
+  }
+
+  const next = findNextUpcomingPlayer(state, state.sets[0].id);
+  if (!next) {
+    return { ok: false, code: 'NO_PLAYERS', message: 'No upcoming players left.' };
+  }
+
+  addSystemChat(
+    state,
+    `🔥 T20 Mega Auction is LIVE with ${claimedTeams.length} teams! (Squad max ${state.config.maxSquadSize}, Max ${state.config.maxOverseasInSquad} OS, ${state.config.maxSubstitutes} subs)`,
+    nowMs
+  );
+  return openLotForPlayer(state, next, nowMs);
+}
+
+export function nominatePlayer(state, actorId, playerId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  const target = state.players.find((p) => p.id === playerId);
+  if (!target) {
+    return { ok: false, code: 'PLAYER_NOT_FOUND', message: 'Player not found.' };
+  }
+  if (target.status === 'sold') {
+    return { ok: false, code: 'ALREADY_SOLD', message: `${target.name} is already sold.` };
+  }
+
+  return openLotForPlayer(state, target, nowMs);
+}
+
+export function nextPlayer(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  if (state.currentLot) {
+    return { ok: false, code: 'LOT_ACTIVE', message: 'Close, pass, or sell the active player first.' };
+  }
+
+  const next = findNextUpcomingPlayer(state, state.currentSetId);
+  if (!next) {
+    state.status = 'completed';
+    addSystemChat(state, '🏁 All players complete! Auction is ready for final review.', nowMs);
+    return { ok: true, completed: true };
+  }
+
+  return openLotForPlayer(state, next, nowMs);
+}
+
+/**
+ * STRICT FIFO BID SUBMISSION
+ * Executed inside the single-threaded Durable Object room:
+ * the FIRST bidder processed for a given amount ALWAYS receives priority #1!
+ */
+export function submitBid(state, participantId, requestedAmount, nowMs = Date.now()) {
+  if (state.status !== 'live' || !state.currentLot) {
+    return { ok: false, code: 'LOT_NOT_OPEN', message: 'Bidding is not currently open.' };
+  }
+
+  const lot = state.currentLot;
+  if (nowMs > lot.deadlineAtMs) {
+    return { ok: false, code: 'DEADLINE_PASSED', message: 'Timer expired! Bidding is closed for this lot.' };
+  }
+
+  const participant = state.participants.find((p) => p.id === participantId);
+  if (!participant) {
+    return { ok: false, code: 'NOT_MEMBER', message: 'Join the room before bidding.' };
+  }
+
+  const team = state.teams.find((t) => t.id === participant.teamId);
+  if (!team) {
+    return { ok: false, code: 'NO_TEAM', message: 'Select an IPL team first to place a bid.' };
+  }
+
+  if (team.squad.length >= state.config.maxSquadSize) {
+    return {
+      ok: false,
+      code: 'SQUAD_FULL',
+      message: `${team.code} has reached the max squad size of ${state.config.maxSquadSize}.`,
+    };
+  }
+
+  // Enforce T20 overseas player squad cap
+  const activePlayer = state.players.find((p) => p.id === lot.playerId);
+  if (activePlayer?.overseas) {
+    const ownedOverseas = team.squad.filter((p) => p.overseas).length;
+    const osCap = state.config.maxOverseasInSquad ?? 8;
+    if (ownedOverseas >= osCap) {
+      return {
+        ok: false,
+        code: 'OVERSEAS_LIMIT_REACHED',
+        message: `${team.code} already has the maximum ${osCap} overseas players in the squad.`,
+      };
+    }
+  }
+
+  const minNextBid = lot.highestTeamId
+    ? lot.currentBid + state.config.bidIncrement
+    : lot.basePrice;
+
+  const amount =
+    typeof requestedAmount === 'number' && Number.isInteger(requestedAmount)
+      ? requestedAmount
+      : minNextBid;
+
+  // Priority check: someone else already claimed this amount or higher first in the queue!
+  if (lot.highestTeamId === team.id) {
+    return {
+      ok: false,
+      code: 'ALREADY_HIGHEST',
+      message: `Your team (${team.code}) already holds Priority #1 at ${formatInr(lot.currentBid)}.`,
+    };
+  }
+
+  if (amount < minNextBid) {
+    const leader = state.teams.find((t) => t.id === lot.highestTeamId);
+    return {
+      ok: false,
+      code: 'OUTBID_FIRST_IN_QUEUE',
+      message: leader
+        ? `${leader.code} bid ${formatInr(lot.currentBid)} first (Seq #${lot.highestBidSeq})! Next valid bid is ${formatInr(minNextBid)}.`
+        : `Minimum opening bid is ${formatInr(minNextBid)}.`,
+      minNextBid,
+    };
+  }
+
+  const remainingPurse = team.initialPurse - team.spentAmount;
+  if (amount > remainingPurse) {
+    return {
+      ok: false,
+      code: 'INSUFFICIENT_PURSE',
+      message: `Insufficient purse (${formatInr(remainingPurse)} left).`,
+    };
+  }
+
+  // Strictly increment FIFO sequence number & accept
+  state.bidSeqCounter += 1;
+  const seq = state.bidSeqCounter;
+  const bidEntry = {
+    seq,
+    priority: lot.bids.length + 1,
+    teamId: team.id,
+    teamCode: team.code,
+    teamName: team.shortName,
+    teamColor: team.color,
+    bidderId: participant.id,
+    bidderName: participant.name,
+    amount,
+    atMs: nowMs,
+  };
+
+  lot.currentBid = amount;
+  lot.highestTeamId = team.id;
+  lot.highestBidderId = participant.id;
+  lot.highestBidderName = participant.name;
+  lot.highestBidSeq = seq;
+  lot.deadlineAtMs = nowMs + state.config.bidTimerSeconds * 1000;
+  lot.bids.unshift(bidEntry);
+  if (lot.bids.length > MAX_LOT_BIDS) {
+    lot.bids = lot.bids.slice(0, MAX_LOT_BIDS);
+  }
+
+  return { ok: true, bid: bidEntry, deadlineAtMs: lot.deadlineAtMs };
+}
+
+export function finalizeCurrentLot(state, { actorId = null, requireAdmin = false, nowMs = Date.now() } = {}) {
+  if (requireAdmin) {
+    const err = assertAdmin(state, actorId);
+    if (err) return err;
+  }
+
+  if (!state.currentLot) {
+    return { ok: false, code: 'NO_ACTIVE_LOT', message: 'No active player on the block.' };
+  }
+
+  const lot = state.currentLot;
+  const player = state.players.find((p) => p.id === lot.playerId);
+
+  if (lot.highestTeamId && lot.currentBid) {
+    const team = state.teams.find((t) => t.id === lot.highestTeamId);
+    if (team && player && player.status !== 'sold') {
+      player.status = 'sold';
+      player.soldToTeamId = team.id;
+      player.soldPrice = lot.currentBid;
+
+      team.spentAmount += lot.currentBid;
+      team.squad.push({
+        id: player.id,
+        name: player.name,
+        country: player.country,
+        role: player.role,
+        overseas: Boolean(player.overseas),
+        price: lot.currentBid,
+        bidSeq: lot.highestBidSeq,
+        photo: player.photo || null,
+      });
+
+      state.lastResult = {
+        type: 'sold',
+        playerId: player.id,
+        playerName: player.name,
+        teamId: team.id,
+        teamCode: team.code,
+        teamName: team.name,
+        teamColor: team.color,
+        price: lot.currentBid,
+        atMs: nowMs,
+      };
+      addSystemChat(
+        state,
+        `🔨 SOLD! ${player.name} → ${team.code} for ${formatInr(lot.currentBid)}!`,
+        nowMs
+      );
+    }
+  } else if (player) {
+    player.status = 'unsold';
+    state.lastResult = {
+      type: 'unsold',
+      playerId: player.id,
+      playerName: player.name,
+      atMs: nowMs,
+    };
+    addSystemChat(state, `❌ UNSOLD: ${player.name} received no bids.`, nowMs);
+  }
+
+  state.currentLot = null;
+  return { ok: true, result: state.lastResult };
+}
+
+/**
+ * Admin: Pass / skip the current active player immediately (marks 'passed').
+ */
+export function passCurrentPlayer(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  if (!state.currentLot) {
+    return { ok: false, code: 'NO_ACTIVE_LOT', message: 'No active player to pass.' };
+  }
+
+  const player = state.players.find((p) => p.id === state.currentLot.playerId);
+  if (player) {
+    player.status = 'passed';
+    state.lastResult = {
+      type: 'passed',
+      playerId: player.id,
+      playerName: player.name,
+      atMs: nowMs,
+    };
+    addSystemChat(state, `⏭ Admin passed ${player.name}.`, nowMs);
+  }
+
+  state.currentLot = null;
+  return { ok: true, result: state.lastResult };
+}
+
+/**
+ * Admin: Pass an entire set of players and jump directly to the next set!
+ */
+export function passSet(state, actorId, setId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  const targetSetId = setId || state.currentSetId;
+  const setInfo = state.sets.find((s) => s.id === targetSetId);
+  if (!setInfo) {
+    return { ok: false, code: 'INVALID_SET', message: 'Set not found.' };
+  }
+
+  let passedCount = 0;
+  for (const p of state.players) {
+    if (p.setId === targetSetId && (p.status === 'upcoming' || p.status === 'live')) {
+      p.status = 'passed';
+      passedCount += 1;
+    }
+  }
+  setInfo.passed = true;
+
+  if (state.currentLot && state.currentLot.setId === targetSetId) {
+    state.currentLot = null;
+  }
+
+  const next = findNextUpcomingPlayer(state, targetSetId);
+  state.lastResult = {
+    type: 'set_passed',
+    setId: targetSetId,
+    setName: setInfo.name,
+    passedCount,
+    atMs: nowMs,
+  };
+  addSystemChat(
+    state,
+    `⏩ Admin passed ${setInfo.name} (${passedCount} player${passedCount === 1 ? '' : 's'} skipped).`,
+    nowMs
+  );
+
+  if (next) {
+    state.currentSetId = next.setId;
+  }
+  return { ok: true, passedCount, nextSetId: next?.setId || null };
+}
+
+/**
+ * Admin: Undo the top bid on the active lot (fixes accidental misclicks safely).
+ */
+export function undoLastBid(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  if (!state.currentLot || state.currentLot.bids.length === 0) {
+    return { ok: false, code: 'NO_BID_TO_UNDO', message: 'No bids to undo on this player.' };
+  }
+
+  const lot = state.currentLot;
+  const removed = lot.bids.shift();
+  const prev = lot.bids[0] || null;
+
+  lot.currentBid = prev ? prev.amount : null;
+  lot.highestTeamId = prev ? prev.teamId : null;
+  lot.highestBidderId = prev ? prev.bidderId : null;
+  lot.highestBidderName = prev ? prev.bidderName : null;
+  lot.highestBidSeq = prev ? prev.seq : null;
+  lot.deadlineAtMs = nowMs + state.config.bidTimerSeconds * 1000;
+
+  addSystemChat(
+    state,
+    `↩ Admin undid ${removed.teamCode}'s bid of ${formatInr(removed.amount)}.`,
+    nowMs
+  );
+  return { ok: true, removed };
+}
+
+export function pauseAuction(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  if (state.status !== 'live') {
+    return { ok: false, code: 'NOT_LIVE', message: 'Auction is not currently live.' };
+  }
+
+  state.status = 'paused';
+  if (state.currentLot) {
+    state.currentLot.pausedRemainingMs = Math.max(
+      1000,
+      state.currentLot.deadlineAtMs - nowMs
+    );
+  }
+  addSystemChat(state, '⏸ Auction paused by admin.', nowMs);
+  return { ok: true };
+}
+
+export function resumeAuction(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  if (state.status !== 'paused') {
+    return { ok: false, code: 'NOT_PAUSED', message: 'Auction is not paused.' };
+  }
+
+  state.status = 'live';
+  if (state.currentLot) {
+    const remaining =
+      state.currentLot.pausedRemainingMs ?? state.config.bidTimerSeconds * 1000;
+    state.currentLot.deadlineAtMs = nowMs + remaining;
+    state.currentLot.pausedRemainingMs = null;
+  }
+  addSystemChat(state, '▶ Auction resumed by admin!', nowMs);
+  return { ok: true };
+}
+
+export function reauctionUnsold(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  if (state.currentLot) {
+    return { ok: false, code: 'LOT_ACTIVE', message: 'Finish the active player first.' };
+  }
+
+  let count = 0;
+  for (const p of state.players) {
+    if (p.status === 'unsold' || p.status === 'passed') {
+      p.status = 'upcoming';
+      count += 1;
+    }
+  }
+  if (count === 0) {
+    return { ok: false, code: 'NONE_TO_REAUCTION', message: 'No unsold or passed players available.' };
+  }
+
+  for (const s of state.sets) s.passed = false;
+  state.round += 1;
+  state.status = 'live';
+  const next = findNextUpcomingPlayer(state, state.sets[0].id);
+  if (next) state.currentSetId = next.setId;
+
+  addSystemChat(
+    state,
+    `🔁 Round ${state.round}: ${count} unsold/passed players returned to the pool!`,
+    nowMs
+  );
+  return { ok: true, count, round: state.round };
+}
+
+/**
+ * Smart Auto-Fill: Assigns unsold/passed players to participating teams that
+ * have NOT met their minimum squad size yet.
+ * Priority: Indian quota -> Wicketkeeper -> Opener (fallback middle-order!)
+ *           -> Bowlers/All-rounders -> best IPL career stats.
+ */
+function scoreCandidateForTeam(player, needs) {
+  let score = 0;
+  const tag = getBattingPositionTag(player);
+
+  // 1. Indian minimum for valid T20 Playing XI
+  if (!player.overseas && needs.indianNeeded > 0) {
+    score += 1000;
+  } else if (player.overseas && needs.overseasSlotsLeft <= 0) {
+    return -Infinity; // illegal overseas assignment
+  }
+
+  // 2. Crucial wicketkeeper need
+  if (needs.wkCount < 1 && player.role === 'wicketkeeper') {
+    score += 550;
+  }
+
+  // 3. Opener badly needed -> strongly prefer opener, fallback to middle-order batter!
+  if (needs.openerCount < 2) {
+    if (tag === 'opener') score += 480;
+    else if (tag === 'middle') score += 260;
+  } else if (needs.batterCount + needs.openerCount < 4 && (tag === 'middle' || tag === 'opener')) {
+    score += 240;
+  }
+
+  // 4. Bowling & all-rounder balance
+  if (needs.paceCount < 2 && player.role === 'pace_bowler') score += 320;
+  if (needs.spinCount < 2 && player.role === 'spin_bowler') score += 320;
+  if (needs.allRounderCount < 2 && player.role === 'all_rounder') score += 300;
+
+  // 5. Tie-breaker: prefer higher IPL career impact stats
+  const runs = player.stats?.runs || 0;
+  const wickets = player.stats?.wickets || 0;
+  score += Math.min(120, Math.round(runs / 60 + wickets * 0.8));
+
+  return score;
+}
+
+export function autoAssignMissingPlayers(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  if (state.currentLot) {
+    return {
+      ok: false,
+      code: 'LOT_ACTIVE',
+      message: 'Close, pass, or sell the active player before auto-filling teams.',
+    };
+  }
+
+  const participating = state.teams.filter((t) => Boolean(t.ownerId));
+  const assignments = [];
+  let safetyCounter = 0;
+
+  while (safetyCounter < 200) {
+    safetyCounter += 1;
+
+    // Pick the participating team furthest below minSquadSize
+    const needyTeams = participating
+      .map((team) => ({ team, needs: getTeamNeeds(team, state.config) }))
+      .filter((x) => x.needs.totalNeeded > 0)
+      .sort((a, b) => b.needs.totalNeeded - a.needs.totalNeeded);
+
+    if (needyTeams.length === 0) break;
+
+    const availablePool = state.players.filter(
+      (p) => p.status === 'unsold' || p.status === 'passed'
+    );
+    if (availablePool.length === 0) break;
+
+    let assignedThisRound = false;
+
+    for (const { team, needs } of needyTeams) {
+      const remainingPurse = team.initialPurse - team.spentAmount;
+      const poolNow = state.players.filter(
+        (p) => (p.status === 'unsold' || p.status === 'passed') && p.basePrice <= remainingPurse
+      );
+      if (poolNow.length === 0) continue;
+
+      let best = null;
+      let bestScore = -Infinity;
+      for (const candidate of poolNow) {
+        const sc = scoreCandidateForTeam(candidate, needs);
+        if (sc > bestScore) {
+          bestScore = sc;
+          best = candidate;
+        }
+      }
+
+      if (!best || bestScore === -Infinity) continue;
+
+      const reasonTag =
+        needs.wkCount < 1 && best.role === 'wicketkeeper'
+          ? 'WK Needed'
+          : needs.openerCount < 2 && getBattingPositionTag(best) === 'opener'
+          ? 'Opener Needed'
+          : needs.openerCount < 2 && getBattingPositionTag(best) === 'middle'
+          ? 'Middle-Order Fill'
+          : needs.paceCount < 2 && best.role === 'pace_bowler'
+          ? 'Pace Needed'
+          : needs.spinCount < 2 && best.role === 'spin_bowler'
+          ? 'Spin Needed'
+          : needs.indianNeeded > 0 && !best.overseas
+          ? 'Indian Quota'
+          : 'Squad Min Fill';
+
+      best.status = 'sold';
+      best.soldToTeamId = team.id;
+      best.soldPrice = best.basePrice;
+      best.autoAssigned = true;
+
+      team.spentAmount += best.basePrice;
+      team.squad.push({
+        id: best.id,
+        name: best.name,
+        country: best.country,
+        role: best.role,
+        overseas: Boolean(best.overseas),
+        price: best.basePrice,
+        autoAssigned: true,
+        assignReason: reasonTag,
+        photo: best.photo || null,
+      });
+
+      assignments.push({
+        teamCode: team.code,
+        playerName: best.name,
+        price: best.basePrice,
+        reason: reasonTag,
+        overseas: Boolean(best.overseas),
+      });
+      assignedThisRound = true;
+      break; // Re-evaluate round-robin from fewest-player team
+    }
+
+    if (!assignedThisRound) break;
+  }
+
+  if (assignments.length > 0) {
+    const preview = assignments
+      .slice(0, 6)
+      .map((a) => `${a.teamCode}: ${a.playerName} (${a.reason})`)
+      .join(', ');
+    const more = assignments.length > 6 ? ` +${assignments.length - 6} more` : '';
+    addSystemChat(
+      state,
+      `🤖 Smart Auto-Fill assigned ${assignments.length} unsold/passed player${assignments.length === 1 ? '' : 's'} → ${preview}${more}.`,
+      nowMs
+    );
+  } else {
+    addSystemChat(
+      state,
+      '🤖 Smart Auto-Fill checked: no eligible unsold/passed players or all teams met minimum squad.',
+      nowMs
+    );
+  }
+
+  return { ok: true, assignedCount: assignments.length, assignments };
+}
+
+export function completeAuction(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  state.currentLot = null;
+
+  // Automatically fill any participating teams still below minSquadSize from unsold/passed players!
+  const fillResult = autoAssignMissingPlayers(state, actorId, nowMs);
+  state.status = 'completed';
+  addSystemChat(state, '🏆 Auction officially ended by admin. View all squads & export CSV!', nowMs);
+  return { ok: true, autoAssigned: fillResult.assignments || [] };
+}
+
+export function transferAdmin(state, actorId, targetId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  const target = state.participants.find((p) => p.id === targetId);
+  if (!target) return { ok: false, code: 'NOT_FOUND', message: 'Participant not found.' };
+
+  state.adminId = target.id;
+  addSystemChat(state, `👑 Admin role transferred to ${target.name}.`, nowMs);
+  return { ok: true };
+}
+
+export function kickParticipant(state, actorId, targetId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+  if (targetId === actorId) {
+    return { ok: false, code: 'CANNOT_KICK_SELF', message: 'Admin cannot kick themselves.' };
+  }
+
+  const idx = state.participants.findIndex((p) => p.id === targetId);
+  if (idx === -1) return { ok: false, code: 'NOT_FOUND', message: 'Participant not found.' };
+
+  const [removed] = state.participants.splice(idx, 1);
+  const team = state.teams.find((t) => t.ownerId === targetId);
+  if (team && team.squad.length === 0) {
+    team.ownerId = null;
+    team.ownerName = null;
+  }
+  addSystemChat(state, `${removed.name} was removed by admin.`, nowMs);
+  return { ok: true, removed };
+}
+
+const ALLOWED_REACTIONS = new Set(['🔥', '🔨', '💰', '😱', '👏', '🏏', '😂', '💎']);
+
+export function createReaction(state, participantId, emoji, nowMs = Date.now()) {
+  if (!ALLOWED_REACTIONS.has(emoji)) {
+    return { ok: false, error: 'Unsupported reaction.' };
+  }
+  const participant = state.participants.find((p) => p.id === participantId);
+  if (!participant) return { ok: false, error: 'Not a room participant.' };
+  const team = state.teams.find((t) => t.id === participant.teamId);
+
+  return {
+    ok: true,
+    reaction: {
+      id: `rx_${nowMs}_${Math.random().toString(36).slice(2, 7)}`,
+      emoji,
+      senderId: participant.id,
+      senderName: participant.name,
+      teamId: team?.id || null,
+      teamCode: team?.code || null,
+      teamColor: team?.color || '#dfb462',
+      atMs: nowMs,
+    },
+  };
+}
+
+export function buildClientSnapshot(state, voicePeers = [], nowMs = Date.now()) {
+  return {
+    ...state,
+    serverTimeMs: nowMs,
+    voicePeers,
+  };
+}
