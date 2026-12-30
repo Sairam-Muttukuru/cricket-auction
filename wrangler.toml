@@ -10,12 +10,11 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*", "/ws/*"]
 
-# Cloudflare D1 (SQLite) — replace database_id after running:
-#   npx wrangler d1 create cricket-auction-db
+# Cloudflare D1 (SQLite)
 [[d1_databases]]
 binding = "DB"
 database_name = "cricket-auction-db"
-database_id = "b2209baa-6073-41e4-a42e-17c39ad671a3"
+database_id = "92d2a0b8-8a95-4aeb-8617-30d7b6d6e9d8"
 migrations_dir = "database/migrations"
 
 # SQLite-backed Durable Objects (available on Cloudflare Workers Free tier)
@@ -30,5 +29,3 @@ new_sqlite_classes = ["AuctionRoomDO"]
 [vars]
 APP_ENV = "production"
 COOKIE_SECURE = "true"
-# Set JWT_SECRET via `wrangler secret put JWT_SECRET` in production,
-# and in `.dev.vars` for local development.
