@@ -289,6 +289,77 @@
   animation: haloPulse 1.8s ease-in-out infinite;
 }
 
+/* Holographic gold foil sweep across active legend card */
+@keyframes foilSweep {
+  0% {
+    transform: translate3d(-140%, -30%, 0) rotate(22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  55% {
+    transform: translate3d(140%, 30%, 0) rotate(22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(140%, 30%, 0) rotate(22deg);
+    opacity: 0;
+  }
+}
+
+.card-foil::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    90deg,
+    transparent 30%,
+    rgba(255, 240, 200, 0.24) 50%,
+    transparent 70%
+  );
+  pointer-events: none;
+  animation: foilSweep 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Subtle floating golden ambient motes */
+@keyframes moteFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.18;
+  }
+  50% {
+    transform: translate3d(var(--m-x, 12px), var(--m-y, -28px), 0);
+    opacity: 0.58;
+  }
+}
+
+.anim-mote {
+  animation: moteFloat var(--m-dur, 9s) ease-in-out var(--m-delay, 0s) infinite;
+}
+
+/* Subtle animated metallic sheen on headline */
+@keyframes goldShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.text-champagne-animated {
+  background: linear-gradient(120deg, #fff3d6 0%, #e6c27a 32%, #f8e7be 50%, #c8963e 72%, #fff3d6 100%);
+  background-size: 220% 220%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: goldShimmer 7s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-rise,
   .anim-drift-a,
