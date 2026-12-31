@@ -57,34 +57,11 @@ export function LandingPage() {
               </Link>
             </div>
           </div>
-
-          {/* Real Auctioneer Host Feature Card */}
-          <div className="anim-rise anim-delay-5 mx-auto mt-7 inline-flex max-w-sm items-center gap-4 rounded-2xl border border-white/[0.14] bg-[#0b1019]/75 p-2.5 pr-5 text-left shadow-[0_20px_50px_-14px_rgba(0,0,0,0.75)] backdrop-blur-md lg:mx-0">
-            <div className="relative h-28 w-24 shrink-0 overflow-hidden rounded-xl border border-amber-400/40 bg-[#070b12] shadow-md sm:h-32 sm:w-28">
-              <img
-                src="/images/auctioneer.jpg"
-                alt="Live Cricket Auctioneer"
-                className="h-full w-full object-cover object-top"
-              />
-            </div>
-            <div>
-              <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                Live Auctioneer
-              </div>
-              <div className="mt-1 font-display text-sm font-bold text-white sm:text-base">
-                The Gavel Is Ready
-              </div>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300/85">
-                Step up to the podium and call every bid live.
-              </p>
-            </div>
-          </div>
         </div>
 
-        {/* RIGHT — Cohesive, Auto-Gliding 5-Legend Editorial Strip Gallery */}
+        {/* RIGHT — Cohesive, Auto-Gliding 5-Legend Editorial Strip Gallery (lifted higher to reveal bat & ball!) */}
         <div
-          className="anim-rise anim-delay-3 lg:col-span-7"
+          className="anim-rise anim-delay-3 lg:col-span-7 lg:-mt-24"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
