@@ -70,12 +70,19 @@ function ArenaCrestLogo() {
 
 export function Layout({ children }) {
   const { pathname } = useLocation();
+  const isHome = pathname === '/';
   const isInRoom = pathname.startsWith('/room/');
   const isDashboard = pathname.startsWith('/dashboard');
 
   return (
     <div className="flex min-h-screen flex-col bg-[#060a14] text-[#f1f5f9]">
-      <header className="sticky top-0 z-40 border-b border-[#94b3e0]/12 bg-[#060a14]/78 backdrop-blur-xl">
+      <header
+        className={`sticky top-0 z-40 border-b backdrop-blur-xl ${
+          isHome
+            ? 'border-emerald-200/15 bg-[#04241e]/68'
+            : 'border-[#94b3e0]/12 bg-[#060a14]/78'
+        }`}
+      >
         <div className="mx-auto flex h-[70px] max-w-7xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="group flex items-center gap-3 text-white">
             <ArenaCrestLogo />
@@ -106,15 +113,7 @@ export function Layout({ children }) {
               <span>←</span>
               Home
             </Link>
-          ) : (
-            <Link
-              to="/dashboard"
-              className="btn-sheen group inline-flex items-center gap-2 rounded-xl border border-[#f6e2b3]/30 bg-gradient-to-r from-[#ebd094] via-[#dfb462] to-[#c8963e] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.12em] text-[#0b1221] shadow-[0_8px_24px_-8px_rgba(223,180,98,0.5)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_12px_30px_-8px_rgba(223,180,98,0.68)] active:scale-[0.98] sm:text-[13px]"
-            >
-              Enter Arena
-              <span className="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
-            </Link>
-          )}
+          ) : null}
         </div>
       </header>
 
