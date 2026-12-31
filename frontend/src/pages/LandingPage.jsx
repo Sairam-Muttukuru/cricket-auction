@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IPL_TEAMS } from '@cricket-auction/shared';
-import { TeamLogo } from '../components/TeamLogo.jsx';
 
 const LEGENDS = [
   { rank: '01', name: 'Sachin', full: 'Sachin Tendulkar', title: 'Master Blaster', role: 'IND', photo: '/images/legends/sachin.jpg' },
@@ -21,17 +19,17 @@ export function LandingPage() {
   const [activeIdx, setActiveIdx] = useState(2);
   const [paused, setPaused] = useState(false);
 
-  // Gentle auto-glide across the 5 legends (pauses when user hovers)
+  // Gentle auto-glide across the 5 legends every 7 seconds (pauses when user hovers)
   useEffect(() => {
     if (paused) return;
     const id = setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % LEGENDS.length);
-    }, 3800);
+    }, 7000);
     return () => clearInterval(id);
   }, [paused]);
 
   return (
-    <section className="relative flex flex-1 flex-col justify-between overflow-hidden">
+    <section className="relative flex min-h-screen flex-1 flex-col justify-center overflow-hidden pt-[70px]">
       {/* Main Split Editorial Hero */}
       <div className="relative mx-auto grid w-full max-w-7xl flex-1 items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:py-10">
         {/* LEFT — Clean Typography, Soft-Glow CTA & 3-Step Flow */}
@@ -143,7 +141,7 @@ export function LandingPage() {
                           <div
                             key={`prog-${activeIdx}-${paused}`}
                             className={`h-full w-full bg-amber-400 ${paused ? 'opacity-90' : 'anim-progress'}`}
-                            style={{ animationDuration: '3800ms' }}
+                            style={{ animationDuration: '7000ms' }}
                           />
                         </div>
                       </>
@@ -172,27 +170,6 @@ export function LandingPage() {
                 );
               })}
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Seamless Transparent Bottom 11 Franchises Strip */}
-      <div className="relative border-t border-white/[0.08] bg-[#070b12]/25 py-3 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 sm:px-6">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-400">
-            11 Franchises
-          </span>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {IPL_TEAMS.map((t) => (
-              <Link
-                key={t.id}
-                to="/dashboard"
-                title={t.name}
-                className="rounded-lg border border-white/[0.08] bg-white/[0.04] p-1 opacity-85 transition duration-200 hover:scale-110 hover:border-amber-400/45 hover:bg-white/[0.09] hover:opacity-100"
-              >
-                <TeamLogo team={t} size="xs" />
-              </Link>
-            ))}
           </div>
         </div>
       </div>

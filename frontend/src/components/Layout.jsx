@@ -84,16 +84,16 @@ export function Layout({ children }) {
             alt="Cricket Stadium"
             className="h-full w-full object-cover object-center brightness-[0.82] contrast-[1.04] saturate-[1.05]"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#070b12]/72 via-[#070b12]/34 to-[#070b12]/16" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#070b12]/72 via-transparent to-[#070b12]/48" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#070b12]/66 via-[#070b12]/24 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#070b12]/42 via-transparent to-[#070b12]/16" />
         </div>
       )}
 
       <header
-        className={`sticky top-0 z-40 border-b backdrop-blur-md ${
+        className={`z-40 ${
           isHome
-            ? 'border-white/[0.08] bg-[#070b12]/25'
-            : 'border-[#94b3e0]/12 bg-[#060a14]/78 backdrop-blur-xl'
+            ? 'absolute inset-x-0 top-0 bg-transparent'
+            : 'sticky top-0 border-b border-[#94b3e0]/12 bg-[#060a14]/78 backdrop-blur-xl'
         }`}
       >
         <div className="mx-auto flex h-[70px] max-w-7xl items-center justify-between px-4 sm:px-6">
@@ -132,18 +132,14 @@ export function Layout({ children }) {
 
       <main className="relative z-10 flex flex-1 flex-col">{children}</main>
 
-      <footer
-        className={`relative z-10 border-t py-3.5 ${
-          isHome
-            ? 'border-white/[0.08] bg-[#070b12]/25 backdrop-blur-md'
-            : 'border-[#94b3e0]/10 bg-[#050810]'
-        }`}
-      >
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-1 px-4 text-xs text-[#6f85a6] sm:flex-row sm:px-6">
-          <span>Cricket Auction Arena — Private Multiplayer T20 Auctions</span>
-          <span>479 Real IPL Players • 22 Sets • 11 Franchises</span>
-        </div>
-      </footer>
+      {!isHome && (
+        <footer className="relative z-10 border-t border-[#94b3e0]/10 bg-[#050810] py-3.5">
+          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-1 px-4 text-xs text-[#6f85a6] sm:flex-row sm:px-6">
+            <span>Cricket Auction Arena — Private Multiplayer T20 Auctions</span>
+            <span>479 Real IPL Players • 22 Sets • 11 Franchises</span>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }
