@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 function ArenaCrestLogo() {
   return (
@@ -69,6 +69,10 @@ function ArenaCrestLogo() {
 }
 
 export function Layout({ children }) {
+  const { pathname } = useLocation();
+  const isInRoom = pathname.startsWith('/room/');
+  const isDashboard = pathname.startsWith('/dashboard');
+
   return (
     <div className="flex min-h-screen flex-col bg-[#060a14] text-[#f1f5f9]">
       <header className="sticky top-0 z-40 border-b border-[#94b3e0]/12 bg-[#060a14]/78 backdrop-blur-xl">
@@ -86,13 +90,31 @@ export function Layout({ children }) {
             </div>
           </Link>
 
-          <Link
-            to="/dashboard"
-            className="btn-sheen group inline-flex items-center gap-2 rounded-xl border border-[#f6e2b3]/30 bg-gradient-to-r from-[#ebd094] via-[#dfb462] to-[#c8963e] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.12em] text-[#0b1221] shadow-[0_8px_24px_-8px_rgba(223,180,98,0.5)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_12px_30px_-8px_rgba(223,180,98,0.68)] active:scale-[0.98] sm:text-[13px]"
-          >
-            Enter Arena
-            <span className="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
-          </Link>
+          {isInRoom ? (
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#94b3e0]/22 bg-[#111b30]/85 px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-[#cbd5e1] transition hover:border-[#dfb462]/45 hover:text-[#f6e2b3]"
+            >
+              <span>←</span>
+              Leave Room
+            </Link>
+          ) : isDashboard ? (
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#94b3e0]/20 bg-[#0b1221]/80 px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-[#9fb2cc] transition hover:border-[#dfb462]/40 hover:text-white"
+            >
+              <span>←</span>
+              Home
+            </Link>
+          ) : (
+            <Link
+              to="/dashboard"
+              className="btn-sheen group inline-flex items-center gap-2 rounded-xl border border-[#f6e2b3]/30 bg-gradient-to-r from-[#ebd094] via-[#dfb462] to-[#c8963e] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.12em] text-[#0b1221] shadow-[0_8px_24px_-8px_rgba(223,180,98,0.5)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_12px_30px_-8px_rgba(223,180,98,0.68)] active:scale-[0.98] sm:text-[13px]"
+            >
+              Enter Arena
+              <span className="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
+            </Link>
+          )}
         </div>
       </header>
 
