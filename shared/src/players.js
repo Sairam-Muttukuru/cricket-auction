@@ -781,7 +781,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 11,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_n_rana.jpg"
   },
   {
     "id": "pl_ma_agarwal",
@@ -960,7 +961,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 9,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_ra_tripathi.jpg"
   },
   {
     "id": "pl_ruturaj_gaikwad",
@@ -1079,7 +1081,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 8,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_r_parag.jpg"
   },
   {
     "id": "pl_abhishek_sharma",
@@ -1108,7 +1111,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 9,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_abhishek_sharma.jpg"
   },
   {
     "id": "pl_mk_tiwary",
@@ -1764,7 +1768,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 6,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_th_david.jpg"
   },
   {
     "id": "pl_am_nayar",
@@ -1793,8 +1798,7 @@ export const T20_PLAYER_POOL = [
       "seasons": 7,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    },
-    "photo": "/images/players/pl_am_nayar.jpg"
+    }
   },
   {
     "id": "pl_mek_hussey",
@@ -1883,7 +1887,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 9,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_sn_khan.jpg"
   },
   {
     "id": "pl_m_vohra",
@@ -2031,7 +2036,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_devon_conway.jpg"
   },
   {
     "id": "pl_sai_sudharsan",
@@ -2060,7 +2066,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 5,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_sai_sudharsan.jpg"
   },
   {
     "id": "pl_rajat_patidar",
@@ -2177,7 +2184,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 5,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_t_stubbs.jpg"
   },
   {
     "id": "pl_cl_white",
@@ -2265,7 +2273,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_n_wadhera.jpg"
   },
   {
     "id": "pl_gurkeerat_singh",
@@ -2353,7 +2362,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_ramandeep_singh.jpg"
   },
   {
     "id": "pl_mk_lomror",
@@ -2382,7 +2392,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 7,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_mk_lomror.jpg"
   },
   {
     "id": "pl_gj_bailey",
@@ -2440,7 +2451,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 5,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_r_powell.jpg"
   },
   {
     "id": "pl_naman_dhir",
@@ -2655,7 +2667,7 @@ export const T20_PLAYER_POOL = [
     "overseas": false,
     "role": "batter",
     "setId": "batters_4",
-    "battingStyle": "Right-hand",
+    "battingStyle": "Left-hand",
     "bowlingStyle": null,
     "basePrice": 5000000,
     "stats": {
@@ -2881,7 +2893,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_d_brevis.jpg"
   },
   {
     "id": "pl_e_lewis",
@@ -3088,8 +3101,7 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    },
-    "photo": "/images/players/pl_y_nagar.jpg"
+    }
   },
   {
     "id": "pl_m_kaif",
@@ -3352,7 +3364,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_pk_garg.jpg"
   },
   {
     "id": "pl_s_sohal",
@@ -3557,8 +3570,7 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    },
-    "photo": "/images/players/pl_sa_asnodkar.jpg"
+    }
   },
   {
     "id": "pl_vvs_laxman",
@@ -3676,8 +3688,7 @@ export const T20_PLAYER_POOL = [
       "seasons": 2,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    },
-    "photo": "/images/players/pl_jp_inglis.jpg"
+    }
   },
   {
     "id": "pl_md_mishra",
@@ -4352,7 +4363,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 2,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_aman_hakim_khan.jpg"
   },
   {
     "id": "pl_kartik_sharma",
@@ -4439,7 +4451,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_ss_prabhudessai.jpg"
   },
   {
     "id": "pl_s_rana",
@@ -4507,7 +4520,7 @@ export const T20_PLAYER_POOL = [
     "overseas": false,
     "role": "batter",
     "setId": "batters_6",
-    "battingStyle": "Right-hand",
+    "battingStyle": "Left-hand",
     "bowlingStyle": null,
     "basePrice": 2000000,
     "stats": {
@@ -4527,7 +4540,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_atharva_taide.jpg"
   },
   {
     "id": "pl_md_shanaka",
@@ -4735,7 +4749,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 8,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_nicholas_pooran.jpg"
   },
   {
     "id": "pl_heinrich_klaasen",
@@ -4764,7 +4779,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 6,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_heinrich_klaasen.jpg"
   },
   {
     "id": "pl_kd_karthik",
@@ -5123,7 +5139,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 12,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_km_jadhav.jpg"
   },
   {
     "id": "pl_ac_gilchrist",
@@ -5212,7 +5229,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 8,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_p_simran_singh.jpg"
   },
   {
     "id": "pl_jm_bairstow",
@@ -5515,7 +5533,7 @@ export const T20_PLAYER_POOL = [
     "overseas": false,
     "role": "wicketkeeper",
     "setId": "wicketkeepers_2",
-    "battingStyle": "Right-hand",
+    "battingStyle": "Left-hand",
     "bowlingStyle": null,
     "basePrice": 3000000,
     "stats": {
@@ -5535,7 +5553,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_anuj_rawat.jpg"
   },
   {
     "id": "pl_d_ferreira",
@@ -5564,7 +5583,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_d_ferreira.jpg"
   },
   {
     "id": "pl_rahmanullah_gurbaz",
@@ -5593,7 +5613,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_rahmanullah_gurbaz.jpg"
   },
   {
     "id": "pl_m_rawat",
@@ -5828,7 +5849,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_n_jagadeesan.jpg"
   },
   {
     "id": "pl_fh_allen",
@@ -5857,7 +5879,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 1,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_fh_allen.jpg"
   },
   {
     "id": "pl_ks_bharat",
@@ -6874,7 +6897,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 7,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_ls_livingstone.jpg"
   },
   {
     "id": "pl_nltc_perera",
@@ -7170,7 +7194,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_lalit_yadav.jpg"
   },
   {
     "id": "pl_rs_bopara",
@@ -7229,8 +7254,7 @@ export const T20_PLAYER_POOL = [
       "seasons": 2,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    },
-    "photo": "/images/players/pl_jr_hopes.jpg"
+    }
   },
   {
     "id": "pl_djg_sammy",
@@ -7526,8 +7550,7 @@ export const T20_PLAYER_POOL = [
       "seasons": 5,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    },
-    "photo": "/images/players/pl_ab_mcdonald.jpg"
+    }
   },
   {
     "id": "pl_sb_styris",
@@ -7736,7 +7759,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 14,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_sandeep_sharma.jpg"
   },
   {
     "id": "pl_sl_malinga",
@@ -7795,7 +7819,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 14,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_hv_patel.jpg"
   },
   {
     "id": "pl_mohammed_siraj",
@@ -7854,7 +7879,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 11,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_mm_sharma.jpg"
   },
   {
     "id": "pl_kagiso_rabada",
@@ -7913,7 +7939,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 11,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_sn_thakur.jpg"
   },
   {
     "id": "pl_jd_unadkat",
@@ -8241,7 +8268,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 12,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_r_tewatia.jpg"
   },
   {
     "id": "pl_avesh_khan",
@@ -8270,7 +8298,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 10,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_avesh_khan.jpg"
   },
   {
     "id": "pl_rp_singh",
@@ -8388,7 +8417,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 11,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_dj_hooda.jpg"
   },
   {
     "id": "pl_bhuvneshwar_kumar",
@@ -8565,8 +8595,7 @@ export const T20_PLAYER_POOL = [
       "seasons": 10,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    },
-    "photo": "/images/players/pl_ab_dinda.jpg"
+    }
   },
   {
     "id": "pl_t_natarajan",
@@ -8744,7 +8773,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 8,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_jo_holder.jpg"
   },
   {
     "id": "pl_mj_mcclenaghan",
@@ -8923,7 +8953,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 8,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_s_kaul.jpg"
   },
   {
     "id": "pl_a_nortje",
@@ -8952,7 +8983,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 7,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_a_nortje.jpg"
   },
   {
     "id": "pl_tu_deshpande",
@@ -9160,7 +9192,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 5,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_vg_arora.jpg"
   },
   {
     "id": "pl_nm_coulter_nile",
@@ -9248,7 +9281,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_yash_dayal.jpg"
   },
   {
     "id": "pl_mukesh_kumar",
@@ -9424,7 +9458,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 9,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_pj_sangwan.jpg"
   },
   {
     "id": "pl_m_pathirana",
@@ -9453,7 +9488,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 5,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_m_pathirana.jpg"
   },
   {
     "id": "pl_ab_agarkar",
@@ -9512,7 +9548,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_harshit_rana.jpg"
   },
   {
     "id": "pl_p_awana",
@@ -9629,7 +9666,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_mohsin_khan.jpg"
   },
   {
     "id": "pl_wd_parnell",
@@ -9638,7 +9676,7 @@ export const T20_PLAYER_POOL = [
     "overseas": false,
     "role": "pace_bowler",
     "setId": "pace_bowlers_3",
-    "battingStyle": "Right-hand",
+    "battingStyle": "Left-hand",
     "bowlingStyle": "Right-arm fast-medium",
     "basePrice": 5000000,
     "stats": {
@@ -9658,7 +9696,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 5,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_wd_parnell.jpg"
   },
   {
     "id": "pl_l_ngidi",
@@ -9717,7 +9756,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 6,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_kartik_tyagi.jpg"
   },
   {
     "id": "pl_r_dhawan",
@@ -9746,7 +9786,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 7,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_r_dhawan.jpg"
   },
   {
     "id": "pl_b_lee",
@@ -9805,7 +9846,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 7,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_cj_jordan.jpg"
   },
   {
     "id": "pl_de_bollinger",
@@ -9864,7 +9906,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_shivam_mavi.jpg"
   },
   {
     "id": "pl_navdeep_saini",
@@ -9893,7 +9936,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 6,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_navdeep_saini.jpg"
   },
   {
     "id": "pl_kk_cooper",
@@ -10040,7 +10084,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 5,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_r_shepherd.jpg"
   },
   {
     "id": "pl_rasikh_salam",
@@ -10099,8 +10144,7 @@ export const T20_PLAYER_POOL = [
       "seasons": 2,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    },
-    "photo": "/images/players/pl_e_malinga.jpg"
+    }
   },
   {
     "id": "pl_a_ashish_reddy",
@@ -10188,8 +10232,7 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    },
-    "photo": "/images/players/pl_a_singh.jpg"
+    }
   },
   {
     "id": "pl_cr_woakes",
@@ -10228,7 +10271,7 @@ export const T20_PLAYER_POOL = [
     "overseas": false,
     "role": "pace_bowler",
     "setId": "pace_bowlers_4",
-    "battingStyle": "Right-hand",
+    "battingStyle": "Left-hand",
     "bowlingStyle": "Right-arm fast-medium",
     "basePrice": 5000000,
     "stats": {
@@ -10248,7 +10291,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_mukesh_choudhary.jpg"
   },
   {
     "id": "pl_yash_thakur",
@@ -10277,7 +10321,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_yash_thakur.jpg"
   },
   {
     "id": "pl_mf_maharoof",
@@ -10335,7 +10380,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 2,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_naveen_ul_haq.jpg"
   },
   {
     "id": "pl_as_rajpoot",
@@ -10402,7 +10448,7 @@ export const T20_PLAYER_POOL = [
     "overseas": false,
     "role": "pace_bowler",
     "setId": "pace_bowlers_4",
-    "battingStyle": "Right-hand",
+    "battingStyle": "Left-hand",
     "bowlingStyle": "Right-arm fast-medium",
     "basePrice": 3000000,
     "stats": {
@@ -10607,7 +10653,7 @@ export const T20_PLAYER_POOL = [
     "overseas": false,
     "role": "pace_bowler",
     "setId": "pace_bowlers_5",
-    "battingStyle": "Right-hand",
+    "battingStyle": "Left-hand",
     "bowlingStyle": "Right-arm fast-medium",
     "basePrice": 3000000,
     "stats": {
@@ -10627,7 +10673,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 6,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_as_roy.jpg"
   },
   {
     "id": "pl_j_suchith",
@@ -10685,7 +10732,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_c_sakariya.jpg"
   },
   {
     "id": "pl_akash_madhwal",
@@ -10714,7 +10762,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_akash_madhwal.jpg"
   },
   {
     "id": "pl_prince_yadav",
@@ -10919,7 +10968,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 5,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_nt_ellis.jpg"
   },
   {
     "id": "pl_jp_behrendorff",
@@ -10948,7 +10998,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 2,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_jp_behrendorff.jpg"
   },
   {
     "id": "pl_pvd_chameera",
@@ -11006,7 +11057,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_d_wiese.jpg"
   },
   {
     "id": "pl_kw_richardson",
@@ -11124,7 +11176,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_ka_jamieson.jpg"
   },
   {
     "id": "pl_dr_sams",
@@ -11153,7 +11206,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_dr_sams.jpg"
   },
   {
     "id": "pl_j_yadav",
@@ -11594,8 +11648,7 @@ export const T20_PLAYER_POOL = [
       "seasons": 1,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    },
-    "photo": "/images/players/pl_brijesh_sharma.jpg"
+    }
   },
   {
     "id": "pl_tk_curran",
@@ -11771,7 +11824,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_simarjeet_singh.jpg"
   },
   {
     "id": "pl_sakib_hussain",
@@ -11887,7 +11941,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_akash_singh.jpg"
   },
   {
     "id": "pl_akash_deep",
@@ -12004,8 +12059,7 @@ export const T20_PLAYER_POOL = [
       "seasons": 1,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    },
-    "photo": "/images/players/pl_shivang_kumar.jpg"
+    }
   },
   {
     "id": "pl_swapnil_singh",
@@ -12034,7 +12088,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_swapnil_singh.jpg"
   },
   {
     "id": "pl_j_little",
@@ -12063,7 +12118,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 2,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_j_little.jpg"
   },
   {
     "id": "pl_s_tyagi",
@@ -12295,7 +12351,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 2,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_hr_shokeen.jpg"
   },
   {
     "id": "pl_mp_yadav",
@@ -12324,7 +12381,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_mp_yadav.jpg"
   },
   {
     "id": "pl_fazalhaq_farooqi",
@@ -12501,7 +12559,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_dj_willey.jpg"
   },
   {
     "id": "pl_sb_bangar",
@@ -12798,7 +12857,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 8,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_varun_chakravarthy.jpg"
   },
   {
     "id": "pl_pp_ojha",
@@ -12856,7 +12916,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 12,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_kv_sharma.jpg"
   },
   {
     "id": "pl_ravi_bishnoi",
@@ -12885,7 +12946,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 7,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_ravi_bishnoi.jpg"
   },
   {
     "id": "pl_rd_chahar",
@@ -12914,7 +12976,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 9,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_rd_chahar.jpg"
   },
   {
     "id": "pl_imran_tahir",
@@ -13062,7 +13125,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_noor_ahmad.jpg"
   },
   {
     "id": "pl_sb_jakati",
@@ -13150,7 +13214,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 7,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_shahbaz_ahmed.jpg"
   },
   {
     "id": "pl_m_kartik",
@@ -13209,7 +13274,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 8,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_harpreet_brar.jpg"
   },
   {
     "id": "pl_iqbal_abdulla",
@@ -13386,7 +13452,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 7,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_m_markande.jpg"
   },
   {
     "id": "pl_m_theekshana",
@@ -13415,7 +13482,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_m_theekshana.jpg"
   },
   {
     "id": "pl_suyash_sharma",
@@ -13474,7 +13542,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 7,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_mj_santner.jpg"
   },
   {
     "id": "pl_dl_vettori",
@@ -13562,7 +13631,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 6,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_k_gowtham.jpg"
   },
   {
     "id": "pl_r_sai_kishore",
@@ -13808,7 +13878,7 @@ export const T20_PLAYER_POOL = [
     "overseas": false,
     "role": "spin_bowler",
     "setId": "spin_bowlers_3",
-    "battingStyle": "Right-hand",
+    "battingStyle": "Left-hand",
     "bowlingStyle": "Off-break",
     "basePrice": 3000000,
     "stats": {
@@ -13915,7 +13985,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_k_kartikeya.jpg"
   },
   {
     "id": "pl_s_badree",
@@ -14149,7 +14220,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_kc_cariappa.jpg"
   },
   {
     "id": "pl_baw_mendis",
@@ -14237,8 +14309,7 @@ export const T20_PLAYER_POOL = [
       "seasons": 2,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    },
-    "photo": "/images/players/pl_s_kaushik.jpg"
+    }
   },
   {
     "id": "pl_parvez_rasool",

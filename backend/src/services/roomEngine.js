@@ -1570,8 +1570,9 @@ export function hydrateRoomPool(state) {
     existingIds.add(p.id);
     const ref = latestById.get(p.id);
     if (!ref) continue;
-    if (p.photo !== ref.photo && ref.photo) {
-      p.photo = ref.photo;
+    const desiredPhoto = ref.photo || null;
+    if ((p.photo || null) !== desiredPhoto) {
+      p.photo = desiredPhoto;
       changed = true;
     }
     if (ref.battingStyle && p.battingStyle !== ref.battingStyle) {
@@ -1668,8 +1669,9 @@ export function hydrateRoomPool(state) {
     }
     for (const sp of t.squad || []) {
       const ref = latestById.get(sp.id);
-      if (ref && ref.photo && sp.photo !== ref.photo) {
-        sp.photo = ref.photo;
+      const desiredPhoto = ref?.photo || null;
+      if (ref && (sp.photo || null) !== desiredPhoto) {
+        sp.photo = desiredPhoto;
         changed = true;
       }
     }
