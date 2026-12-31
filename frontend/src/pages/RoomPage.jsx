@@ -922,19 +922,27 @@ export function RoomPage() {
           </div>
         )}
 
-        {/* ================== LOBBY VIEW (Pick 1 of 11 IPL Franchises) ================== */}
+        {/* ================== LOBBY VIEW (Pick 1 of 10 Official IPL Franchises) ================== */}
         {room.status === 'lobby' ? (
           <div className="grid gap-5 lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-8">
-              <div className="rounded-3xl border border-[#94b3e0]/16 bg-[#0b1221]/85 p-6 backdrop-blur-xl">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative overflow-hidden rounded-3xl border border-[#dfb462]/28 bg-gradient-to-br from-[#0e1930]/95 via-[#091122]/95 to-[#060a14]/98 p-6 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:p-7">
+                {/* Subtle ambient top corner glows */}
+                <div className="pointer-events-none absolute -left-20 -top-20 h-60 w-60 rounded-full bg-[#dfb462]/10 blur-[90px]" />
+                <div className="pointer-events-none absolute -right-20 -top-16 h-56 w-56 rounded-full bg-sky-500/10 blur-[90px]" />
+
+                <div className="relative flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h2 className="font-display text-2xl font-extrabold text-white">
-                      Choose Your IPL Team ({participatingTeams.length}/11 claimed)
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[#dfb462]/30 bg-[#dfb462]/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.22em] text-[#f6e2b3]">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                      IPL Draft Lobby • {participatingTeams.length}/10 Claimed
+                    </div>
+                    <h2 className="mt-2 font-display text-3xl font-extrabold uppercase tracking-wide text-white sm:text-4xl">
+                      Choose Your Franchise
                     </h2>
-                    <p className="mt-1 text-sm text-[#9fb2cc]">
-                      Min <strong className="text-[#ebd094]">2 teams</strong>, max <strong className="text-[#ebd094]">11 teams</strong> to start • Share code{' '}
-                      <span className="font-mono font-bold text-[#ebd094]">{room.code}</span> with friends.
+                    <p className="mt-1 text-sm text-[#a6bad4]">
+                      Min <strong className="text-[#f6e2b3]">2 teams</strong>, max <strong className="text-[#f6e2b3]">10 teams</strong> to begin • Share room code{' '}
+                      <span className="rounded bg-[#dfb462]/15 px-1.5 py-0.5 font-mono font-bold text-[#f6e2b3]">{room.code}</span> with friends.
                     </p>
                   </div>
                   {isAdmin && (
@@ -942,7 +950,7 @@ export function RoomPage() {
                       type="button"
                       disabled={participatingTeams.length < 2}
                       onClick={() => sendWs({ type: 'admin:start' })}
-                      className="btn-sheen rounded-xl bg-gradient-to-r from-[#f6e2b3] via-[#dfb462] to-[#c8963e] px-6 py-3 text-sm font-extrabold uppercase tracking-wider text-[#0b1221] shadow-lg transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="btn-sheen rounded-xl bg-gradient-to-r from-[#fff0ca] via-[#dfb462] to-[#c8963e] px-6 py-3.5 text-sm font-extrabold uppercase tracking-wider text-[#070d1a] shadow-[0_12px_32px_-8px_rgba(223,180,98,0.5)] transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {participatingTeams.length < 2
                         ? `Need ${2 - participatingTeams.length} More Team`
@@ -952,7 +960,7 @@ export function RoomPage() {
                 </div>
 
                 {/* T20 Squad Rules Summary / Admin Live Config */}
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#dfb462]/25 bg-[#060a14]/70 px-4 py-3">
+                <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-[#060a14]/75 px-4 py-3">
                   <div className="flex flex-wrap items-center gap-3 text-xs">
                     <span className="font-bold uppercase tracking-wider text-[#ebd094]">
                       T20 Rules:
@@ -1047,41 +1055,77 @@ export function RoomPage() {
                   )}
                 </div>
 
-                {/* All 11 IPL Franchises Grid */}
-                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                {/* All 10 Official IPL Franchises Grid — Balanced 2x5 Symmetry! */}
+                <div className="relative mt-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-5">
                   {room.teams.map((t) => {
                     const isMine = t.ownerId === selfId;
                     const takenByOther = t.ownerId && !isMine;
+                    const teamColor = t.color || '#dfb462';
                     return (
                       <button
                         key={t.id}
                         type="button"
                         disabled={takenByOther}
                         onClick={() => sendWs({ type: 'team:claim', teamId: t.id })}
-                        className={`relative rounded-2xl border p-4 text-left transition-all ${
+                        className={`group relative flex flex-col items-center overflow-hidden rounded-2xl border px-3 pb-4 pt-5 text-center transition-all duration-300 ${
                           isMine
-                            ? 'border-[#dfb462] bg-[#dfb462]/15 ring-1 ring-[#dfb462]/40'
+                            ? 'scale-[1.02] bg-[#0e192f] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.85)]'
                             : takenByOther
-                            ? 'cursor-not-allowed border-[#94b3e0]/10 bg-[#060a14]/60 opacity-65'
-                            : 'border-[#94b3e0]/18 bg-[#060a14]/75 hover:-translate-y-0.5 hover:border-[#dfb462]/50 hover:bg-[#111b30]'
+                            ? 'cursor-not-allowed border-white/[0.08] bg-[#060a14]/65 opacity-60'
+                            : 'border-white/[0.12] bg-[#070e1c]/85 hover:-translate-y-1 hover:bg-[#0d182d] hover:shadow-[0_18px_38px_-14px_rgba(0,0,0,0.8)]'
                         }`}
+                        style={
+                          isMine
+                            ? {
+                                borderColor: teamColor,
+                                boxShadow: `0 0 0 1px ${teamColor}66, 0 18px 42px -14px ${teamColor}55`,
+                              }
+                            : undefined
+                        }
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <TeamLogo team={t} size="lg" />
-                          {isMine && (
-                            <span className="rounded-full border border-[#dfb462]/40 bg-[#dfb462]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#ebd094]">
-                              Yours
+                        {/* Signature Franchise-Color Top Bar */}
+                        <div
+                          className="absolute inset-x-0 top-0 h-1 transition-all duration-300 group-hover:h-1.5"
+                          style={{ backgroundColor: teamColor }}
+                        />
+                        {/* Soft Radial Team Glow */}
+                        <div
+                          className="pointer-events-none absolute left-1/2 top-4 h-24 w-24 -translate-x-1/2 rounded-full opacity-20 blur-2xl transition-opacity duration-300 group-hover:opacity-40"
+                          style={{ backgroundColor: teamColor }}
+                        />
+
+                        <div className="relative">
+                          <TeamLogo
+                            team={t}
+                            size="xl"
+                            className="shadow-xl transition-transform duration-300 group-hover:scale-105"
+                          />
+                        </div>
+
+                        <div className="relative mt-3 font-display text-2xl font-black uppercase leading-none tracking-wide text-white">
+                          {t.code}
+                        </div>
+                        <div className="relative mt-1 truncate text-[11px] font-medium text-[#9fb2cc]">
+                          {t.shortName}
+                        </div>
+
+                        <div className="relative mt-3 w-full">
+                          {isMine ? (
+                            <span
+                              className="inline-flex w-full items-center justify-center rounded-lg px-2 py-1 text-[10px] font-black uppercase tracking-wider text-[#060a14]"
+                              style={{ backgroundColor: teamColor }}
+                            >
+                              ✓ Your Team
+                            </span>
+                          ) : takenByOther ? (
+                            <span className="inline-flex w-full items-center justify-center truncate rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-slate-300">
+                              {t.ownerName}
+                            </span>
+                          ) : (
+                            <span className="inline-flex w-full items-center justify-center rounded-lg border border-white/15 bg-white/[0.05] px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-200 transition group-hover:border-[#dfb462]/50 group-hover:bg-[#dfb462]/15 group-hover:text-[#f6e2b3]">
+                              Claim Team
                             </span>
                           )}
-                        </div>
-                        <div className="mt-3 flex items-center gap-2">
-                          <span className="font-display text-sm font-extrabold text-white">
-                            {t.code}
-                          </span>
-                          <span className="truncate text-xs text-[#9fb2cc]">{t.shortName}</span>
-                        </div>
-                        <div className="mt-1 text-[11px] text-[#8da3c4]">
-                          {t.ownerName ? `Owned by ${t.ownerName}` : 'Tap to claim'}
                         </div>
                       </button>
                     );
@@ -1786,7 +1830,7 @@ export function RoomPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#cbd5e1]">
-                      Participating Teams ({participatingTeams.length}/11)
+                      Participating Teams ({participatingTeams.length}/10)
                     </h3>
                     <p className="mt-0.5 text-[11px] text-[#8da3c4]">
                       Purse left, squad slots, overseas cap &amp; signed players — tap any team to expand
@@ -2316,7 +2360,7 @@ function RoomSidebar({
   const [expandedPlayerId, setExpandedPlayerId] = useState(null);
 
   const tabs = [
-    { id: 'teams', label: 'Teams (11)' },
+    { id: 'teams', label: 'Teams (10)' },
     { id: 'chat', label: 'Chat' },
     { id: 'voice', label: `Voice (${room.voicePeers?.length || 0})` },
     { id: 'sets', label: 'Sets' },

@@ -107,7 +107,7 @@ describe('Backend REST & WebSocket guard tests', () => {
     expect(data.db).toBe('unavailable');
   });
 
-  it('POST /api/rooms validates inputs and creates a room with 11 teams & clamped rules', async () => {
+  it('POST /api/rooms validates inputs and creates a room with 10 teams & clamped rules', async () => {
     const badJson = await app.request(
       '/api/rooms',
       { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'not-json' },
@@ -147,7 +147,7 @@ describe('Backend REST & WebSocket guard tests', () => {
     expect(okRes.status).toBe(201);
     const data = await okRes.json();
     expect(data.code).toMatch(/^[A-Z0-9]{6}$/);
-    expect(data.room.teams).toHaveLength(11);
+    expect(data.room.teams).toHaveLength(10);
     expect(data.room.config.minSquadSize).toBe(15);
     expect(data.room.config.maxSquadSize).toBe(15);
     expect(data.room.config.maxSubstitutes).toBe(4);

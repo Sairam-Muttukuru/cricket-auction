@@ -136,7 +136,7 @@ export function Layout({ children }) {
         <footer className="relative z-10 border-t border-[#94b3e0]/10 bg-[#050810] py-3.5">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-1 px-4 text-xs text-[#6f85a6] sm:flex-row sm:px-6">
             <span>Cricket Auction Arena — Private Multiplayer T20 Auctions</span>
-            <span>479 Real IPL Players • 22 Sets • 11 Franchises</span>
+            <span>479 Real IPL Players • 22 Sets • 10 Franchises</span>
           </div>
         </footer>
       )}

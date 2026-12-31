@@ -1,4 +1,4 @@
-// All 11 selectable T20 franchise slots for private Cricket Auction Arena rooms.
+// All 10 official IPL franchise slots for private Cricket Auction Arena rooms.
 // Each participant in a room claims one unique franchise.
 
 export const IPL_TEAMS = [
@@ -91,15 +91,6 @@ export const IPL_TEAMS = [
     logo: '/logos/pbks.png',
     color: '#F87171',
     bgTint: 'rgba(248, 113, 113, 0.14)',
-  },
-  {
-    id: 'dec',
-    code: 'DEC',
-    name: 'Deccan Chargers',
-    shortName: 'Deccan Chargers',
-    logo: '/logos/dec.png',
-    color: '#CBD5E1',
-    bgTint: 'rgba(203, 213, 225, 0.14)',
   },
 ];
 

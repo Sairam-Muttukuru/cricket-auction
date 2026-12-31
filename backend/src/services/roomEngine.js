@@ -361,14 +361,14 @@ export function startAuction(state, actorId, nowMs = Date.now()) {
     return {
       ok: false,
       code: 'MIN_TEAMS_REQUIRED',
-      message: `At least 2 teams must join before starting (currently ${claimedTeams.length}/11).`,
+      message: `At least 2 teams must join before starting (currently ${claimedTeams.length}/10).`,
     };
   }
-  if (claimedTeams.length > 11) {
+  if (claimedTeams.length > 10) {
     return {
       ok: false,
       code: 'MAX_TEAMS_EXCEEDED',
-      message: 'Maximum 11 teams allowed in a room.',
+      message: 'Maximum 10 teams allowed in a room.',
     };
   }
 
@@ -1570,6 +1570,10 @@ export function hydrateRoomPool(state) {
     existingIds.add(p.id);
     const ref = latestById.get(p.id);
     if (!ref) continue;
+    if (ref.name && p.name !== ref.name) {
+      p.name = ref.name;
+      changed = true;
+    }
     const desiredPhoto = ref.photo || null;
     if ((p.photo || null) !== desiredPhoto) {
       p.photo = desiredPhoto;
@@ -1661,6 +1665,15 @@ export function hydrateRoomPool(state) {
       changed = true;
     }
 
+  // Remove deprecated Deccan Chargers (dec) slot if unclaimed so rooms have 10 official IPL teams
+  if (Array.isArray(state.teams)) {
+    const beforeLen = state.teams.length;
+    state.teams = state.teams.filter(
+      (t) => !(t.id === 'dec' && !t.ownerId && (t.squad?.length || 0) === 0)
+    );
+    if (state.teams.length !== beforeLen) changed = true;
+  }
+
   // Keep purchased squad entries hydrated with latest photo/styles
   for (const t of state.teams || []) {
     if (t.lineup === undefined) {
@@ -1669,6 +1682,10 @@ export function hydrateRoomPool(state) {
     }
     for (const sp of t.squad || []) {
       const ref = latestById.get(sp.id);
+      if (ref && ref.name && sp.name !== ref.name) {
+        sp.name = ref.name;
+        changed = true;
+      }
       const desiredPhoto = ref?.photo || null;
       if (ref && (sp.photo || null) !== desiredPhoto) {
         sp.photo = desiredPhoto;

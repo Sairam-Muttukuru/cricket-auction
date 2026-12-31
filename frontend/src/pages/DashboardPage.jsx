@@ -179,7 +179,7 @@ export function DashboardPage() {
                 </h2>
               </div>
               <span className="rounded-xl border border-[#dfb462]/30 bg-[#dfb462]/10 px-3 py-1 text-xs font-bold text-[#ebd094]">
-                11 Teams • T20
+                10 Teams • T20
               </span>
             </div>
 
@@ -310,7 +310,7 @@ export function DashboardPage() {
                 </div>
               </div>
               <p className="text-[11px] text-[#8da3c4]">
-                Min <strong className="text-[#ebd094]">2 teams</strong>, max <strong className="text-[#ebd094]">11 teams</strong> to start • Any team short of min players at the end is <strong className="text-emerald-300">smartly auto-filled</strong> from unsold players based on missing roles (Indian quota → WK → Opener/Middle Order → Bowlers).
+                Min <strong className="text-[#ebd094]">2 teams</strong>, max <strong className="text-[#ebd094]">10 teams</strong> to start • Any team short of min players at the end is <strong className="text-emerald-300">smartly auto-filled</strong> from unsold players based on missing roles (Indian quota → WK → Opener/Middle Order → Bowlers).
               </p>
             </div>
 

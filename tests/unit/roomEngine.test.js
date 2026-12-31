@@ -43,9 +43,9 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
       adminName: 'Arjun',
       nowMs: 1000,
     });
-    expect(state.teams).toHaveLength(11);
+    expect(state.teams).toHaveLength(10);
     expect(IPL_TEAMS.map((t) => t.code)).toEqual(
-      expect.arrayContaining(['CSK', 'MI', 'RCB', 'SRH', 'KKR', 'LSG', 'GT', 'RR', 'DC', 'PBKS', 'DEC'])
+      expect.arrayContaining(['CSK', 'MI', 'RCB', 'SRH', 'KKR', 'LSG', 'GT', 'RR', 'DC', 'PBKS'])
     );
 
     upsertParticipant(state, { id: 'p_b', name: 'Ravi' }, 1001);
