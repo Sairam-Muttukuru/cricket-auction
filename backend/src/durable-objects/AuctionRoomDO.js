@@ -11,6 +11,7 @@ import {
   enterLineupPhase,
   finalizeCurrentLot,
   forceStartUnsoldAuction,
+  hydrateRoomPool,
   kickParticipant,
   nextPlayer,
   nominatePlayer,
@@ -52,6 +53,9 @@ export class AuctionRoomDO extends DurableObject {
   async ensureLoaded() {
     if (!this.state) {
       this.state = (await this.ctx.storage.get('room_state')) || null;
+      if (this.state && hydrateRoomPool(this.state)) {
+        await this.saveState();
+      }
       const savedVoice = await this.ctx.storage.get('voice_peers');
       if (savedVoice && typeof savedVoice === 'object') {
         this.voiceMap = new Map(Object.entries(savedVoice));

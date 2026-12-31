@@ -9,6 +9,7 @@ import {
   createReaction,
   enterLineupPhase,
   finalizeCurrentLot,
+  hydrateRoomPool,
   nextPlayer,
   nominatePlayer,
   openUnsoldInterestRound,
@@ -378,5 +379,32 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
     expect(prompt).toContain('Playing XI:');
     expect(prompt).toContain('Substitutes:');
     expect(prompt).toContain('#1');
+  });
+
+  it('hydrateRoomPool upgrades old room snapshots to 479 players, 22 sets, styles, and photos safely', () => {
+    const state = setupLiveRoom();
+    const firstSoldId = state.currentLot.playerId;
+    submitBid(state, 'p_admin', 2 * INR_CRORE, 2100);
+    finalizeCurrentLot(state, { actorId: 'p_admin', requireAdmin: true, nowMs: 2500 });
+
+    // Simulate an old room snapshot (only 120 players, old unsplit set, missing photo & style)
+    state.players = state.players.slice(0, 120);
+    const ashwinOrFirst = state.players.find((p) => p.id === 'pl_r_ashwin') || state.players[10];
+    ashwinOrFirst.photo = null;
+    ashwinOrFirst.bowlingStyle = 'Spin';
+    state.sets = [{ id: 'marquee', name: 'Marquee Set', shortName: 'Marquee', passed: false }];
+
+    const changed = hydrateRoomPool(state);
+    expect(changed).toBe(true);
+    expect(state.players.length).toBe(479);
+    expect(state.sets.length).toBe(22);
+
+    // Existing sold purchase is completely preserved!
+    expect(state.players.find((p) => p.id === firstSoldId).status).toBe('sold');
+
+    // Hydrated photos & exact bowling style restored
+    const ashwinAfter = state.players.find((p) => p.id === 'pl_r_ashwin');
+    expect(ashwinAfter.photo).toBe('/images/players/pl_r_ashwin.jpg');
+    expect(ashwinAfter.bowlingStyle).toBe('Off-break');
   });
 });

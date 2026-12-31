@@ -12691,6 +12691,7 @@ export const T20_PLAYER_POOL = [
     "battingStyle": "Right-hand",
     "bowlingStyle": "Off-break",
     "basePrice": 15000000,
+    "photo": "/images/players/pl_harbhajan_singh.jpg",
     "stats": {
       "matches": 163,
       "runs": 833,

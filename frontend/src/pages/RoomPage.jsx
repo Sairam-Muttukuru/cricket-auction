@@ -1656,8 +1656,20 @@ export function RoomPage() {
                           onClick={() => sendWs({ type: 'admin:start_lineup' })}
                           className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/12 px-3 py-2 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/22"
                         >
-                          <Icon name="flag" />
+                          <Icon name="sparkles" />
                           Lock Squads &amp; Build Playing XI →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm('End the auction now? Teams below minimum squad size will be auto-filled from unsold players and Final Rankings will be revealed.')) {
+                              sendWs({ type: 'admin:complete' });
+                            }
+                          }}
+                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/45 bg-rose-500/14 px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-rose-200 transition hover:bg-rose-500/25"
+                        >
+                          <Icon name="flag" />
+                          End Auction
                         </button>
                       </div>
                     </div>

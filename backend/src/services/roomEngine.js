@@ -1358,6 +1358,115 @@ export function createReaction(state, participantId, emoji, nowMs = Date.now()) 
   };
 }
 
+/**
+ * Non-destructively upgrades older persisted Durable Object room snapshots
+ * to the latest T20_PLAYER_POOL (photos, batting/bowling styles, 22 sets,
+ * and newly added 10+ match IPL players) without touching bids or purchases.
+ */
+export function hydrateRoomPool(state) {
+  if (!state || !Array.isArray(state.players)) return false;
+
+  const latestById = new Map(T20_PLAYER_POOL.map((p) => [p.id, p]));
+  let changed = false;
+
+  // 1. Refresh metadata (photo, battingStyle, bowlingStyle, setId, stats) on existing players
+  const existingIds = new Set();
+  for (const p of state.players) {
+    existingIds.add(p.id);
+    const ref = latestById.get(p.id);
+    if (!ref) continue;
+    if (p.photo !== ref.photo && ref.photo) {
+      p.photo = ref.photo;
+      changed = true;
+    }
+    if (ref.battingStyle && p.battingStyle !== ref.battingStyle) {
+      p.battingStyle = ref.battingStyle;
+      changed = true;
+    }
+    if (ref.bowlingStyle !== undefined && p.bowlingStyle !== ref.bowlingStyle) {
+      p.bowlingStyle = ref.bowlingStyle;
+      changed = true;
+    }
+    if (ref.setId && p.setId !== ref.setId) {
+      p.setId = ref.setId;
+      changed = true;
+    }
+    if (ref.stats && (!p.stats || !p.stats.matches)) {
+      p.stats = ref.stats;
+      changed = true;
+    }
+  }
+
+  // 2. Append any missing players from the expanded 479-player pool
+  let nextOrder = state.players.length + 1;
+  for (const ref of T20_PLAYER_POOL) {
+    if (existingIds.has(ref.id)) continue;
+    state.players.push({
+      ...ref,
+      order: nextOrder++,
+      status: 'upcoming',
+      soldToTeamId: null,
+      soldPrice: null,
+    });
+    changed = true;
+  }
+
+  // 3. Upgrade old unsplit sets list to latest 22 numbered sets
+  if (
+    !Array.isArray(state.sets) ||
+    state.sets.length !== PLAYER_SETS.length ||
+    state.sets.some((s, i) => s.id !== PLAYER_SETS[i].id)
+  ) {
+    const oldPassed = new Set(
+      (state.sets || []).filter((s) => s.passed).map((s) => s.id)
+    );
+    state.sets = PLAYER_SETS.map((s) => ({
+      ...s,
+      passed: oldPassed.has(s.id),
+    }));
+    changed = true;
+  }
+
+  // Keep currentSetId valid
+  if (
+    state.currentSetId &&
+    !state.sets.some((s) => s.id === state.currentSetId)
+  ) {
+    const activeSet = state.currentLot?.playerId
+      ? latestById.get(state.currentLot.playerId)?.setId
+      : null;
+    state.currentSetId = activeSet || state.sets[0].id;
+    changed = true;
+  }
+
+  // Ensure unsoldRound & rankings fields exist on older rooms
+  if (!state.unsoldRound) {
+    state.unsoldRound = { active: false, minInterest: 7, selections: {} };
+    changed = true;
+  }
+  if (state.rankings === undefined) {
+    state.rankings = null;
+    changed = true;
+  }
+
+  // Keep purchased squad entries hydrated with latest photo/styles
+  for (const t of state.teams || []) {
+    if (t.lineup === undefined) {
+      t.lineup = null;
+      changed = true;
+    }
+    for (const sp of t.squad || []) {
+      const ref = latestById.get(sp.id);
+      if (ref && ref.photo && sp.photo !== ref.photo) {
+        sp.photo = ref.photo;
+        changed = true;
+      }
+    }
+  }
+
+  return changed;
+}
+
 export function buildClientSnapshot(state, voicePeers = [], nowMs = Date.now()) {
   return {
     ...state,
