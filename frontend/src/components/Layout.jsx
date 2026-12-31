@@ -79,7 +79,7 @@ export function Layout({ children }) {
       <header
         className={`sticky top-0 z-40 border-b backdrop-blur-xl ${
           isHome
-            ? 'border-emerald-200/15 bg-[#04241e]/68'
+            ? 'border-white/[0.08] bg-[#070b12]/72'
             : 'border-[#94b3e0]/12 bg-[#060a14]/78'
         }`}
       >
