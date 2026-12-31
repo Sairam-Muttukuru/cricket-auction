@@ -5,6 +5,7 @@ import {
   INR_LAKH,
   PLAYER_ROLE_LABELS,
   formatInr,
+  getPlayerProfileTags,
   getTeamNeeds,
 } from '@cricket-auction/shared';
 import {
@@ -33,6 +34,38 @@ function formatMiniStat(player) {
     return `${s.matches}M • ${Number(s.runs).toLocaleString('en-IN')}R • ${s.wickets}W`;
   }
   return `${s.matches}M • ${Number(s.runs).toLocaleString('en-IN')}R • SR ${s.strikeRate}`;
+}
+
+function PlayerProfilePills({ player, size = 'sm', className = '' }) {
+  const { positionLabel, handLabel, bowlingLabel } = getPlayerProfileTags(player);
+  const pad =
+    size === 'md'
+      ? 'px-3 py-1 text-xs'
+      : size === 'sm'
+      ? 'px-2 py-0.5 text-[10px]'
+      : 'px-1.5 py-0.5 text-[9px]';
+
+  return (
+    <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
+      <span
+        className={`inline-flex items-center rounded-lg border border-[#dfb462]/35 bg-[#dfb462]/12 font-bold tracking-wide text-[#f6e2b3] ${pad}`}
+      >
+        {positionLabel}
+      </span>
+      <span
+        className={`inline-flex items-center rounded-lg border border-[#94b3e0]/25 bg-[#111b30] font-semibold text-[#dce7f7] ${pad}`}
+      >
+        {handLabel}
+      </span>
+      {bowlingLabel && (
+        <span
+          className={`inline-flex items-center rounded-lg border border-sky-400/25 bg-sky-500/12 font-semibold text-sky-200 ${pad}`}
+        >
+          {bowlingLabel}
+        </span>
+      )}
+    </div>
+  );
 }
 
 function PlayerThumb({ player, size = 'sm' }) {
@@ -1191,11 +1224,12 @@ export function RoomPage() {
                         <h2 className="mt-1.5 font-display text-4xl font-black tracking-tight text-white sm:text-5xl">
                           {activePlayer.name}
                         </h2>
-                        <p className="mt-1.5 text-sm font-medium text-[#b6c3d8] sm:text-base">
-                          {activePlayer.battingStyle}
-                          {activePlayer.bowlingStyle ? ` • ${activePlayer.bowlingStyle}` : ''}
-                        </p>
-                        <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
+                        <PlayerProfilePills
+                          player={activePlayer}
+                          size="md"
+                          className="mt-2.5 justify-center sm:justify-start"
+                        />
+                        <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
                           <span className="inline-flex items-center gap-2 rounded-xl border border-[#dfb462]/30 bg-[#060a14]/80 px-3.5 py-1.5 text-sm text-[#cbd5e1]">
                             Base Price:{' '}
                             <span className="font-mono font-extrabold text-[#f6e2b3]">
@@ -1756,8 +1790,9 @@ export function RoomPage() {
                                             </span>
                                           )}
                                         </div>
-                                        <div className="mt-0.5 truncate text-[10px] text-[#8da3c4]">
-                                          {PLAYER_ROLE_LABELS[p.role] || p.role} • {formatMiniStat(fullP)}
+                                        <PlayerProfilePills player={fullP} size="xs" className="mt-1" />
+                                        <div className="mt-1 truncate text-[10px] text-[#8da3c4]">
+                                          {formatMiniStat(fullP)}
                                         </div>
                                       </div>
                                     </div>
@@ -1931,9 +1966,7 @@ export function RoomPage() {
                                       {p.overseas ? 'OS' : 'IN'}
                                     </span>
                                   </div>
-                                  <div className="truncate text-[10px] text-[#8da3c4]">
-                                    {PLAYER_ROLE_LABELS[p.role] || p.role}
-                                  </div>
+                                  <PlayerProfilePills player={fullP} size="xs" className="mt-1" />
                                 </div>
                               </div>
                               <span className="shrink-0 font-mono text-xs font-bold text-[#ebd094]">
@@ -2107,8 +2140,9 @@ function RoomSidebar({
                                         {p.overseas ? 'OS' : 'IN'}
                                       </span>
                                     </div>
-                                    <div className="truncate text-[10px] text-[#8da3c4]">
-                                      {PLAYER_ROLE_LABELS[p.role] || p.role} • {formatMiniStat(fullP)}
+                                    <PlayerProfilePills player={fullP} size="xs" className="mt-1" />
+                                    <div className="mt-0.5 truncate text-[10px] text-[#8da3c4]">
+                                      {formatMiniStat(fullP)}
                                     </div>
                                   </div>
                                 </div>
@@ -2342,7 +2376,14 @@ function RoomSidebar({
                                     </span>
                                   </div>
                                   <div className="mt-0.5 truncate text-[11px] font-medium text-[#9fb2cc]">
-                                    {PLAYER_ROLE_LABELS[p.role] || p.role} • {formatMiniStat(p)}
+                                    {(() => {
+                                      const tags = getPlayerProfileTags(p);
+                                      const styleTag =
+                                        p.role === 'pace_bowler' || p.role === 'spin_bowler'
+                                          ? tags.bowlingLabel || tags.handLabel
+                                          : tags.handLabel;
+                                      return `${tags.positionLabel} • ${styleTag} • ${formatMiniStat(p)}`;
+                                    })()}
                                   </div>
                                 </div>
                               </div>
@@ -2395,10 +2436,7 @@ function RoomSidebar({
                                     <div className="text-[11px] font-bold text-white">
                                       {p.country} • {PLAYER_ROLE_LABELS[p.role] || p.role}
                                     </div>
-                                    <div className="text-[10px] text-[#9fb2cc]">
-                                      {p.battingStyle}
-                                      {p.bowlingStyle ? ` • ${p.bowlingStyle}` : ''}
-                                    </div>
+                                    <PlayerProfilePills player={p} size="sm" className="pt-0.5" />
                                     <div className="flex flex-wrap gap-1.5 pt-0.5">
                                       <span className="rounded-md border border-[#dfb462]/30 bg-[#dfb462]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#f6e2b3]">
                                         Base {formatInr(p.basePrice)}

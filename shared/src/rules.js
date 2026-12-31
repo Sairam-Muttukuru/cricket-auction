@@ -155,14 +155,128 @@ const KNOWN_OPENER_IDS = new Set([
   'pl_ishan_kishan',
   'pl_sunil_narine',
   'pl_rachin_ravindra',
+  'pl_s_dhawan',
+  'pl_da_warner',
+  'pl_f_du_plessis',
+  'pl_ma_agarwal',
+  'pl_pp_shaw',
+  'pl_d_padikkal',
+  'pl_wp_saha',
+  'pl_rv_uthappa',
+  'pl_jm_bairstow',
+  'pl_ch_gayle',
+  'pl_aj_finch',
+  'pl_ca_lynn',
+  'pl_pa_patel',
+  'pl_p_simran_singh',
+  'pl_prabhsimran_singh',
+  'pl_abishek_porel',
+  'pl_j_fraser_mcgurk',
+  'pl_r_rickelton',
+  'pl_e_lewis',
+  'pl_jj_roy',
+  'pl_w_jacks',
+  'pl_rahmanullah_gurbaz',
+  'pl_kr_mayers',
+  'pl_b_mccullum',
+  'pl_sr_watson',
+  'pl_dr_smith',
+  'pl_p_arya',
+  'pl_v_suryavanshi',
+  'pl_a_mhatre',
+  'pl_f_allen',
+  'pl_fh_allen',
+  'pl_d_devon',
+  'pl_t_seifert',
+  'pl_n_jagadeesan',
+  'pl_m_vohra',
+]);
+
+const KNOWN_FINISHER_IDS = new Set([
+  'pl_ms_dhoni',
+  'pl_rinku_singh',
+  'pl_david_miller',
+  'pl_heinrich_klaasen',
+  'pl_andre_russell',
+  'pl_hardik_pandya',
+  'pl_ravindra_jadeja',
+  'pl_shivam_dube',
+  'pl_dhruv_jurel',
+  'pl_jitesh_sharma',
+  'pl_kd_karthik',
+  'pl_t_david',
+  'pl_r_powell',
+  'pl_so_hetmyer',
+  'pl_r_tewatia',
+  'pl_m_shahrukh_khan',
+  'pl_shahrukh_khan',
+  'pl_ashutosh_sharma',
+  'pl_shashank_singh',
+  'pl_abdul_samad',
+  'pl_a_samad',
+  'pl_ka_pollard',
+  'pl_r_shepherd',
+  'pl_abhinav_manohar',
+  'pl_a_manohar',
+  'pl_ramandeep_singh',
+  'pl_d_ferreira',
+  'pl_sameer_rizvi',
+  'pl_t_stubbs',
+  'pl_n_pooran',
+  'pl_nicholas_pooran',
+  'pl_ls_livingstone',
+  'pl_mp_stoinis',
+  'pl_marcus_stoinis',
+  'pl_glenn_maxwell',
+  'pl_axar_patel',
+  'pl_krunal_pandya',
+  'pl_s_rutherford',
+  'pl_d_brevis',
 ]);
 
 export function getBattingPositionTag(player) {
   if (!player) return 'middle';
   if (KNOWN_OPENER_IDS.has(player.id)) return 'opener';
+  if (KNOWN_FINISHER_IDS.has(player.id)) return 'finisher';
   if (player.role === 'batter' || player.role === 'wicketkeeper') return 'middle';
   if (player.role === 'all_rounder') return 'finisher';
   return 'tail';
+}
+
+/**
+ * Returns crisp human-readable cricket profile tags for every player:
+ * - positionLabel: "Opener" | "Middle-Order" | "Finisher" | "Fast Bowler" | "Spinner" | "All-Rounder"
+ * - handLabel: "Left-Hander" | "Right-Hander"
+ * - bowlingLabel: "Right-Arm Fast" | "Leg-Break" | "Off-Break" | "Left-Arm Orthodox" | etc. (or null)
+ */
+export function getPlayerProfileTags(player) {
+  if (!player) return { positionLabel: 'Batter', handLabel: 'Right-Hander', bowlingLabel: null };
+
+  const pos = getBattingPositionTag(player);
+  let positionLabel = 'Middle-Order';
+  if (player.role === 'pace_bowler') positionLabel = 'Fast Bowler';
+  else if (player.role === 'spin_bowler') positionLabel = 'Spinner';
+  else if (player.role === 'all_rounder') {
+    positionLabel = pos === 'opener' ? 'Opener • All-Rounder' : pos === 'finisher' ? 'Finisher • All-Rounder' : 'All-Rounder';
+  } else if (player.role === 'wicketkeeper') {
+    positionLabel = pos === 'opener' ? 'Opener • WK' : pos === 'finisher' ? 'Finisher • WK' : 'Middle-Order • WK';
+  } else if (pos === 'opener') {
+    positionLabel = 'Opener';
+  } else if (pos === 'finisher') {
+    positionLabel = 'Finisher';
+  } else {
+    positionLabel = 'Middle-Order';
+  }
+
+  const rawHand = String(player.battingStyle || '').toLowerCase();
+  const handLabel = rawHand.includes('left') ? 'Left-Hander' : 'Right-Hander';
+
+  let bowlingLabel = player.bowlingStyle ? String(player.bowlingStyle).trim() : null;
+  if (bowlingLabel && bowlingLabel.toLowerCase() === 'pace') bowlingLabel = 'Right-Arm Fast';
+  if (bowlingLabel && bowlingLabel.toLowerCase() === 'spin') bowlingLabel = 'Spin Bowler';
+  if (bowlingLabel && bowlingLabel.toLowerCase() === 'all-round') bowlingLabel = 'Medium-Fast';
+
+  return { positionLabel, handLabel, bowlingLabel };
 }
 
 /**

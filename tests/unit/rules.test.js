@@ -10,6 +10,7 @@ import {
   canTransitionLot,
   validateLineup,
   isOverseasPlayer,
+  getPlayerProfileTags,
 } from '@cricket-auction/shared';
 
 describe('formatInr', () => {
@@ -155,5 +156,87 @@ describe('playing XI and substitutes validation', () => {
     });
     expect(result.ok).toBe(false);
     expect(result.errors.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('getPlayerProfileTags', () => {
+  it('returns accurate position, batting hand, and bowling style labels', () => {
+    expect(
+      getPlayerProfileTags({
+        id: 'pl_da_warner',
+        role: 'batter',
+        battingStyle: 'Left-hand',
+        bowlingStyle: null,
+      })
+    ).toEqual({
+      positionLabel: 'Opener',
+      handLabel: 'Left-Hander',
+      bowlingLabel: null,
+    });
+
+    expect(
+      getPlayerProfileTags({
+        id: 'pl_shreyas_iyer',
+        role: 'batter',
+        battingStyle: 'Right-hand',
+        bowlingStyle: null,
+      })
+    ).toEqual({
+      positionLabel: 'Middle-Order',
+      handLabel: 'Right-Hander',
+      bowlingLabel: null,
+    });
+
+    expect(
+      getPlayerProfileTags({
+        id: 'pl_ms_dhoni',
+        role: 'wicketkeeper',
+        battingStyle: 'Right-hand',
+        bowlingStyle: null,
+      })
+    ).toEqual({
+      positionLabel: 'Finisher • WK',
+      handLabel: 'Right-Hander',
+      bowlingLabel: null,
+    });
+
+    expect(
+      getPlayerProfileTags({
+        id: 'pl_a_mishra',
+        role: 'spin_bowler',
+        battingStyle: 'Right-hand',
+        bowlingStyle: 'Leg-break',
+      })
+    ).toEqual({
+      positionLabel: 'Spinner',
+      handLabel: 'Right-Hander',
+      bowlingLabel: 'Leg-Break',
+    });
+
+    expect(
+      getPlayerProfileTags({
+        id: 'pl_kk_ahmed',
+        role: 'pace_bowler',
+        battingStyle: 'Right-hand',
+        bowlingStyle: 'Left-arm fast-medium',
+      })
+    ).toEqual({
+      positionLabel: 'Fast Bowler',
+      handLabel: 'Right-Hander',
+      bowlingLabel: 'Left-Arm Fast-Medium',
+    });
+
+    expect(
+      getPlayerProfileTags({
+        id: 'pl_ravindra_jadeja',
+        role: 'all_rounder',
+        battingStyle: 'Left-hand',
+        bowlingStyle: 'Left-arm orthodox',
+      })
+    ).toEqual({
+      positionLabel: 'Finisher • All-Rounder',
+      handLabel: 'Left-Hander',
+      bowlingLabel: 'Left-Arm Orthodox',
+    });
   });
 });
