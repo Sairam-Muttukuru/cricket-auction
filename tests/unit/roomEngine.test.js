@@ -192,7 +192,12 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
     );
 
     const overseasPlayer = state.players.find((p) => p.overseas && p.status !== 'sold');
-    nominatePlayer(state, 'p_admin', overseasPlayer.id, 3000);
+    // Cannot interrupt an active live lot!
+    expect(nominatePlayer(state, 'p_admin', overseasPlayer.id, 3000).code).toBe('LOT_ACTIVE');
+
+    // Pass current lot first, then nominating the overseas player succeeds
+    passCurrentPlayer(state, 'p_admin', 3010);
+    expect(nominatePlayer(state, 'p_admin', overseasPlayer.id, 3020).ok).toBe(true);
 
     const blocked = submitBid(state, 'p_admin', overseasPlayer.basePrice, 3100);
     expect(blocked.ok).toBe(false);

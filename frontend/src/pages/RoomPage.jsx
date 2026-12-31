@@ -27,18 +27,23 @@ function formatMiniStat(player) {
   const s = player?.stats;
   if (!s || !s.matches) return player?.country || '';
   if (player.role === 'pace_bowler' || player.role === 'spin_bowler') {
-    return `${s.matches}m • ${s.wickets}w • ${s.economy}e`;
+    return `${s.matches}M • ${s.wickets}W • ${s.economy} Econ`;
   }
   if (player.role === 'all_rounder') {
-    return `${s.matches}m • ${s.runs}r • ${s.wickets}w`;
+    return `${s.matches}M • ${Number(s.runs).toLocaleString('en-IN')}R • ${s.wickets}W`;
   }
-  return `${s.matches}m • ${s.runs}r • SR ${s.strikeRate}`;
+  return `${s.matches}M • ${Number(s.runs).toLocaleString('en-IN')}R • SR ${s.strikeRate}`;
 }
 
 function PlayerThumb({ player, size = 'sm' }) {
-  const dims = size === 'md' ? 'h-10 w-10 rounded-xl' : 'h-8 w-8 rounded-lg';
+  const dims =
+    size === 'lg'
+      ? 'h-12 w-12 rounded-xl'
+      : size === 'md'
+      ? 'h-10 w-10 rounded-xl'
+      : 'h-8 w-8 rounded-lg';
   return (
-    <div className={`relative shrink-0 overflow-hidden border border-[#94b3e0]/20 bg-[#0b1221] ${dims}`}>
+    <div className={`relative shrink-0 overflow-hidden border border-[#94b3e0]/22 bg-[#0b1221] shadow-md ${dims}`}>
       {player?.photo ? (
         <img
           src={player.photo}
@@ -47,7 +52,7 @@ function PlayerThumb({ player, size = 'sm' }) {
           className="h-full w-full object-cover object-top"
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#142342] to-[#080e1d] text-[10px] font-black text-[#ebd094]">
+        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#142342] to-[#080e1d] text-xs font-black text-[#ebd094]">
           {getInitials(player?.name)}
         </div>
       )}
@@ -268,12 +273,12 @@ function Icon({ name }) {
 
 function StatPill({ label, value, highlight = false }) {
   return (
-    <div className="rounded-xl border border-[#94b3e0]/14 bg-[#060a14]/75 px-2 py-2 text-center">
-      <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#8da3c4]">
+    <div className="rounded-xl border border-[#94b3e0]/16 bg-[#060a14]/80 px-2.5 py-2.5 text-center">
+      <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8da3c4]">
         {label}
       </div>
       <div
-        className={`mt-0.5 font-mono text-xs font-extrabold tabular-nums sm:text-sm ${
+        className={`mt-1 font-mono text-sm font-extrabold tabular-nums sm:text-base ${
           highlight ? 'text-[#ebd094]' : 'text-white'
         }`}
       >
@@ -786,9 +791,9 @@ export function RoomPage() {
             <button
               type="button"
               onClick={() => setShowSquads(true)}
-              className="rounded-lg border border-[#94b3e0]/25 bg-[#111b30] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#dfb462]/50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfb462]/35 bg-[#111b30] px-3.5 py-1.5 text-xs font-bold text-[#f6e2b3] transition hover:border-[#dfb462]/60 hover:bg-[#182644]"
             >
-              Squads & CSV
+              All Franchises
             </button>
           </div>
         </div>
@@ -1147,9 +1152,9 @@ export function RoomPage() {
                       />
                     </div>
 
-                    {/* Player Details */}
-                    <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center">
-                      <div className="relative mx-auto h-40 w-36 shrink-0 overflow-hidden rounded-2xl border border-[#dfb462]/45 bg-[#060a14] shadow-xl sm:mx-0">
+                    {/* Player Details — Large crisp portrait & bold readable stats */}
+                    <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
+                      <div className="relative mx-auto h-60 w-48 shrink-0 overflow-hidden rounded-2xl border-2 border-[#dfb462]/55 bg-[#060a14] shadow-[0_24px_56px_-14px_rgba(0,0,0,0.9)] sm:mx-0 sm:h-64 sm:w-52">
                         {activePlayer.photo ? (
                           <img
                             src={activePlayer.photo}
@@ -1158,45 +1163,50 @@ export function RoomPage() {
                           />
                         ) : (
                           <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#142342] to-[#080e1d]">
-                            <span className="font-display text-4xl font-black text-[#ebd094]">
+                            <span className="font-display text-5xl font-black text-[#ebd094]">
                               {getInitials(activePlayer.name)}
                             </span>
-                            <span className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-[#8da3c4]">
+                            <span className="mt-1.5 text-xs font-semibold uppercase tracking-widest text-[#8da3c4]">
                               {activePlayer.country}
                             </span>
                           </div>
                         )}
-                        {activePlayer.overseas && (
-                          <span className="absolute left-2 top-2 rounded bg-[#1d4ed8]/90 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
-                            OS
-                          </span>
-                        )}
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#060a14]/85 to-transparent" />
+                        <span
+                          className={`absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider shadow ${
+                            activePlayer.overseas
+                              ? 'bg-[#1d4ed8]/95 text-white'
+                              : 'bg-[#dfb462] text-[#060a14]'
+                          }`}
+                        >
+                          {activePlayer.overseas ? 'OS' : 'IN'}
+                        </span>
                       </div>
 
                       <div className="flex-1 text-center sm:text-left">
-                        <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ebd094]">
+                        <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#ebd094] sm:text-sm">
                           {PLAYER_ROLE_LABELS[activePlayer.role] || activePlayer.role} •{' '}
                           {activePlayer.country}
                         </div>
-                        <h2 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                        <h2 className="mt-1.5 font-display text-4xl font-black tracking-tight text-white sm:text-5xl">
                           {activePlayer.name}
                         </h2>
-                        <p className="mt-1 text-sm text-[#9fb2cc]">
+                        <p className="mt-1.5 text-sm font-medium text-[#b6c3d8] sm:text-base">
                           {activePlayer.battingStyle}
                           {activePlayer.bowlingStyle ? ` • ${activePlayer.bowlingStyle}` : ''}
                         </p>
-                        <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                          <span className="inline-flex items-center gap-2 rounded-lg border border-[#94b3e0]/15 bg-[#060a14]/70 px-3 py-1 text-xs text-[#cbd5e1]">
+                        <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
+                          <span className="inline-flex items-center gap-2 rounded-xl border border-[#dfb462]/30 bg-[#060a14]/80 px-3.5 py-1.5 text-sm text-[#cbd5e1]">
                             Base Price:{' '}
-                            <span className="font-mono font-bold text-[#ebd094]">
+                            <span className="font-mono font-extrabold text-[#f6e2b3]">
                               {formatInr(activeLot.basePrice)}
                             </span>
                           </span>
                           <span
-                            className={`rounded-lg border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
+                            className={`rounded-xl border px-3 py-1.5 text-xs font-bold uppercase tracking-wider ${
                               activePlayer.overseas
                                 ? 'border-sky-400/35 bg-sky-500/15 text-sky-200'
-                                : 'border-[#dfb462]/30 bg-[#dfb462]/10 text-[#ebd094]'
+                                : 'border-[#dfb462]/35 bg-[#dfb462]/12 text-[#ebd094]'
                             }`}
                           >
                             {activePlayer.overseas ? 'Overseas' : 'Indian'}
@@ -1233,7 +1243,7 @@ export function RoomPage() {
                                 </>
                               )}
                             </div>
-                            <div className="mt-1.5 text-[10px] text-[#6f85a6]">
+                            <div className="mt-2 text-[11px] text-[#7f97b8]">
                               Source: {activePlayer.stats.source || 'Cricsheet IPL'} • Updated {activePlayer.stats.updatedAt} • {activePlayer.stats.seasons} seasons
                             </div>
                           </div>
@@ -1620,7 +1630,7 @@ export function RoomPage() {
                     onClick={() => setShowSquads(true)}
                     className="rounded-lg border border-[#dfb462]/30 bg-[#dfb462]/10 px-3 py-1 text-[11px] font-bold text-[#ebd094] hover:bg-[#dfb462]/20"
                   >
-                    Full Roster View
+                    View All Rosters
                   </button>
                 </div>
 
@@ -1823,81 +1833,120 @@ export function RoomPage() {
         )}
       </div>
 
-      {/* Squads & Results Modal */}
+      {/* Franchise Rosters Modal */}
       {showSquads && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-[#dfb462]/30 bg-[#0b1221] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#94b3e0]/15 px-6 py-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-[#dfb462]/35 bg-[#0b1221] shadow-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#94b3e0]/15 bg-[#070d1a] px-6 py-4">
               <div>
-                <h2 className="font-display text-xl font-extrabold text-white">
-                  All 11 IPL Franchise Squads
+                <h2 className="font-display text-2xl font-extrabold text-white">
+                  Franchise Rosters
                 </h2>
-                <p className="text-xs text-[#9fb2cc]">Room {room.code} • T20 Format</p>
+                <p className="mt-0.5 text-xs text-[#9fb2cc]">
+                  Room {room.code} • {room.teams.filter((t) => t.ownerId).length} Participating Franchises •{' '}
+                  {room.players.filter((p) => p.status === 'sold').length} Players Sold
+                </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => downloadSquadsCsv(room)}
-                  className="rounded-lg bg-gradient-to-r from-[#f6e2b3] to-[#c8963e] px-3.5 py-1.5 text-xs font-extrabold text-[#0b1221]"
+                  className="rounded-xl bg-gradient-to-r from-[#f6e2b3] to-[#c8963e] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#0b1221] transition hover:brightness-105"
                 >
-                  Export CSV
+                  Download Report
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowSquads(false)}
-                  className="rounded-lg border border-[#94b3e0]/20 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/10"
+                  className="rounded-xl border border-[#94b3e0]/25 bg-[#111b30] px-4 py-2 text-xs font-bold text-white hover:bg-white/10"
                 >
                   Close
                 </button>
               </div>
             </div>
             <div className="grid gap-4 overflow-y-auto p-6 sm:grid-cols-2 lg:grid-cols-3">
-              {room.teams.map((t) => (
-                <div
-                  key={t.id}
-                  className="rounded-2xl border border-[#94b3e0]/15 bg-[#060a14]/85 p-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <TeamLogo team={t} size="sm" />
-                      <div>
-                        <div className="text-xs font-extrabold text-white">{t.code}</div>
-                        <div className="text-[11px] text-[#9fb2cc]">
-                          {t.ownerName || 'Open'}
+              {room.teams.map((t) => {
+                const needs = getTeamNeeds(t, room.config);
+                return (
+                  <div
+                    key={t.id}
+                    className="rounded-2xl border border-[#94b3e0]/16 bg-[#060a14]/85 p-4"
+                  >
+                    <div className="flex items-center justify-between border-b border-[#94b3e0]/10 pb-3">
+                      <div className="flex items-center gap-2.5">
+                        <TeamLogo team={t} size="md" />
+                        <div>
+                          <div className="font-display text-sm font-extrabold text-white">
+                            {t.code}
+                          </div>
+                          <div className="text-[11px] text-[#9fb2cc]">
+                            {t.ownerName || 'Unclaimed'}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <span className="font-mono text-xs font-bold text-[#ebd094]">
-                      {formatInr(t.initialPurse - t.spentAmount)}
-                    </span>
-                  </div>
-                  <div className="mt-2 text-[11px] text-[#8da3c4]">
-                    {t.squad.length} players • {t.squad.filter((p) => p.overseas).length} OS
-                  </div>
-                  <div className="mt-3 space-y-1.5">
-                    {t.squad.length === 0 ? (
-                      <div className="text-xs text-[#5c7291]">No players bought yet.</div>
-                    ) : (
-                      t.squad.map((p) => (
-                        <div
-                          key={p.id}
-                          className="flex items-center justify-between text-xs"
-                        >
-                          <span className="truncate text-white">
-                            {p.name}{' '}
-                            {p.overseas && (
-                              <span className="text-[9px] text-sky-300">(OS)</span>
-                            )}
-                          </span>
-                          <span className="font-mono text-[#ebd094]">
-                            {formatInr(p.price)}
-                          </span>
+                      <div className="text-right">
+                        <div className="font-mono text-sm font-extrabold text-[#ebd094]">
+                          {formatInr(t.initialPurse - t.spentAmount)}
                         </div>
-                      ))
-                    )}
+                        <div className="text-[10px] text-[#7f97b8]">Purse left</div>
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#9fb2cc]">
+                      <span>
+                        Squad <strong className="text-white">{needs.squadCount}</strong>/{room.config.minSquadSize}–{room.config.maxSquadSize}
+                      </span>
+                      <span>
+                        IN <strong className="text-[#ebd094]">{needs.indianCount}</strong> • OS <strong className="text-sky-300">{needs.overseasCount}</strong>
+                      </span>
+                    </div>
+
+                    <div className="mt-3 max-h-60 space-y-2 overflow-y-auto pr-1">
+                      {t.squad.length === 0 ? (
+                        <div className="rounded-xl border border-dashed border-[#94b3e0]/12 py-4 text-center text-xs text-[#5c7291]">
+                          No players acquired yet
+                        </div>
+                      ) : (
+                        t.squad.map((p) => {
+                          const fullP = room.players.find((rp) => rp.id === p.id) || p;
+                          return (
+                            <div
+                              key={p.id}
+                              className="flex items-center justify-between gap-2 rounded-xl border border-[#94b3e0]/10 bg-[#0b1221]/90 p-2"
+                            >
+                              <div className="flex min-w-0 items-center gap-2">
+                                <PlayerThumb player={fullP} size="sm" />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1">
+                                    <span className="truncate text-xs font-bold text-white">
+                                      {p.name}
+                                    </span>
+                                    <span
+                                      className={`shrink-0 rounded px-1 text-[8px] font-bold uppercase ${
+                                        p.overseas
+                                          ? 'bg-sky-500/20 text-sky-300'
+                                          : 'bg-[#dfb462]/15 text-[#ebd094]'
+                                      }`}
+                                    >
+                                      {p.overseas ? 'OS' : 'IN'}
+                                    </span>
+                                  </div>
+                                  <div className="truncate text-[10px] text-[#8da3c4]">
+                                    {PLAYER_ROLE_LABELS[p.role] || p.role}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="shrink-0 font-mono text-xs font-bold text-[#ebd094]">
+                                {formatInr(p.price)}
+                              </span>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -1930,7 +1979,7 @@ function RoomSidebar({
   ];
 
   return (
-    <div className="flex h-[590px] flex-col overflow-hidden rounded-3xl border border-[#94b3e0]/15 bg-[#0b1221]/85 backdrop-blur-xl">
+    <div className="flex h-[680px] flex-col overflow-hidden rounded-3xl border border-[#94b3e0]/15 bg-[#0b1221]/85 backdrop-blur-xl">
       <div className="grid grid-cols-4 border-b border-[#94b3e0]/12 bg-[#060a14]/60 p-1.5">
         {tabs.map((tab) => (
           <button
@@ -2156,73 +2205,91 @@ function RoomSidebar({
                   </div>
 
                   {isOpen && (
-                    <div className="max-h-72 space-y-1.5 overflow-y-auto border-t border-[#94b3e0]/10 p-2">
-                      {setPlayers.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          disabled={!isAdmin || p.status === 'sold'}
-                          onClick={() =>
-                            isAdmin && p.status !== 'sold' && sendWs({ type: 'admin:nominate', playerId: p.id })
-                          }
-                          className={`flex w-full items-center justify-between gap-2 rounded-xl border p-2 text-left transition ${
-                            p.status === 'live'
-                              ? 'border-[#dfb462]/60 bg-[#dfb462]/15'
-                              : p.status === 'sold'
-                              ? 'border-emerald-500/20 bg-emerald-500/[0.06] opacity-75'
-                              : p.status === 'passed' || p.status === 'unsold'
-                              ? 'border-[#94b3e0]/10 bg-[#0b1221]/50 opacity-80 hover:border-[#dfb462]/40'
-                              : 'border-[#94b3e0]/12 bg-[#0b1221]/85 hover:border-[#dfb462]/45'
-                          }`}
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <PlayerThumb player={p} size="sm" />
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1">
-                                <span
-                                  className={`truncate text-[11px] font-bold ${
-                                    p.status === 'sold' ? 'text-emerald-200 line-through' : 'text-white'
-                                  }`}
-                                >
-                                  {p.name}
-                                </span>
-                                <span
-                                  className={`shrink-0 rounded px-1 text-[8px] font-bold uppercase ${
-                                    p.overseas
-                                      ? 'bg-sky-500/20 text-sky-300'
-                                      : 'bg-[#dfb462]/15 text-[#ebd094]'
-                                  }`}
-                                >
-                                  {p.overseas ? 'OS' : 'IN'}
-                                </span>
-                              </div>
-                              <div className="truncate text-[9px] text-[#8da3c4]">
-                                {formatMiniStat(p)}
+                    <div className="max-h-96 space-y-2 overflow-y-auto border-t border-[#94b3e0]/10 p-2.5">
+                      {Boolean(room.currentLot) && isAdmin && (
+                        <div className="rounded-lg border border-[#dfb462]/20 bg-[#dfb462]/[0.07] px-2.5 py-1.5 text-[10px] font-medium text-[#ebd094]">
+                          Active bid in progress — finish or pass the current player before opening another.
+                        </div>
+                      )}
+                      {setPlayers.map((p) => {
+                        const canNominate =
+                          isAdmin && p.status !== 'sold' && !room.currentLot;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            disabled={!canNominate}
+                            onClick={() =>
+                              canNominate && sendWs({ type: 'admin:nominate', playerId: p.id })
+                            }
+                            title={
+                              room.currentLot && isAdmin && p.status !== 'sold'
+                                ? 'Finish or pass the active player first'
+                                : canNominate
+                                ? `Nominate ${p.name}`
+                                : p.status
+                            }
+                            className={`flex w-full items-center justify-between gap-2.5 rounded-xl border p-2.5 text-left transition ${
+                              p.status === 'live'
+                                ? 'border-[#dfb462]/65 bg-[#dfb462]/15 shadow-md'
+                                : p.status === 'sold'
+                                ? 'border-emerald-500/20 bg-emerald-500/[0.06] opacity-75'
+                                : p.status === 'passed' || p.status === 'unsold'
+                                ? 'border-[#94b3e0]/12 bg-[#0b1221]/55 opacity-85'
+                                : canNominate
+                                ? 'border-[#94b3e0]/15 bg-[#0b1221]/90 hover:border-[#dfb462]/50 hover:bg-[#121e36]'
+                                : 'cursor-default border-[#94b3e0]/12 bg-[#0b1221]/80'
+                            }`}
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <PlayerThumb player={p} size="lg" />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span
+                                    className={`truncate text-sm font-extrabold ${
+                                      p.status === 'sold' ? 'text-emerald-200 line-through' : 'text-white'
+                                    }`}
+                                  >
+                                    {p.name}
+                                  </span>
+                                  <span
+                                    className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                                      p.overseas
+                                        ? 'bg-sky-500/20 text-sky-300'
+                                        : 'bg-[#dfb462]/18 text-[#ebd094]'
+                                    }`}
+                                  >
+                                    {p.overseas ? 'OS' : 'IN'}
+                                  </span>
+                                </div>
+                                <div className="mt-0.5 truncate text-[11px] font-medium text-[#9fb2cc]">
+                                  {PLAYER_ROLE_LABELS[p.role] || p.role} • {formatMiniStat(p)}
+                                </div>
                               </div>
                             </div>
-                          </div>
 
-                          <div className="shrink-0 text-right">
-                            {p.status === 'live' ? (
-                              <span className="rounded bg-[#dfb462] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#060a14]">
-                                LIVE
-                              </span>
-                            ) : p.status === 'sold' ? (
-                              <span className="font-mono text-[10px] font-bold text-emerald-300">
-                                {formatInr(p.soldPrice || p.basePrice)}
-                              </span>
-                            ) : p.status === 'passed' || p.status === 'unsold' ? (
-                              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[8px] font-bold uppercase text-slate-300">
-                                {p.status}
-                              </span>
-                            ) : (
-                              <span className="font-mono text-[10px] font-bold text-[#ebd094]">
-                                {formatInr(p.basePrice)}
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      ))}
+                            <div className="shrink-0 text-right">
+                              {p.status === 'live' ? (
+                                <span className="rounded-md bg-[#dfb462] px-2 py-1 text-[10px] font-black uppercase text-[#060a14]">
+                                  LIVE
+                                </span>
+                              ) : p.status === 'sold' ? (
+                                <span className="font-mono text-xs font-extrabold text-emerald-300">
+                                  {formatInr(p.soldPrice || p.basePrice)}
+                                </span>
+                              ) : p.status === 'passed' || p.status === 'unsold' ? (
+                                <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[9px] font-bold uppercase text-slate-300">
+                                  {p.status}
+                                </span>
+                              ) : (
+                                <span className="font-mono text-xs font-extrabold text-[#ebd094]">
+                                  {formatInr(p.basePrice)}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

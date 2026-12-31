@@ -357,6 +357,14 @@ export function nominatePlayer(state, actorId, playerId, nowMs = Date.now()) {
   const err = assertAdmin(state, actorId);
   if (err) return err;
 
+  if (state.currentLot) {
+    return {
+      ok: false,
+      code: 'LOT_ACTIVE',
+      message: 'Finish, sell, or pass the active player before nominating another.',
+    };
+  }
+
   const target = state.players.find((p) => p.id === playerId);
   if (!target) {
     return { ok: false, code: 'PLAYER_NOT_FOUND', message: 'Player not found.' };
