@@ -817,7 +817,12 @@ function scoreCandidateForTeam(player, needs) {
   return score;
 }
 
-export function autoAssignMissingPlayers(state, actorId, nowMs = Date.now()) {
+export function autoAssignMissingPlayers(
+  state,
+  actorId,
+  nowMs = Date.now(),
+  { includeUpcoming = false } = {}
+) {
   const err = assertAdmin(state, actorId);
   if (err) return err;
 
@@ -833,7 +838,7 @@ export function autoAssignMissingPlayers(state, actorId, nowMs = Date.now()) {
   const assignments = [];
   let safetyCounter = 0;
 
-  while (safetyCounter < 200) {
+  while (safetyCounter < 400) {
     safetyCounter += 1;
 
     // Pick the participating team furthest below minSquadSize
@@ -844,18 +849,49 @@ export function autoAssignMissingPlayers(state, actorId, nowMs = Date.now()) {
 
     if (needyTeams.length === 0) break;
 
-    const availablePool = state.players.filter(
-      (p) => p.status === 'unsold' || p.status === 'passed'
+    // Always prefer unsold/passed/unselected_unsold players FIRST!
+    const unsoldPool = state.players.filter(
+      (p) =>
+        p.status === 'unsold' ||
+        p.status === 'passed' ||
+        p.status === 'unselected_unsold'
     );
-    if (availablePool.length === 0) break;
+    const fallbackPool =
+      includeUpcoming && unsoldPool.length === 0
+        ? state.players.filter((p) => p.status === 'upcoming')
+        : [];
+    const activePool = unsoldPool.length > 0 ? unsoldPool : fallbackPool;
+    if (activePool.length === 0) break;
 
     let assignedThisRound = false;
 
     for (const { team, needs } of needyTeams) {
-      const remainingPurse = team.initialPurse - team.spentAmount;
-      const poolNow = state.players.filter(
-        (p) => (p.status === 'unsold' || p.status === 'passed') && p.basePrice <= remainingPurse
+      const remainingPurse = Math.max(0, team.initialPurse - team.spentAmount);
+
+      // Prefer affordable unsold players first, then affordable upcoming if enabled,
+      // and as a last resort cheapest eligible candidate capped at remainingPurse so
+      // no team is ever left short of minSquadSize!
+      const filterEligible = (list) =>
+        list.filter((p) => scoreCandidateForTeam(p, needs) !== -Infinity);
+
+      let poolNow = filterEligible(
+        unsoldPool.filter((p) => p.basePrice <= remainingPurse)
       );
+      if (poolNow.length === 0 && includeUpcoming) {
+        poolNow = filterEligible(
+          state.players.filter(
+            (p) => p.status === 'upcoming' && p.basePrice <= remainingPurse
+          )
+        );
+      }
+      if (poolNow.length === 0) {
+        const anyEligible = filterEligible(
+          includeUpcoming ? [...unsoldPool, ...state.players.filter((p) => p.status === 'upcoming')] : unsoldPool
+        );
+        if (anyEligible.length > 0) {
+          poolNow = anyEligible.sort((a, b) => a.basePrice - b.basePrice).slice(0, 15);
+        }
+      }
       if (poolNow.length === 0) continue;
 
       let best = null;
@@ -885,19 +921,23 @@ export function autoAssignMissingPlayers(state, actorId, nowMs = Date.now()) {
           ? 'Indian Quota'
           : 'Squad Min Fill';
 
+      const paidPrice = Math.min(best.basePrice, remainingPurse);
+
       best.status = 'sold';
       best.soldToTeamId = team.id;
-      best.soldPrice = best.basePrice;
+      best.soldPrice = paidPrice;
       best.autoAssigned = true;
 
-      team.spentAmount += best.basePrice;
+      team.spentAmount += paidPrice;
       team.squad.push({
         id: best.id,
         name: best.name,
         country: best.country,
         role: best.role,
+        battingStyle: best.battingStyle || null,
+        bowlingStyle: best.bowlingStyle || null,
         overseas: Boolean(best.overseas),
-        price: best.basePrice,
+        price: paidPrice,
         autoAssigned: true,
         assignReason: reasonTag,
         photo: best.photo || null,
@@ -907,7 +947,7 @@ export function autoAssignMissingPlayers(state, actorId, nowMs = Date.now()) {
       assignments.push({
         teamCode: team.code,
         playerName: best.name,
-        price: best.basePrice,
+        price: paidPrice,
         reason: reasonTag,
         overseas: Boolean(best.overseas),
       });
@@ -926,13 +966,13 @@ export function autoAssignMissingPlayers(state, actorId, nowMs = Date.now()) {
     const more = assignments.length > 6 ? ` +${assignments.length - 6} more` : '';
     addSystemChat(
       state,
-      `🤖 Smart Auto-Fill assigned ${assignments.length} unsold/passed player${assignments.length === 1 ? '' : 's'} → ${preview}${more}.`,
+      `🤖 Smart Auto-Fill assigned ${assignments.length} player${assignments.length === 1 ? '' : 's'} matching team needs → ${preview}${more}.`,
       nowMs
     );
   } else {
     addSystemChat(
       state,
-      '🤖 Smart Auto-Fill checked: no eligible unsold/passed players or all teams met minimum squad.',
+      '🤖 Smart Auto-Fill checked: all teams already meet minimum squad size.',
       nowMs
     );
   }
@@ -947,8 +987,11 @@ export function completeAuction(state, actorId, nowMs = Date.now()) {
   state.currentLot = null;
   state.nextPlayerAtMs = null;
 
-  // Automatically fill any participating teams still below minSquadSize from unsold/passed players!
-  const fillResult = autoAssignMissingPlayers(state, actorId, nowMs);
+  // Automatically fill any participating teams still below minSquadSize
+  // (prefers unsold/passed players first, then falls back to remaining pool!)
+  const fillResult = autoAssignMissingPlayers(state, actorId, nowMs, {
+    includeUpcoming: true,
+  });
   state.status = 'completed';
   state.rankings = rankTeams({
     teams: state.teams,
@@ -1157,7 +1200,8 @@ export function enterLineupPhase(state, actorId, nowMs = Date.now()) {
   }
 
   // Ensure every participating team has at least minSquadSize players before building XI + 4 subs
-  autoAssignMissingPlayers(state, actorId, nowMs);
+  // (prefers unsold/passed first, falls back to remaining pool if ended early!)
+  autoAssignMissingPlayers(state, actorId, nowMs, { includeUpcoming: true });
 
   state.status = 'lineup';
   state.unsoldRound.active = false;
@@ -1460,6 +1504,34 @@ export function hydrateRoomPool(state) {
       if (ref && ref.photo && sp.photo !== ref.photo) {
         sp.photo = ref.photo;
         changed = true;
+      }
+    }
+  }
+
+  // If a completed or lineup room still has teams below minSquadSize (e.g. old bug in MG9VQQ),
+  // smartly auto-fill them & recompute rankings right away!
+  if (
+    (state.status === 'completed' || state.status === 'lineup') &&
+    !state.currentLot
+  ) {
+    const hasUnderfilled = (state.teams || []).some(
+      (t) =>
+        Boolean(t.ownerId) &&
+        getTeamNeeds(t, state.config).totalNeeded > 0
+    );
+    if (hasUnderfilled) {
+      const fill = autoAssignMissingPlayers(state, state.adminId, Date.now(), {
+        includeUpcoming: true,
+      });
+      if (fill.assignedCount > 0) {
+        changed = true;
+        if (state.status === 'completed') {
+          state.rankings = rankTeams({
+            teams: state.teams,
+            players: state.players,
+            config: state.config,
+          });
+        }
       }
     }
   }

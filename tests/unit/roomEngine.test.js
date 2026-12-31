@@ -381,6 +381,37 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
     expect(prompt).toContain('#1');
   });
 
+  it('auto-fills teams to minSquadSize matching needs even when auction ends early with mostly upcoming players', () => {
+    const state = setupLiveRoom();
+    state.config.minSquadSize = 15;
+    state.config.maxSquadSize = 15;
+    state.config.minDomesticInXi = 7;
+
+    // Only 1 team buys 1 player, then Admin clicks End Auction immediately!
+    submitBid(state, 'p_admin', 2 * INR_CRORE, 2100);
+    finalizeCurrentLot(state, { actorId: 'p_admin', requireAdmin: true, nowMs: 2200 });
+    state.currentLot = null;
+
+    // Almost all players are still 'upcoming', zero unsold/passed!
+    expect(state.players.filter((p) => p.status === 'unsold' || p.status === 'passed').length).toBe(0);
+
+    const fill = autoAssignMissingPlayers(state, 'p_admin', 2300, { includeUpcoming: true });
+    expect(fill.ok).toBe(true);
+    expect(fill.assignedCount).toBe(44); // (14 + 15 + 15) players across 3 teams!
+
+    for (const tid of ['csk', 'srh', 'mi']) {
+      const team = state.teams.find((t) => t.id === tid);
+      const needs = getTeamNeeds(team, state.config);
+      expect(team.squad.length).toBe(15);
+      expect(needs.totalNeeded).toBe(0);
+      expect(needs.indianNeeded).toBe(0);
+      expect(needs.wkCount).toBeGreaterThanOrEqual(1);
+      expect(needs.openerCount).toBeGreaterThanOrEqual(1);
+      expect(needs.paceCount).toBeGreaterThanOrEqual(2);
+      expect(needs.spinCount).toBeGreaterThanOrEqual(1);
+    }
+  });
+
   it('hydrateRoomPool upgrades old room snapshots to 479 players, 22 sets, styles, and photos safely', () => {
     const state = setupLiveRoom();
     const firstSoldId = state.currentLot.playerId;
