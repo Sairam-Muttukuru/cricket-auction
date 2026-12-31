@@ -7,6 +7,7 @@ import {
   formatInr,
   getPlayerProfileTags,
   getTeamNeeds,
+  rankTeams,
 } from '@cricket-auction/shared';
 import {
   getParticipantId,
@@ -21,6 +22,9 @@ import {
   playWarningTick,
 } from '../utils/sound.js';
 import { TeamLogo } from '../components/TeamLogo.jsx';
+import { UnsoldInterestPanel } from '../components/UnsoldInterestPanel.jsx';
+import { LineupBuilder } from '../components/LineupBuilder.jsx';
+import { RankingsPanel } from '../components/RankingsPanel.jsx';
 
 const REACTION_EMOJIS = ['🔥', '🔨', '💰', '😱', '👏', '🏏', '😂', '💎'];
 
@@ -770,7 +774,11 @@ export function RoomPage() {
                 ? `LIVE • ${currentSet?.shortName}`
                 : room.status === 'paused'
                 ? 'PAUSED'
-                : 'COMPLETED'}
+                : room.status === 'unsold_ready'
+                ? 'UNSOLD PICK'
+                : room.status === 'lineup'
+                ? 'XI BUILDER'
+                : 'RANKINGS'}
             </span>
 
             {isAdmin && (
@@ -1084,8 +1092,36 @@ export function RoomPage() {
               />
             </div>
           </div>
+        ) : room.status === 'unsold_ready' ? (
+          <UnsoldInterestPanel
+            room={room}
+            myTeam={myTeam}
+            isAdmin={isAdmin}
+            sendWs={sendWs}
+          />
+        ) : room.status === 'lineup' ? (
+          <LineupBuilder
+            room={room}
+            myTeam={myTeam}
+            isAdmin={isAdmin}
+            sendWs={sendWs}
+          />
+        ) : room.status === 'completed' ? (
+          <RankingsPanel
+            room={room}
+            rankings={
+              room.rankings && room.rankings.length > 0
+                ? room.rankings
+                : rankTeams({
+                    teams: room.teams,
+                    players: room.players,
+                    config: room.config,
+                  })
+            }
+            onOpenSquads={() => setShowSquads(true)}
+          />
         ) : (
-          /* ================== LIVE / PAUSED / COMPLETED AUCTION VIEW ================== */
+          /* ================== LIVE / PAUSED AUCTION VIEW ================== */
           <div className="grid gap-4 lg:grid-cols-12">
             {/* Center Stage */}
             <div className="space-y-4 lg:col-span-8">
@@ -1146,7 +1182,7 @@ export function RoomPage() {
                   <>
                     {/* Top row: Set + Status + Countdown */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#94b3e0]/12 pb-4">
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-full border border-[#dfb462]/35 bg-[#dfb462]/12 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#ebd094]">
                           {currentSet?.name} • Round {room.round}
                         </span>
@@ -1154,6 +1190,26 @@ export function RoomPage() {
                           <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-200">
                             Paused
                           </span>
+                        )}
+                        {isAdmin && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => sendWs({ type: 'admin:pass_player' })}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#94b3e0]/25 bg-[#111b30] px-2.5 py-1 text-[10px] font-bold text-[#e2e8f0] transition hover:border-[#dfb462]/50 hover:text-[#f6e2b3]"
+                            >
+                              <Icon name="skip" />
+                              Skip Player
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => sendWs({ type: 'admin:pass_set', setId: room.currentSetId })}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#dfb462]/30 bg-[#dfb462]/10 px-2.5 py-1 text-[10px] font-bold text-[#f6e2b3] transition hover:bg-[#dfb462]/20"
+                            >
+                              <Icon name="fastforward" />
+                              Skip Set
+                            </button>
+                          </>
                         )}
                       </div>
 
@@ -1451,13 +1507,21 @@ export function RoomPage() {
                         {unsoldOrPassedCount > 0 && (
                           <button
                             type="button"
-                            onClick={() => sendWs({ type: 'admin:reauction' })}
-                            className="inline-flex items-center gap-2 rounded-xl border border-[#94b3e0]/25 bg-[#111b30] px-5 py-3 text-sm font-bold text-white hover:border-[#dfb462]/45"
+                            onClick={() => sendWs({ type: 'admin:open_unsold_round' })}
+                            className="inline-flex items-center gap-2 rounded-xl border border-[#dfb462]/40 bg-[#dfb462]/12 px-5 py-3 text-sm font-bold text-[#f6e2b3] hover:bg-[#dfb462]/20"
                           >
                             <Icon name="refresh" />
-                            Re-Auction Unsold ({unsoldOrPassedCount})
+                            Unsold Interest Round ({unsoldOrPassedCount})
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => sendWs({ type: 'admin:start_lineup' })}
+                          className="inline-flex items-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/15 px-5 py-3 text-sm font-bold text-sky-200 hover:bg-sky-500/25"
+                        >
+                          <Icon name="sparkles" />
+                          Proceed to XI &amp; Subs →
+                        </button>
                       </div>
                     )}
                   </div>
@@ -1502,7 +1566,7 @@ export function RoomPage() {
                           className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/22 bg-[#111b30] px-3 py-2.5 text-[11px] font-semibold text-[#e2e8f0] transition hover:border-[#dfb462]/40 hover:bg-[#16233d] disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Icon name="skip" />
-                          Pass Player
+                          Skip Player Bid
                         </button>
                         <button
                           type="button"
@@ -1556,7 +1620,7 @@ export function RoomPage() {
                           className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/20 bg-[#0b1221] px-3 py-2 text-[11px] font-semibold text-[#ebd094] transition hover:border-[#dfb462]/45 hover:bg-[#dfb462]/10"
                         >
                           <Icon name="fastforward" />
-                          Pass {currentSet?.shortName} Set
+                          Skip Whole {currentSet?.shortName} Set
                         </button>
                       </div>
                     </div>
@@ -1570,11 +1634,12 @@ export function RoomPage() {
                         <button
                           type="button"
                           disabled={Boolean(activeLot) || unsoldOrPassedCount === 0}
-                          onClick={() => sendWs({ type: 'admin:reauction' })}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/22 bg-[#111b30] px-2.5 py-2.5 text-[11px] font-semibold text-[#e2e8f0] transition hover:border-[#94b3e0]/45 disabled:cursor-not-allowed disabled:opacity-30"
+                          onClick={() => sendWs({ type: 'admin:open_unsold_round' })}
+                          title="All teams pick ≥7 interested unsold players & click Ready"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#dfb462]/35 bg-[#dfb462]/12 px-2.5 py-2.5 text-[11px] font-bold text-[#f6e2b3] transition hover:bg-[#dfb462]/20 disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Icon name="refresh" />
-                          Re-Auction ({unsoldOrPassedCount})
+                          Unsold Round ({unsoldOrPassedCount})
                         </button>
                         <button
                           type="button"
@@ -1588,11 +1653,11 @@ export function RoomPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => sendWs({ type: 'admin:complete' })}
-                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-[11px] font-bold text-rose-200 transition hover:bg-rose-500/20"
+                          onClick={() => sendWs({ type: 'admin:start_lineup' })}
+                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/12 px-3 py-2 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/22"
                         >
                           <Icon name="flag" />
-                          End Auction &amp; Auto-Fill Missing
+                          Lock Squads &amp; Build Playing XI →
                         </button>
                       </div>
                     </div>
@@ -2314,7 +2379,7 @@ function RoomSidebar({
                         onClick={() => sendWs({ type: 'admin:pass_set', setId: s.id })}
                         className="rounded-lg border border-[#dfb462]/35 bg-[#dfb462]/12 px-2.5 py-1 text-[10px] font-bold text-[#f6e2b3] hover:bg-[#dfb462]/22"
                       >
-                        Pass Set
+                        Skip Set
                       </button>
                     )}
                   </div>

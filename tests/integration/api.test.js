@@ -90,13 +90,13 @@ describe('Backend REST & WebSocket guard tests', () => {
     };
   });
 
-  it('GET /api/health returns ok with 240 seeded IPL players', async () => {
+  it('GET /api/health returns ok with 479 seeded IPL players', async () => {
     const res = await app.request('/api/health', {}, env);
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.status).toBe('ok');
     expect(data.db).toBe('ok');
-    expect(data.playersSeeded).toBe(240);
+    expect(data.playersSeeded).toBe(479);
   });
 
   it('GET /api/health degrades cleanly (503) if D1 is unavailable', async () => {

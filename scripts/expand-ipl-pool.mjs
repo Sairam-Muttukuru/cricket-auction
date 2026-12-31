@@ -25,7 +25,8 @@ if (!matchesDir || !existsSync(matchesDir)) {
   process.exit(1);
 }
 
-const TARGET_TOTAL_PLAYERS = 240;
+const TARGET_TOTAL_PLAYERS = 9999; // Include ALL players matching MIN_IPL_MATCHES
+const MIN_IPL_MATCHES = 10;
 
 const PLAYER_SETS = [
   { id: 'marquee', name: 'Marquee Set', shortName: 'Marquee' },
@@ -478,6 +479,130 @@ const KNOWN_OVERSEAS = {
   'Sandeep Sharma': 'India',
   'Lalit Yadav': 'India',
   'D Pretorius': 'South Africa',
+  // Legends & veteran IPL stars (10+ matches)
+  'SK Raina': 'India',
+  'AB de Villiers': 'South Africa',
+  'YK Pathan': 'India',
+  'Harbhajan Singh': 'India',
+  'G Gambhir': 'India',
+  'SR Watson': 'Australia',
+  'CH Gayle': 'West Indies',
+  'PA Patel': 'India',
+  'Yuvraj Singh': 'India',
+  'SL Malinga': 'Sri Lanka',
+  'NV Ojha': 'India',
+  'BB McCullum': 'New Zealand',
+  'R Vinay Kumar': 'India',
+  'IK Pathan': 'India',
+  'Z Khan': 'India',
+  'JH Kallis': 'South Africa',
+  'DW Steyn': 'South Africa',
+  'DR Smith': 'West Indies',
+  'JA Morkel': 'South Africa',
+  'R Dravid': 'India',
+  'A Nehra': 'India',
+  'EJG Morgan': 'England',
+  'JP Duminy': 'South Africa',
+  'RP Singh': 'India',
+  'CH Morris': 'South Africa',
+  'AC Gilchrist': 'Australia',
+  'DPMD Jayawardene': 'Sri Lanka',
+  'SR Tendulkar': 'India',
+  'SE Marsh': 'Australia',
+  'Shakib Al Hasan': 'Bangladesh',
+  'KC Sangakkara': 'Sri Lanka',
+  'M Morkel': 'South Africa',
+  'M Muralitharan': 'Sri Lanka',
+  'BJ Hodge': 'Australia',
+  'DJ Hussey': 'Australia',
+  'MC Henriques': 'Australia',
+  'JP Faulkner': 'Australia',
+  'Imran Tahir': 'South Africa',
+  'SC Ganguly': 'India',
+  'MEK Hussey': 'Australia',
+  'MJ McClenaghan': 'New Zealand',
+  'SK Warne': 'Australia',
+  'LRPL Taylor': 'New Zealand',
+  'MG Johnson': 'Australia',
+  'TM Dilshan': 'Sri Lanka',
+  'DT Christian': 'Australia',
+  'AD Mathews': 'Sri Lanka',
+  'CL White': 'Australia',
+  'CA Lynn': 'Australia',
+  'A Kumble': 'India',
+  'GJ Bailey': 'Australia',
+  'A Symonds': 'Australia',
+  'B Lee': 'Australia',
+  'RJ Harris': 'Australia',
+  'NLTC Perera': 'Sri Lanka',
+  'HH Gibbs': 'South Africa',
+  'KP Pietersen': 'England',
+  'DL Vettori': 'New Zealand',
+  'J Botha': 'South Africa',
+  'ML Hayden': 'Australia',
+  'MV Boucher': 'South Africa',
+  'CJ Anderson': 'New Zealand',
+  'ST Jayasuriya': 'Sri Lanka',
+  'LMP Simmons': 'West Indies',
+  'GC Smith': 'South Africa',
+  'JD Ryder': 'New Zealand',
+  'DP Nannes': 'Australia',
+  'RN ten Doeschate': 'Netherlands',
+  'DE Bollinger': 'Australia',
+  'C de Grandhomme': 'New Zealand',
+  'KK Cooper': 'West Indies',
+  'RS Bopara': 'England',
+  'OA Shah': 'England',
+  'Azhar Mahmood': 'Pakistan',
+  'DJG Sammy': 'West Indies',
+  'BCJ Cutting': 'Australia',
+  'CR Woakes': 'England',
+  'JR Hopes': 'Australia',
+  'RE van der Merwe': 'South Africa',
+  'SW Tait': 'Australia',
+  'GB Hogg': 'Australia',
+  'MF Maharoof': 'Sri Lanka',
+  'JEC Franklin': 'New Zealand',
+  'JDP Oram': 'New Zealand',
+  'R McLaren': 'South Africa',
+  'LA Pomersbach': 'Australia',
+  'BW Hilfenhaus': 'Australia',
+  'HM Amla': 'South Africa',
+  'CR Brathwaite': 'West Indies',
+  'MN Samuels': 'West Indies',
+  'CA Ingram': 'South Africa',
+  'KW Richardson': 'Australia',
+  'MS Wade': 'Australia',
+  'AC Thomas': 'South Africa',
+  'GD Phillips': 'New Zealand',
+  'GD McGrath': 'Australia',
+  'MJ Guptill': 'New Zealand',
+  'C Munro': 'New Zealand',
+  'TK Curran': 'England',
+  'PBB Rajapaksa': 'Sri Lanka',
+  'KR Mayers': 'West Indies',
+  'SM Pollock': 'South Africa',
+  'WPUJC Vaas': 'Sri Lanka',
+  'AD Mascarenhas': 'England',
+  'S Badree': 'West Indies',
+  'SB Styris': 'New Zealand',
+  'MJ Lumb': 'England',
+  'R Rampaul': 'West Indies',
+  'AF Milne': 'New Zealand',
+  'DJ Willey': 'England',
+  'FH Allen': 'New Zealand',
+  'Sohail Tanvir': 'Pakistan',
+  'JL Pattinson': 'Australia',
+  'I Udana': 'Sri Lanka',
+  'MD Shanaka': 'Sri Lanka',
+  'P Nissanka': 'Sri Lanka',
+  'RT Ponting': 'Australia',
+  'Shahid Afridi': 'Pakistan',
+  'CRD Fernando': 'Sri Lanka',
+  'SP Fleming': 'New Zealand',
+  'BAW Mendis': 'Sri Lanka',
+  'AB McDonald': 'Australia',
+  'J Theron': 'South Africa',
 };
 
 const KNOWN_WICKETKEEPERS = new Set([
@@ -487,6 +612,9 @@ const KNOWN_WICKETKEEPERS = new Set([
   'T Seifert', 'SM Billings', 'B McCullum', 'AB de Villiers', 'N Jagadeesan',
   'SP Jackson', 'V Vinod', 'R Minz', 'D Ferreira', 'S Hope', 'T Banton',
   'K Perera', 'S Samarawickrama', 'MS Bisla', 'NV Ojha', 'PA Patel', 'RV Uthappa',
+  'AC Gilchrist', 'KC Sangakkara', 'MV Boucher', 'SP Goswami', 'DH Yagnik',
+  'AP Tare', 'MS Wade', 'CM Gautam', 'KB Arun Karthik', 'YV Takawale',
+  'PR Shah', 'M Rawat', 'Urvil Patel', 'GD Phillips', 'FH Allen',
 ]);
 
 const KNOWN_SPINNERS = new Set([
@@ -497,6 +625,14 @@ const KNOWN_SPINNERS = new Set([
   'K Kartikeya', 'S Gopal', 'PP Chawla', 'KV Sharma', 'M Ashwin',
   'I Tahir', 'I Sodhi', 'R Hosein', 'Z Ansari', 'V Nigam', 'D Rathi',
   'S Badree', 'M Bracewell', 'K Gowtham', 'S Mulani', 'V Puthur',
+  // Legends & veteran spinners
+  'Harbhajan Singh', 'M Muralitharan', 'SK Warne', 'A Kumble', 'PP Ojha',
+  'Imran Tahir', 'M Kartik', 'S Nadeem', 'R Sharma', 'Iqbal Abdulla',
+  'DL Vettori', 'J Botha', 'P Negi', 'Bipul Sharma', 'PV Tambe',
+  'SB Jakati', 'Harmeet Singh', 'RR Powar', 'RE van der Merwe', 'GB Hogg',
+  'AG Murtaza', 'A Chandila', 'KC Cariappa', 'Parvez Rasool', 'S Kaushik',
+  'BAW Mendis', 'Shahid Afridi', 'KP Appanna', 'AA Chavan', 'J Syed Mohammad',
+  'Zeeshan Ansari', 'MN Samuels', 'BA Bhatt', 'Ankit Sharma',
 ]);
 
 const BOWLER_CREDITED_WICKETS = new Set([
@@ -634,22 +770,27 @@ for (const file of files) {
 const statsUpdatedAt = latestDate || new Date().toISOString().slice(0, 10);
 const statsSource = `Cricsheet IPL ball-by-ball (${files.length} matches, thru ${statsUpdatedAt})`;
 
-// Keep all 60 existing curated players first!
+// Keep all existing players already in T20_PLAYER_POOL (preserving curated names, styles & photos)!
 const usedCricsheetNames = new Set(Object.values(CURATED_ALIASES));
-// Also exclude known alternate spellings of curated players
+for (const existing of T20_PLAYER_POOL) {
+  usedCricsheetNames.add(existing.name);
+}
+// Exclude known alternate spellings of already-included players
 usedCricsheetNames.add('NT Varma');
 usedCricsheetNames.add('Sai Sudharsan');
 usedCricsheetNames.add('Nitish Kumar Reddy');
 usedCricsheetNames.add('K Nitish Kumar Reddy');
+usedCricsheetNames.add('MD Choudhary'); // Mukesh Choudhary (already in pool)
+usedCricsheetNames.add('N Saini'); // Navdeep Saini (already in pool)
 
 const finalPool = T20_PLAYER_POOL.map((p) => ({
   ...p,
   overseas: p.country !== 'India',
 }));
 
-// Pick additional active IPL players ranked by recency + matches + impact!
+// Pick ALL additional IPL players with >= MIN_IPL_MATCHES ranked by recency + matches + impact!
 const remaining = Array.from(allStats.values())
-  .filter((s) => !usedCricsheetNames.has(s.name) && s.matches.size >= 8)
+  .filter((s) => !usedCricsheetNames.has(s.name) && s.matches.size >= MIN_IPL_MATCHES)
   .sort((a, b) => {
     const aActive = a.lastSeason >= 2022 ? 1 : 0;
     const bActive = b.lastSeason >= 2022 ? 1 : 0;

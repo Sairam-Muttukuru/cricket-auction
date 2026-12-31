@@ -190,6 +190,31 @@ const KNOWN_OPENER_IDS = new Set([
   'pl_t_seifert',
   'pl_n_jagadeesan',
   'pl_m_vohra',
+  'pl_v_sehwag',
+  'pl_sr_tendulkar',
+  'pl_g_gambhir',
+  'pl_sc_ganguly',
+  'pl_ac_gilchrist',
+  'pl_ml_hayden',
+  'pl_mek_hussey',
+  'pl_se_marsh',
+  'pl_st_jayasuriya',
+  'pl_lmp_simmons',
+  'pl_gc_smith',
+  'pl_hh_gibbs',
+  'pl_m_vijay',
+  'pl_tm_dilshan',
+  'pl_hm_amla',
+  'pl_r_dravid',
+  'pl_mj_guptill',
+  'pl_c_munro',
+  'pl_p_nissanka',
+  'pl_sa_asnodkar',
+  'pl_pc_valthaty',
+  'pl_ms_bisla',
+  'pl_sp_fleming',
+  'pl_sm_katich',
+  'pl_nv_ojha',
 ]);
 
 const KNOWN_FINISHER_IDS = new Set([
@@ -232,6 +257,23 @@ const KNOWN_FINISHER_IDS = new Set([
   'pl_krunal_pandya',
   'pl_s_rutherford',
   'pl_d_brevis',
+  'pl_ab_de_villiers',
+  'pl_yk_pathan',
+  'pl_ja_morkel',
+  'pl_ch_morris',
+  'pl_nltc_perera',
+  'pl_cr_brathwaite',
+  'pl_djg_sammy',
+  'pl_bcj_cutting',
+  'pl_cj_anderson',
+  'pl_rn_ten_does',
+  'pl_rn_ten_doeschate',
+  'pl_dt_christian',
+  'pl_shahid_afridi',
+  'pl_a_symonds',
+  'pl_ad_mathews',
+  'pl_lrpl_taylor',
+  'pl_p_negi',
 ]);
 
 export function getBattingPositionTag(player) {
@@ -275,6 +317,9 @@ export function getPlayerProfileTags(player) {
   if (bowlingLabel && bowlingLabel.toLowerCase() === 'pace') bowlingLabel = 'Right-Arm Fast';
   if (bowlingLabel && bowlingLabel.toLowerCase() === 'spin') bowlingLabel = 'Spin Bowler';
   if (bowlingLabel && bowlingLabel.toLowerCase() === 'all-round') bowlingLabel = 'Medium-Fast';
+  if (bowlingLabel) {
+    bowlingLabel = bowlingLabel.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  }
 
   return { positionLabel, handLabel, bowlingLabel };
 }

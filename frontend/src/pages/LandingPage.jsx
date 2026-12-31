@@ -128,7 +128,7 @@ export function LandingPage() {
           </h1>
 
           <p className="anim-rise anim-delay-3 mx-auto mt-3.5 max-w-2xl text-sm leading-relaxed text-[#b6c3d8] sm:text-base">
-            Host live private IPL &amp; T20 auctions with friends — all 11 franchises, 240 real Cricsheet players, FIFO bid priority, live text &amp; voice chat, and smart squad auto-fill.
+            Host live private IPL &amp; T20 auctions with friends — all 11 franchises, 479 real Cricsheet players across 22 sets, FIFO bid priority, live text &amp; voice chat, and smart squad auto-fill.
           </p>
 
           <div className="anim-rise anim-delay-4 mt-5 flex flex-wrap items-center justify-center gap-4">
@@ -149,7 +149,7 @@ export function LandingPage() {
                 Purse
               </span>
               <span className="px-3.5 text-[#cbd5e1]">
-                <strong className="text-white">240</strong> Real Players
+                <strong className="text-white">479</strong> Real Players
               </span>
               <span className="px-3.5 text-[#cbd5e1]">
                 <strong className="text-white">2–11</strong> Franchises

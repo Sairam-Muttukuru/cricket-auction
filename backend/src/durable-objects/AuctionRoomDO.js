@@ -8,16 +8,23 @@ import {
   completeAuction,
   createInitialRoomState,
   createReaction,
+  enterLineupPhase,
   finalizeCurrentLot,
+  forceStartUnsoldAuction,
   kickParticipant,
   nextPlayer,
   nominatePlayer,
+  openUnsoldInterestRound,
   passCurrentPlayer,
   passSet,
   pauseAuction,
   reauctionUnsold,
   resumeAuction,
+  revealRankings,
+  saveTeamLineup,
   setParticipantOnline,
+  setUnsoldInterest,
+  setUnsoldReady,
   startAuction,
   submitBid,
   transferAdmin,
@@ -387,6 +394,67 @@ export class AuctionRoomDO extends DurableObject {
 
       case 'admin:complete': {
         const res = completeAuction(this.state, participantId, nowMs);
+        if (!res.ok) return replyError(res.code, res.message);
+        await this.saveState();
+        await this.syncAlarm();
+        this.broadcastState();
+        return;
+      }
+
+      case 'admin:open_unsold_round': {
+        const res = openUnsoldInterestRound(this.state, participantId, nowMs);
+        if (!res.ok) return replyError(res.code, res.message);
+        await this.saveState();
+        await this.syncAlarm();
+        this.broadcastState();
+        return;
+      }
+
+      case 'unsold:select': {
+        const res = setUnsoldInterest(this.state, participantId, msg.playerIds, nowMs);
+        if (!res.ok) return replyError(res.code, res.message);
+        await this.saveState();
+        this.broadcastState();
+        return;
+      }
+
+      case 'unsold:ready': {
+        const res = setUnsoldReady(this.state, participantId, msg.ready !== false, nowMs);
+        if (!res.ok) return replyError(res.code, res.message);
+        await this.saveState();
+        await this.syncAlarm();
+        this.broadcastState();
+        return;
+      }
+
+      case 'admin:start_unsold_round': {
+        const res = forceStartUnsoldAuction(this.state, participantId, nowMs);
+        if (!res.ok) return replyError(res.code, res.message);
+        await this.saveState();
+        await this.syncAlarm();
+        this.broadcastState();
+        return;
+      }
+
+      case 'admin:start_lineup': {
+        const res = enterLineupPhase(this.state, participantId, nowMs);
+        if (!res.ok) return replyError(res.code, res.message);
+        await this.saveState();
+        await this.syncAlarm();
+        this.broadcastState();
+        return;
+      }
+
+      case 'lineup:save': {
+        const res = saveTeamLineup(this.state, participantId, msg, nowMs);
+        if (!res.ok) return replyError(res.code, res.message);
+        await this.saveState();
+        this.broadcastState();
+        return;
+      }
+
+      case 'admin:reveal_rankings': {
+        const res = revealRankings(this.state, participantId, nowMs);
         if (!res.ok) return replyError(res.code, res.message);
         await this.saveState();
         await this.syncAlarm();

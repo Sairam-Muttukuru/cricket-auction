@@ -8,6 +8,8 @@ import {
   formatInr,
   getBattingPositionTag,
   getTeamNeeds,
+  rankTeams,
+  validateLineup,
 } from '@cricket-auction/shared';
 
 const MAX_CHAT_HISTORY = 100;
@@ -54,7 +56,7 @@ export function createInitialRoomState({
     code: code.toUpperCase(),
     name: name || 'T20 Mega Auction',
     format: 'T20',
-    status: 'lobby', // 'lobby' | 'live' | 'paused' | 'completed'
+    status: 'lobby', // 'lobby' | 'live' | 'paused' | 'unsold_ready' | 'lineup' | 'completed'
     adminId,
     config: mergedConfig,
     round: 1,
@@ -67,6 +69,7 @@ export function createInitialRoomState({
       initialPurse: mergedConfig.startingPurse,
       spentAmount: 0,
       squad: [],
+      lineup: null,
     })),
     participants: [
       {
@@ -91,6 +94,12 @@ export function createInitialRoomState({
     bidSeqCounter: 0,
     nextPlayerAtMs: null, // auto-opens next player after celebration delay
     lastResult: null, // { type: 'sold'|'unsold'|'passed'|'set_passed', ... }
+    unsoldRound: {
+      active: false,
+      minInterest: 7,
+      selections: {}, // teamId -> { playerIds: [], ready: false, readyAtMs: null }
+    },
+    rankings: null,
     chat: [
       {
         id: `sys_${nowMs}`,
@@ -941,8 +950,342 @@ export function completeAuction(state, actorId, nowMs = Date.now()) {
   // Automatically fill any participating teams still below minSquadSize from unsold/passed players!
   const fillResult = autoAssignMissingPlayers(state, actorId, nowMs);
   state.status = 'completed';
-  addSystemChat(state, '🏆 Auction officially ended by admin. View all squads & export CSV!', nowMs);
-  return { ok: true, autoAssigned: fillResult.assignments || [] };
+  state.rankings = rankTeams({
+    teams: state.teams,
+    players: state.players,
+    config: state.config,
+  });
+  addSystemChat(state, '🏆 Auction officially ended by admin. View rankings, squads & export CSV!', nowMs);
+  return { ok: true, autoAssigned: fillResult.assignments || [], rankings: state.rankings };
+}
+
+/* =========================================================================
+ * UNSOLD INTEREST ROUND (≥ 7 players per team + "I'm Ready" gate!)
+ * ========================================================================= */
+
+export function openUnsoldInterestRound(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  if (state.currentLot) {
+    return {
+      ok: false,
+      code: 'LOT_ACTIVE',
+      message: 'Finish or skip the active player before opening the unsold round.',
+    };
+  }
+
+  const eligible = state.players.filter(
+    (p) => p.status === 'unsold' || p.status === 'passed'
+  );
+  if (eligible.length === 0) {
+    return {
+      ok: false,
+      code: 'NO_UNSOLD_PLAYERS',
+      message: 'There are no unsold or skipped players left.',
+    };
+  }
+
+  const minInterest = Math.min(7, eligible.length);
+  const selections = {};
+  for (const t of state.teams) {
+    if (t.ownerId) {
+      selections[t.id] = { playerIds: [], ready: false, readyAtMs: null };
+    }
+  }
+
+  state.status = 'unsold_ready';
+  state.nextPlayerAtMs = null;
+  state.lastResult = null;
+  state.unsoldRound = {
+    active: true,
+    minInterest,
+    selections,
+  };
+
+  addSystemChat(
+    state,
+    `🔁 Unsold Round Setup OPEN! Every team must pick at least ${minInterest} interested player${minInterest === 1 ? '' : 's'} from ${eligible.length} unsold players and click "I'm Ready".`,
+    nowMs
+  );
+  return { ok: true, eligibleCount: eligible.length, minInterest };
+}
+
+export function setUnsoldInterest(state, participantId, playerIds = [], nowMs = Date.now()) {
+  if (state.status !== 'unsold_ready' || !state.unsoldRound?.active) {
+    return { ok: false, code: 'NOT_UNSOLD_SETUP', message: 'Unsold player selection is not open.' };
+  }
+
+  const participant = state.participants.find((p) => p.id === participantId);
+  const team = state.teams.find((t) => t.id === participant?.teamId);
+  if (!team) {
+    return { ok: false, code: 'NO_TEAM', message: 'Claim a team first.' };
+  }
+
+  const eligibleSet = new Set(
+    state.players
+      .filter((p) => p.status === 'unsold' || p.status === 'passed')
+      .map((p) => p.id)
+  );
+  const uniqueValid = [...new Set((Array.isArray(playerIds) ? playerIds : []).filter((id) => eligibleSet.has(id)))];
+
+  const prev = state.unsoldRound.selections[team.id] || { playerIds: [], ready: false, readyAtMs: null };
+  const staysReady = prev.ready && uniqueValid.length >= state.unsoldRound.minInterest;
+  state.unsoldRound.selections[team.id] = {
+    playerIds: uniqueValid,
+    ready: staysReady,
+    readyAtMs: staysReady ? prev.readyAtMs : null,
+  };
+
+  return { ok: true, count: uniqueValid.length, teamId: team.id, ready: staysReady };
+}
+
+function startFilteredUnsoldAuction(state, nowMs = Date.now()) {
+  const interestedIds = new Set();
+  for (const sel of Object.values(state.unsoldRound?.selections || {})) {
+    for (const id of sel.playerIds || []) interestedIds.add(id);
+  }
+
+  if (interestedIds.size === 0) {
+    return {
+      ok: false,
+      code: 'NO_INTERESTED_PLAYERS',
+      message: 'No players were selected by any team yet.',
+    };
+  }
+
+  let included = 0;
+  for (const p of state.players) {
+    if (p.status === 'unsold' || p.status === 'passed') {
+      if (interestedIds.has(p.id)) {
+        p.status = 'upcoming';
+        included += 1;
+      } else {
+        // Keep out of this re-auction queue (still preserved for smart auto-fill if needed later!)
+        p.status = 'unselected_unsold';
+      }
+    }
+  }
+
+  for (const s of state.sets) s.passed = false;
+  state.round += 1;
+  state.unsoldRound.active = false;
+  state.status = 'live';
+
+  const first = findNextUpcomingPlayer(state, state.sets[0].id);
+  if (!first) {
+    return { ok: false, code: 'NO_PLAYERS', message: 'Failed to queue unsold players.' };
+  }
+
+  addSystemChat(
+    state,
+    `🔥 All teams ready! Unsold Round ${state.round} LIVE with ONLY the ${included} shortlisted player${included === 1 ? '' : 's'}!`,
+    nowMs
+  );
+  return { ok: true, includedCount: included, ...openLotForPlayer(state, first, nowMs) };
+}
+
+export function setUnsoldReady(state, participantId, ready = true, nowMs = Date.now()) {
+  if (state.status !== 'unsold_ready' || !state.unsoldRound?.active) {
+    return { ok: false, code: 'NOT_UNSOLD_SETUP', message: 'Unsold player selection is not open.' };
+  }
+
+  const participant = state.participants.find((p) => p.id === participantId);
+  const team = state.teams.find((t) => t.id === participant?.teamId);
+  if (!team) {
+    return { ok: false, code: 'NO_TEAM', message: 'Claim a team first.' };
+  }
+
+  const minReq = state.unsoldRound.minInterest ?? 7;
+  const sel = state.unsoldRound.selections[team.id] || { playerIds: [], ready: false, readyAtMs: null };
+  if (ready && sel.playerIds.length < minReq) {
+    return {
+      ok: false,
+      code: 'MIN_INTEREST_REQUIRED',
+      message: `Select at least ${minReq} interested player${minReq === 1 ? '' : 's'} before clicking Ready (currently ${sel.playerIds.length}/${minReq}).`,
+    };
+  }
+
+  sel.ready = Boolean(ready);
+  sel.readyAtMs = ready ? nowMs : null;
+  state.unsoldRound.selections[team.id] = sel;
+
+  if (ready) {
+    addSystemChat(
+      state,
+      `✅ ${team.code} is Ready for the Unsold Round (${sel.playerIds.length} interested players selected).`,
+      nowMs
+    );
+  }
+
+  const participatingTeams = state.teams.filter((t) => Boolean(t.ownerId));
+  const allReady =
+    participatingTeams.length > 0 &&
+    participatingTeams.every((t) => Boolean(state.unsoldRound.selections[t.id]?.ready));
+
+  if (allReady) {
+    const startRes = startFilteredUnsoldAuction(state, nowMs);
+    return { ...startRes, autoStarted: true };
+  }
+
+  return { ok: true, ready: sel.ready, autoStarted: false };
+}
+
+export function forceStartUnsoldAuction(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+  if (state.status !== 'unsold_ready') {
+    return { ok: false, code: 'NOT_UNSOLD_SETUP', message: 'Open the unsold selection round first.' };
+  }
+  return startFilteredUnsoldAuction(state, nowMs);
+}
+
+/* =========================================================================
+ * PLAYING XI (11) & SUBSTITUTES (4) LINEUP BUILDER + TEAM RANKINGS
+ * ========================================================================= */
+
+export function enterLineupPhase(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  state.currentLot = null;
+  state.nextPlayerAtMs = null;
+
+  // Restore any unselected_unsold back to passed before running smart auto-fill
+  for (const p of state.players) {
+    if (p.status === 'unselected_unsold') p.status = 'passed';
+  }
+
+  // Ensure every participating team has at least minSquadSize players before building XI + 4 subs
+  autoAssignMissingPlayers(state, actorId, nowMs);
+
+  state.status = 'lineup';
+  state.unsoldRound.active = false;
+  addSystemChat(
+    state,
+    '📋 Squads locked! Every franchise must now drag & drop their Playing XI (11), up to 4 Substitutes, Captain & Vice-Captain!',
+    nowMs
+  );
+  return { ok: true };
+}
+
+export function saveTeamLineup(
+  state,
+  participantId,
+  { playingXiIds = [], substituteIds = [], captainPlayerId = null, viceCaptainPlayerId = null, submit = false } = {},
+  nowMs = Date.now()
+) {
+  if (state.status !== 'lineup' && state.status !== 'completed') {
+    return { ok: false, code: 'LINEUP_NOT_OPEN', message: 'Lineup selection is not open yet.' };
+  }
+
+  const participant = state.participants.find((p) => p.id === participantId);
+  const team = state.teams.find((t) => t.id === participant?.teamId);
+  if (!team) {
+    return { ok: false, code: 'NO_TEAM', message: 'Only team owners can submit a lineup.' };
+  }
+
+  const ownedIds = team.squad.map((p) => p.id);
+  const ownedSet = new Set(ownedIds);
+  const cleanXi = [...new Set((Array.isArray(playingXiIds) ? playingXiIds : []).filter((id) => ownedSet.has(id)))].slice(0, 11);
+  const xiSet = new Set(cleanXi);
+  const cleanSubs = [...new Set((Array.isArray(substituteIds) ? substituteIds : []).filter((id) => ownedSet.has(id) && !xiSet.has(id)))].slice(
+    0,
+    state.config.maxSubstitutes ?? 4
+  );
+
+  if (submit) {
+    const playersById = {};
+    for (const p of state.players) {
+      playersById[p.id] = { ...p, primaryRole: p.role };
+    }
+    const validation = validateLineup({
+      purchasedPlayerIds: ownedIds,
+      playersById,
+      playingXiIds: cleanXi,
+      substituteIds: cleanSubs,
+      captainPlayerId,
+      viceCaptainPlayerId,
+      config: { ...DEFAULT_AUCTION_CONFIG, ...state.config },
+    });
+    if (!validation.ok) {
+      return {
+        ok: false,
+        code: 'INVALID_LINEUP',
+        message: validation.errors[0] || 'Playing XI does not satisfy T20 rules.',
+        errors: validation.errors,
+      };
+    }
+  }
+
+  team.lineup = {
+    playingXiIds: cleanXi,
+    substituteIds: cleanSubs,
+    captainPlayerId: cleanXi.includes(captainPlayerId) ? captainPlayerId : null,
+    viceCaptainPlayerId: cleanXi.includes(viceCaptainPlayerId) ? viceCaptainPlayerId : null,
+    submittedAtMs: submit ? nowMs : team.lineup?.submittedAtMs || null,
+    updatedAtMs: nowMs,
+  };
+
+  if (submit) {
+    addSystemChat(
+      state,
+      `✅ ${team.code} submitted their Final Playing XI (${cleanXi.length}) & Substitutes (${cleanSubs.length})!`,
+      nowMs
+    );
+  }
+
+  // Recompute rankings immediately if already completed
+  if (state.status === 'completed') {
+    state.rankings = rankTeams({
+      teams: state.teams,
+      players: state.players,
+      config: state.config,
+    });
+    return { ok: true, submitted: Boolean(submit), allSubmitted: true };
+  }
+
+  // Auto-advance to Rankings when ALL participating teams submit!
+  const participating = state.teams.filter((t) => Boolean(t.ownerId));
+  const allSubmitted =
+    participating.length > 0 &&
+    participating.every((t) => Boolean(t.lineup?.submittedAtMs));
+
+  if (allSubmitted) {
+    state.status = 'completed';
+    state.rankings = rankTeams({
+      teams: state.teams,
+      players: state.players,
+      config: state.config,
+    });
+    addSystemChat(
+      state,
+      `🏆 All ${participating.length} teams submitted their Playing XI! Official Team Rankings are LIVE!`,
+      nowMs
+    );
+  }
+
+  return { ok: true, submitted: Boolean(submit), allSubmitted };
+}
+
+export function revealRankings(state, actorId, nowMs = Date.now()) {
+  const err = assertAdmin(state, actorId);
+  if (err) return err;
+
+  state.currentLot = null;
+  state.nextPlayerAtMs = null;
+  state.status = 'completed';
+  state.rankings = rankTeams({
+    teams: state.teams,
+    players: state.players,
+    config: state.config,
+  });
+  addSystemChat(
+    state,
+    `🏆 Final Team Power Rankings revealed! #1: ${state.rankings[0]?.teamCode || '-'} (${state.rankings[0]?.overallScore || 0}/100)!`,
+    nowMs
+  );
+  return { ok: true, rankings: state.rankings };
 }
 
 export function transferAdmin(state, actorId, targetId, nowMs = Date.now()) {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { INR_CRORE, INR_LAKH, IPL_TEAMS, getTeamNeeds } from '@cricket-auction/shared';
+import { INR_CRORE, INR_LAKH, IPL_TEAMS, buildRankingPrompt, getTeamNeeds } from '@cricket-auction/shared';
 import {
   addUserChat,
   autoAdvanceNextPlayer,
@@ -7,14 +7,19 @@ import {
   claimTeam,
   createInitialRoomState,
   createReaction,
+  enterLineupPhase,
   finalizeCurrentLot,
   nextPlayer,
   nominatePlayer,
+  openUnsoldInterestRound,
   passCurrentPlayer,
   passSet,
   pauseAuction,
   reauctionUnsold,
   resumeAuction,
+  saveTeamLineup,
+  setUnsoldInterest,
+  setUnsoldReady,
   startAuction,
   submitBid,
   undoLastBid,
@@ -112,11 +117,11 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
     // Next player opens another Marquee player
     expect(nextPlayer(state, 'p_admin', 2200).ok).toBe(true);
 
-    // Pass entire Marquee set -> skips all remaining marquee players & moves to batters!
+    // Pass entire Marquee set -> skips all remaining marquee players & moves to Batters Set 1!
     const ps = passSet(state, 'p_admin', 'marquee', 2300);
     expect(ps.ok).toBe(true);
     expect(ps.passedCount).toBeGreaterThanOrEqual(5);
-    expect(ps.nextSetId).toBe('batters');
+    expect(ps.nextSetId).toBe(state.sets[1].id);
 
     // Re-auction brings passed players back into upcoming
     const re = reauctionUnsold(state, 'p_admin', 2400);
@@ -209,11 +214,16 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
     state.config.minSquadSize = 6;
     state.config.minDomesticInXi = 4;
 
-    // Pass marquee & batters sets so plenty of unsold/passed openers, keepers & bowlers exist
-    passSet(state, 'p_admin', 'marquee', 2500);
-    passSet(state, 'p_admin', 'batters', 2600);
-    passSet(state, 'p_admin', 'wicketkeepers', 2700);
-    passSet(state, 'p_admin', 'pace_bowlers', 2800);
+    // Pass marquee, batters, wicketkeepers & pace sets so plenty of unsold/passed openers, keepers & bowlers exist
+    const setsToPass = state.sets.filter((s) =>
+      s.id === 'marquee' ||
+      s.id.startsWith('batters') ||
+      s.id.startsWith('wicketkeepers') ||
+      s.id.startsWith('pace_bowlers')
+    );
+    setsToPass.slice(0, 6).forEach((s, i) => passSet(state, 'p_admin', s.id, 2500 + i * 100));
+    passSet(state, 'p_admin', state.sets.find((s) => s.id.startsWith('wicketkeepers')).id, 3200);
+    passSet(state, 'p_admin', state.sets.find((s) => s.id.startsWith('pace_bowlers')).id, 3300);
 
     const csk = state.teams.find((t) => t.id === 'csk');
     const beforeNeeds = getTeamNeeds(csk, state.config);
@@ -257,5 +267,116 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
     expect(state.currentLot).not.toBeNull();
     expect(state.currentLot.playerId).not.toBe(firstPlayerId);
     expect(state.nextPlayerAtMs).toBeNull();
+  });
+
+  it('requires >= 7 interested unsold players & all teams Ready, then re-auctions ONLY selected players', () => {
+    const state = setupLiveRoom();
+    passSet(state, 'p_admin', 'marquee', 2000);
+    passSet(state, 'p_admin', state.sets[1].id, 2100);
+
+    const openRes = openUnsoldInterestRound(state, 'p_admin', 2200);
+    expect(openRes.ok).toBe(true);
+    expect(state.status).toBe('unsold_ready');
+    expect(state.unsoldRound.minInterest).toBe(7);
+
+    const eligible = state.players.filter((p) => p.status === 'unsold' || p.status === 'passed');
+    expect(eligible.length).toBeGreaterThanOrEqual(15);
+
+    const teamASelection = eligible.slice(0, 7).map((p) => p.id);
+    const teamBSelection = eligible.slice(3, 10).map((p) => p.id); // union = 10 players!
+
+    // Rejects Ready with fewer than 7 players
+    setUnsoldInterest(state, 'p_admin', teamASelection.slice(0, 4), 2300);
+    expect(setUnsoldReady(state, 'p_admin', true, 2310).code).toBe('MIN_INTEREST_REQUIRED');
+
+    // Valid selections for all 3 participating teams (p_admin, p_b, p_c)
+    setUnsoldInterest(state, 'p_admin', teamASelection, 2320);
+    expect(setUnsoldReady(state, 'p_admin', true, 2330).autoStarted).toBe(false);
+
+    setUnsoldInterest(state, 'p_b', teamBSelection, 2340);
+    expect(setUnsoldReady(state, 'p_b', true, 2350).autoStarted).toBe(false);
+
+    setUnsoldInterest(state, 'p_c', teamASelection, 2360);
+    const finalReady = setUnsoldReady(state, 'p_c', true, 2370);
+    expect(finalReady.ok).toBe(true);
+    expect(finalReady.autoStarted).toBe(true);
+    expect(finalReady.includedCount).toBe(10); // ONLY union of selected players!
+    expect(state.status).toBe('live');
+    expect(state.round).toBe(2);
+    expect(state.currentLot).not.toBeNull();
+  });
+
+  it('builds Playing XI + 4 Subs, auto-completes on all submissions, and ranks teams with prompt', () => {
+    const state = setupLiveRoom();
+    state.config.minSquadSize = 15;
+    state.config.maxSquadSize = 15;
+    state.config.minDomesticInXi = 7;
+    state.config.maxOverseasInXi = 4;
+    state.config.maxSubstitutes = 4;
+
+    // Pass several sets so plenty of unsold players exist for auto-fill
+    state.sets.slice(0, 10).forEach((s, i) => passSet(state, 'p_admin', s.id, 2000 + i * 50));
+
+    expect(enterLineupPhase(state, 'p_admin', 3000).ok).toBe(true);
+    expect(state.status).toBe('lineup');
+
+    const participants = ['p_admin', 'p_b', 'p_c'];
+    const pickValidLineup = (team) => {
+      const playersById = Object.fromEntries(state.players.map((p) => [p.id, p]));
+      const owned = team.squad.map((p) => playersById[p.id]).filter(Boolean);
+      const xi = [];
+      let os = 0;
+      const wk =
+        owned.find((p) => p.role === 'wicketkeeper' && !p.overseas) ||
+        owned.find((p) => p.role === 'wicketkeeper');
+      if (wk) {
+        xi.push(wk.id);
+        if (wk.overseas) os += 1;
+      }
+      for (const p of owned) {
+        if (xi.length >= 11) break;
+        if (xi.includes(p.id)) continue;
+        if (p.overseas && os >= 4) continue;
+        xi.push(p.id);
+        if (p.overseas) os += 1;
+      }
+      const subs = owned.filter((p) => !xi.includes(p.id)).slice(0, 4).map((p) => p.id);
+      return {
+        playingXiIds: xi,
+        substituteIds: subs,
+        captainPlayerId: xi[0],
+        viceCaptainPlayerId: xi[1],
+        submit: true,
+      };
+    };
+
+    // Rejects invalid lineup (< 11 players)
+    expect(
+      saveTeamLineup(state, 'p_admin', { playingXiIds: [], submit: true }, 3100).code
+    ).toBe('INVALID_LINEUP');
+
+    // Submit all 3 teams -> auto-completes and computes rankings!
+    for (let i = 0; i < participants.length; i++) {
+      const pid = participants[i];
+      const pObj = state.participants.find((x) => x.id === pid);
+      const team = state.teams.find((t) => t.id === pObj.teamId);
+      const res = saveTeamLineup(state, pid, pickValidLineup(team), 3200 + i * 10);
+      expect(res.ok).toBe(true);
+    }
+
+    expect(state.status).toBe('completed');
+    expect(state.rankings.length).toBe(3);
+    expect(state.rankings[0].rank).toBe(1);
+    expect(state.rankings[0].overallScore).toBeGreaterThanOrEqual(state.rankings[1].overallScore);
+    expect(state.rankings[0].scores.batting).toBeGreaterThan(0);
+    expect(state.rankings[0].scores.bowling).toBeGreaterThan(0);
+    expect(state.rankings[0].scores.subs).toBeGreaterThan(0);
+    expect(state.rankings[0].strengths.length).toBeGreaterThan(0);
+    expect(state.rankings[0].improvements.length).toBeGreaterThan(0);
+
+    const prompt = buildRankingPrompt(state.rankings, state);
+    expect(prompt).toContain('Playing XI:');
+    expect(prompt).toContain('Substitutes:');
+    expect(prompt).toContain('#1');
   });
 });
