@@ -817,11 +817,17 @@ function scoreCandidateForTeam(player, needs) {
   return score;
 }
 
+export function getFullRosterTarget(config = {}) {
+  const minSquad = Number(config.minSquadSize) || 11;
+  const maxSubs = Number.isFinite(Number(config.maxSubstitutes)) ? Number(config.maxSubstitutes) : 4;
+  return Math.max(minSquad, 11 + maxSubs);
+}
+
 export function autoAssignMissingPlayers(
   state,
   actorId,
   nowMs = Date.now(),
-  { includeUpcoming = false } = {}
+  { includeUpcoming = false, targetMinSquad = null } = {}
 ) {
   const err = assertAdmin(state, actorId);
   if (err) return err;
@@ -834,6 +840,11 @@ export function autoAssignMissingPlayers(
     };
   }
 
+  const effectiveConfig =
+    typeof targetMinSquad === 'number' && targetMinSquad > (state.config.minSquadSize || 0)
+      ? { ...state.config, minSquadSize: targetMinSquad }
+      : state.config;
+
   const participating = state.teams.filter((t) => Boolean(t.ownerId));
   const assignments = [];
   let safetyCounter = 0;
@@ -841,9 +852,9 @@ export function autoAssignMissingPlayers(
   while (safetyCounter < 400) {
     safetyCounter += 1;
 
-    // Pick the participating team furthest below minSquadSize
+    // Pick the participating team furthest below effective minSquadSize (includes 11 + 4 subs!)
     const needyTeams = participating
-      .map((team) => ({ team, needs: getTeamNeeds(team, state.config) }))
+      .map((team) => ({ team, needs: getTeamNeeds(team, effectiveConfig) }))
       .filter((x) => x.needs.totalNeeded > 0)
       .sort((a, b) => b.needs.totalNeeded - a.needs.totalNeeded);
 
@@ -987,10 +998,11 @@ export function completeAuction(state, actorId, nowMs = Date.now()) {
   state.currentLot = null;
   state.nextPlayerAtMs = null;
 
-  // Automatically fill any participating teams still below minSquadSize
+  // Automatically fill any participating teams still below 11 + maxSubstitutes (15!)
   // (prefers unsold/passed players first, then falls back to remaining pool!)
   const fillResult = autoAssignMissingPlayers(state, actorId, nowMs, {
     includeUpcoming: true,
+    targetMinSquad: getFullRosterTarget(state.config),
   });
   state.status = 'completed';
   state.rankings = rankTeams({
@@ -1199,15 +1211,18 @@ export function enterLineupPhase(state, actorId, nowMs = Date.now()) {
     if (p.status === 'unselected_unsold') p.status = 'passed';
   }
 
-  // Ensure every participating team has at least minSquadSize players before building XI + 4 subs
-  // (prefers unsold/passed first, falls back to remaining pool if ended early!)
-  autoAssignMissingPlayers(state, actorId, nowMs, { includeUpcoming: true });
+  // Ensure every participating team has at least 11 + maxSubstitutes (15!) players
+  // so every team can pick a full Playing XI AND 4 Substitutes!
+  autoAssignMissingPlayers(state, actorId, nowMs, {
+    includeUpcoming: true,
+    targetMinSquad: getFullRosterTarget(state.config),
+  });
 
   state.status = 'lineup';
   state.unsoldRound.active = false;
   addSystemChat(
     state,
-    '📋 Squads locked! Every franchise must now drag & drop their Playing XI (11), up to 4 Substitutes, Captain & Vice-Captain!',
+    '📋 Squads locked! Every franchise must now pick their Playing XI (11), 4 Substitutes, Captain (C), Vice-Captain (VC) & Wicketkeeper (WK)!',
     nowMs
   );
   return { ok: true };
@@ -1216,7 +1231,14 @@ export function enterLineupPhase(state, actorId, nowMs = Date.now()) {
 export function saveTeamLineup(
   state,
   participantId,
-  { playingXiIds = [], substituteIds = [], captainPlayerId = null, viceCaptainPlayerId = null, submit = false } = {},
+  {
+    playingXiIds = [],
+    substituteIds = [],
+    captainPlayerId = null,
+    viceCaptainPlayerId = null,
+    wicketkeeperPlayerId = null,
+    submit = false,
+  } = {},
   nowMs = Date.now()
 ) {
   if (state.status !== 'lineup' && state.status !== 'completed') {
@@ -1267,6 +1289,7 @@ export function saveTeamLineup(
     substituteIds: cleanSubs,
     captainPlayerId: cleanXi.includes(captainPlayerId) ? captainPlayerId : null,
     viceCaptainPlayerId: cleanXi.includes(viceCaptainPlayerId) ? viceCaptainPlayerId : null,
+    wicketkeeperPlayerId: cleanXi.includes(wicketkeeperPlayerId) ? wicketkeeperPlayerId : null,
     submittedAtMs: submit ? nowMs : team.lineup?.submittedAtMs || null,
     updatedAtMs: nowMs,
   };
@@ -1508,20 +1531,22 @@ export function hydrateRoomPool(state) {
     }
   }
 
-  // If a completed or lineup room still has teams below minSquadSize (e.g. old bug in MG9VQQ),
-  // smartly auto-fill them & recompute rankings right away!
+  // If a completed or lineup room still has teams below 11 + maxSubstitutes (e.g. room 3BPQD4!),
+  // smartly auto-fill the missing players (including subs!) & recompute rankings right away!
   if (
     (state.status === 'completed' || state.status === 'lineup') &&
     !state.currentLot
   ) {
+    const fullTarget = getFullRosterTarget(state.config);
     const hasUnderfilled = (state.teams || []).some(
       (t) =>
         Boolean(t.ownerId) &&
-        getTeamNeeds(t, state.config).totalNeeded > 0
+        (t.squad?.length || 0) < fullTarget
     );
     if (hasUnderfilled) {
       const fill = autoAssignMissingPlayers(state, state.adminId, Date.now(), {
         includeUpcoming: true,
+        targetMinSquad: fullTarget,
       });
       if (fill.assignedCount > 0) {
         changed = true;

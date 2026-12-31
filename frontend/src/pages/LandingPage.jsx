@@ -33,7 +33,7 @@ export function LandingPage() {
             Live T20 Mega Auction
           </div>
 
-          <h1 className="anim-rise anim-delay-2 mt-4 font-display text-4xl font-extrabold leading-[1.06] tracking-[-0.03em] text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.45)] sm:text-5xl lg:text-[56px]">
+          <h1 className="anim-rise anim-delay-2 mt-4 font-display text-5xl font-extrabold leading-[0.98] tracking-[0.01em] text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.45)] sm:text-6xl lg:text-[72px]">
             Bid. Build.
             <br />
             <span className="bg-gradient-to-r from-[#fef08a] via-[#fbbf24] to-[#f59e0b] bg-clip-text text-transparent">

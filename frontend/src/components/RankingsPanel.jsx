@@ -284,6 +284,7 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
                       <span className="truncate font-bold text-white">{p.name}</span>
                       {p.isCaptain && <span className="rounded bg-[#dfb462] px-1 text-[8px] font-black text-[#060a14]">C</span>}
                       {p.isViceCaptain && <span className="rounded bg-sky-400 px-1 text-[8px] font-black text-[#060a14]">VC</span>}
+                      {p.isWicketkeeper && <span className="rounded bg-emerald-400 px-1 text-[8px] font-black text-[#060a14]">WK</span>}
                     </div>
                     <span className="shrink-0 text-[9px] text-[#8da3c4]">{p.tags.positionLabel}</span>
                   </div>

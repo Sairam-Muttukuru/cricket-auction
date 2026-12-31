@@ -410,6 +410,16 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
       expect(needs.paceCount).toBeGreaterThanOrEqual(2);
       expect(needs.spinCount).toBeGreaterThanOrEqual(1);
     }
+    // Also verify enterLineupPhase fills to 11 + 4 subs = 15 even when minSquadSize = 11!
+    const state2 = setupLiveRoom();
+    state2.config.minSquadSize = 11;
+    state2.config.maxSquadSize = 15;
+    state2.config.maxSubstitutes = 4;
+    state2.currentLot = null;
+    expect(enterLineupPhase(state2, 'p_admin', 3000).ok).toBe(true);
+    for (const tid of ['csk', 'srh', 'mi']) {
+      expect(state2.teams.find((t) => t.id === tid).squad.length).toBe(15);
+    }
   });
 
   it('hydrateRoomPool upgrades old room snapshots to 479 players, 22 sets, styles, and photos safely', () => {

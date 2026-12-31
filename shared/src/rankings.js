@@ -121,6 +121,7 @@ export function evaluateTeam(team, playersById, config = {}) {
   let subs = [];
   let captainId = null;
   let viceCaptainId = null;
+  let wicketkeeperId = null;
   let lineupSource = 'auto';
 
   if (team.lineup?.playingXiIds?.length === 11 && team.lineup.submittedAtMs) {
@@ -132,6 +133,7 @@ export function evaluateTeam(team, playersById, config = {}) {
       .filter(Boolean);
     captainId = team.lineup.captainPlayerId || null;
     viceCaptainId = team.lineup.viceCaptainPlayerId || null;
+    wicketkeeperId = team.lineup.wicketkeeperPlayerId || xi.find((p) => p.role === 'wicketkeeper')?.id || null;
     lineupSource = 'submitted';
   } else {
     const fb = pickFallbackLineup(squadFull, config);
@@ -139,6 +141,7 @@ export function evaluateTeam(team, playersById, config = {}) {
     subs = fb.subs;
     captainId = fb.captainId;
     viceCaptainId = fb.viceCaptainId;
+    wicketkeeperId = xi.find((p) => p.role === 'wicketkeeper')?.id || null;
   }
 
   // ---- Role & attribute breakdown ----
@@ -338,6 +341,7 @@ export function evaluateTeam(team, playersById, config = {}) {
       photo: p.photo || null,
       isCaptain: p.id === captainId,
       isViceCaptain: p.id === viceCaptainId,
+      isWicketkeeper: p.id === wicketkeeperId,
       tags: getPlayerProfileTags(p),
       stats: p.stats || null,
     })),
@@ -402,7 +406,11 @@ export function buildRankingPrompt(rankings = [], room = {}) {
     );
     lines.push('Playing XI:');
     r.playingXi.forEach((p, idx) => {
-      const roleTag = p.isCaptain ? ' (C)' : p.isViceCaptain ? ' (VC)' : '';
+      const roleBadges = [];
+      if (p.isCaptain) roleBadges.push('C');
+      if (p.isViceCaptain) roleBadges.push('VC');
+      if (p.isWicketkeeper) roleBadges.push('WK');
+      const roleTag = roleBadges.length ? ` (${roleBadges.join('/')})` : '';
       const st = p.stats || {};
       lines.push(
         `  ${idx + 1}. ${p.name}${roleTag} [${p.overseas ? 'OS' : 'IN'} | ${p.tags.positionLabel} | ${p.tags.handLabel}${p.tags.bowlingLabel ? ` | ${p.tags.bowlingLabel}` : ''}] - ${st.matches || 0}M, ${st.runs || 0}R (SR ${st.strikeRate || 0}), ${st.wickets || 0}W (Econ ${st.economy || 0})`
