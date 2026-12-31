@@ -75,12 +75,25 @@ export function Layout({ children }) {
   const isDashboard = pathname.startsWith('/dashboard');
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#060a14] text-[#f1f5f9]">
+    <div className={`relative flex min-h-screen flex-col text-[#f1f5f9] ${isHome ? 'bg-[#070b12]' : 'bg-[#060a14]'}`}>
+      {/* True edge-to-edge full-screen stadium backdrop on Home (behind header, hero & footer!) */}
+      {isHome && (
+        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <img
+            src="/images/stadium-bg.jpg"
+            alt="Cricket Stadium"
+            className="h-full w-full object-cover object-center brightness-[0.82] contrast-[1.04] saturate-[1.05]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#070b12]/72 via-[#070b12]/34 to-[#070b12]/16" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#070b12]/72 via-transparent to-[#070b12]/48" />
+        </div>
+      )}
+
       <header
-        className={`sticky top-0 z-40 border-b backdrop-blur-xl ${
+        className={`sticky top-0 z-40 border-b backdrop-blur-md ${
           isHome
-            ? 'border-white/[0.08] bg-[#070b12]/72'
-            : 'border-[#94b3e0]/12 bg-[#060a14]/78'
+            ? 'border-white/[0.08] bg-[#070b12]/25'
+            : 'border-[#94b3e0]/12 bg-[#060a14]/78 backdrop-blur-xl'
         }`}
       >
         <div className="mx-auto flex h-[70px] max-w-7xl items-center justify-between px-4 sm:px-6">
@@ -117,12 +130,12 @@ export function Layout({ children }) {
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col">{children}</main>
+      <main className="relative z-10 flex flex-1 flex-col">{children}</main>
 
       <footer
-        className={`border-t py-4 ${
+        className={`relative z-10 border-t py-3.5 ${
           isHome
-            ? 'border-white/[0.07] bg-[#070b12]'
+            ? 'border-white/[0.08] bg-[#070b12]/25 backdrop-blur-md'
             : 'border-[#94b3e0]/10 bg-[#050810]'
         }`}
       >

@@ -31,18 +31,7 @@ export function LandingPage() {
   }, [paused]);
 
   return (
-    <section className="relative flex flex-1 flex-col justify-between overflow-hidden bg-[#070b12]">
-      {/* Crisp Uploaded Stadium, Bat, Ball & Analytics HUD Background */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <img
-          src="/images/stadium-bg.jpg"
-          alt="Cricket Stadium"
-          className="anim-ken-burns h-full w-full object-cover object-bottom brightness-[0.74] contrast-[1.06] saturate-[1.06]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#070b12]/90 via-[#070b12]/52 to-[#070b12]/28" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#070b12]/90 via-transparent to-[#070b12]/58" />
-      </div>
-
+    <section className="relative flex flex-1 flex-col justify-between overflow-hidden">
       {/* Main Split Editorial Hero */}
       <div className="relative mx-auto grid w-full max-w-7xl flex-1 items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:py-10">
         {/* LEFT — Clean Typography, Soft-Glow CTA & 3-Step Flow */}
@@ -187,8 +176,8 @@ export function LandingPage() {
         </div>
       </div>
 
-      {/* Seamless Bottom 11 Franchises Strip */}
-      <div className="relative border-t border-white/[0.07] bg-[#070b12]/72 py-3.5 backdrop-blur-md">
+      {/* Seamless Transparent Bottom 11 Franchises Strip */}
+      <div className="relative border-t border-white/[0.08] bg-[#070b12]/25 py-3 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 sm:px-6">
           <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-400">
             11 Franchises
