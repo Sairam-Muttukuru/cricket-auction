@@ -109,8 +109,9 @@ const CONFETTI_SEEDS = Array.from({ length: 24 }, (_, i) => ({
   size: i % 3 === 0 ? 'h-2.5 w-2.5 rounded-full' : 'h-2 w-3.5 rounded-[2px]',
 }));
 
-function SoldCelebrationCard({ result, player, team, nextInSec, isAdmin, onNextNow, unsoldCount, onReauction }) {
+function SoldCelebrationCard({ result, player, team, config, nextInSec, isAdmin, onNextNow, unsoldCount, onReauction }) {
   const accent = result.teamColor || team?.color || '#dfb462';
+  const needs = team ? getTeamNeeds(team, config) : null;
 
   return (
     <div
@@ -210,6 +211,28 @@ function SoldCelebrationCard({ result, player, team, nextInSec, isAdmin, onNextN
         >
           {formatInr(result.price)}
         </div>
+
+        {/* Instant Post-Buy Indian / Overseas / Remaining Squad Needs! */}
+        {needs && (
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/15 bg-[#060a14]/75 px-4 py-2.5 text-xs font-bold backdrop-blur-md">
+            <span className="text-white">{team.code}:</span>
+            {needs.totalNeeded > 0 ? (
+              <span className="rounded-lg border border-amber-400/35 bg-amber-400/12 px-2.5 py-0.5 text-amber-200">
+                Buy {needs.totalNeeded} more player{needs.totalNeeded === 1 ? '' : 's'}
+              </span>
+            ) : (
+              <span className="rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-emerald-200">
+                ✓ Min squad met ({needs.squadCount})
+              </span>
+            )}
+            <span className="rounded-lg border border-[#dfb462]/30 bg-[#dfb462]/10 px-2.5 py-0.5 text-[#f6e2b3]">
+              {needs.indianNeeded > 0 ? `Need ≥${needs.indianNeeded} Indian` : `IN ${needs.indianCount} ✓`}
+            </span>
+            <span className="rounded-lg border border-sky-400/30 bg-sky-500/12 px-2.5 py-0.5 text-sky-200">
+              {needs.overseasSlotsLeft > 0 ? `Up to ${needs.overseasSlotsLeft} Overseas left` : `OS cap full (${needs.overseasCount})`}
+            </span>
+          </div>
+        )}
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           {nextInSec > 0 && (
@@ -375,7 +398,12 @@ export function RoomPage() {
   const [toast, setToast] = useState(null); // { type, message }
   const [timeLeftSec, setTimeLeftSec] = useState(0);
   const [nextInSec, setNextInSec] = useState(0);
+  const [countdownSec, setCountdownSec] = useState(0);
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
+  const [showRenameModal, setShowRenameModal] = useState(false);
+  const [renameValue, setRenameValue] = useState(getSavedDisplayName());
+  const [showEndConfirm, setShowEndConfirm] = useState(false);
+  const prevCountdownRef = useRef(0);
 
   const [activeTab, setActiveTab] = useState('teams'); // 'teams' | 'chat' | 'voice' | 'sets'
   const [chatInput, setChatInput] = useState('');
@@ -570,11 +598,26 @@ export function RoomPage() {
     if (!room) {
       setTimeLeftSec(0);
       setNextInSec(0);
+      setCountdownSec(0);
       return;
     }
 
     const updateClock = () => {
       const serverNow = Date.now() + serverOffsetMs;
+
+      if (room.status === 'countdown' && typeof room.countdownEndsAtMs === 'number') {
+        const ms = Math.max(0, room.countdownEndsAtMs - serverNow);
+        const secs = Math.ceil(ms / 1000);
+        setCountdownSec(secs);
+        if (secs > 0 && secs !== prevCountdownRef.current && soundRef.current) {
+          playWarningTick();
+        }
+        prevCountdownRef.current = secs;
+        return;
+      } else {
+        setCountdownSec(0);
+        prevCountdownRef.current = 0;
+      }
 
       if (room.status === 'live' && room.currentLot) {
         const ms = Math.max(0, room.currentLot.deadlineAtMs - serverNow);
@@ -772,6 +815,8 @@ export function RoomPage() {
                 ? 'Lobby'
                 : room.status === 'live'
                 ? `LIVE • ${currentSet?.shortName}`
+                : room.status === 'countdown'
+                ? 'STARTING…'
                 : room.status === 'paused'
                 ? 'PAUSED'
                 : room.status === 'unsold_ready'
@@ -780,6 +825,20 @@ export function RoomPage() {
                 ? 'XI BUILDER'
                 : 'RANKINGS'}
             </span>
+
+            {/* Change Display Name Button (Anytime!) */}
+            <button
+              type="button"
+              onClick={() => {
+                setRenameValue(joinedName);
+                setShowRenameModal(true);
+              }}
+              title="Change your display name"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#94b3e0]/20 bg-[#060a14] px-2.5 py-1 text-[11px] font-semibold text-[#e2e8f0] transition hover:border-[#dfb462]/45 hover:text-[#f6e2b3]"
+            >
+              <span>✏️</span>
+              <span className="max-w-[110px] truncate">{joinedName}</span>
+            </button>
 
             {isAdmin && (
               <span className="rounded-lg border border-[#dfb462]/40 bg-[#dfb462]/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#f6e2b3]">
@@ -1465,6 +1524,7 @@ export function RoomPage() {
                     result={room.lastResult}
                     player={room.players.find((p) => p.id === room.lastResult.playerId)}
                     team={room.teams.find((t) => t.id === room.lastResult.teamId)}
+                    config={room.config}
                     nextInSec={nextInSec}
                     isAdmin={isAdmin}
                     onNextNow={() => sendWs({ type: 'admin:next' })}
@@ -1661,11 +1721,7 @@ export function RoomPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (window.confirm('End the auction now? Teams below minimum squad size will be auto-filled from unsold players and Final Rankings will be revealed.')) {
-                              sendWs({ type: 'admin:complete' });
-                            }
-                          }}
+                          onClick={() => setShowEndConfirm(true)}
                           className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/45 bg-rose-500/14 px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-rose-200 transition hover:bg-rose-500/25"
                         >
                           <Icon name="flag" />
@@ -1944,6 +2000,182 @@ export function RoomPage() {
           </div>
         )}
       </div>
+
+      {/* 5-4-3-2-1-GO! Dramatic Resume Countdown Overlay */}
+      {room.status === 'countdown' && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#040812]/80 backdrop-blur-md">
+          <div className="text-center">
+            <div className="text-xs font-extrabold uppercase tracking-[0.35em] text-amber-300">
+              All Teams Ready • Bidding Resumes In
+            </div>
+            <div
+              key={countdownSec}
+              className="anim-sold-burst mt-3 font-display text-[130px] font-black leading-none text-white drop-shadow-[0_0_45px_rgba(251,191,36,0.65)] sm:text-[180px]"
+            >
+              {countdownSec > 0 ? Math.min(5, countdownSec) : 'GO!'}
+            </div>
+            <div className="mt-2 font-display text-2xl font-bold uppercase tracking-[0.25em] text-amber-300">
+              {countdownSec > 0 ? 'Get your paddles ready!' : 'Bidding is LIVE!'}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Paused / Offline Player Ready-Gate Banner */}
+      {room.status === 'paused' && (
+        <div className="fixed bottom-5 left-1/2 z-[60] w-[94%] max-w-3xl -translate-x-1/2 overflow-hidden rounded-2xl border border-amber-400/50 bg-[#0a1222]/95 p-4 shadow-[0_24px_80px_-16px_rgba(0,0,0,0.9)] backdrop-blur-xl">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-amber-300">
+                {room.pauseReason === 'offline' ? '⚠️ Player Offline — Bidding Paused' : '⏸ Auction Paused'}
+              </div>
+              <div className="mt-0.5 text-sm font-bold text-white">
+                {room.pauseReason === 'offline'
+                  ? 'Waiting for everyone to reconnect and click Ready to start 5-4-3-2-1-GO!'
+                  : 'Click Ready when set, or Admin can resume with a 5-4-3-2-1-GO! countdown.'}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {myTeam && (() => {
+                const isRdy = (room.resumeReadyIds || []).includes(selfId);
+                return (
+                  <button
+                    type="button"
+                    onClick={() => sendWs({ type: 'resume:ready', ready: !isRdy })}
+                    className={`rounded-xl px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition ${
+                      isRdy
+                        ? 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                        : 'btn-sheen bg-gradient-to-r from-[#fde68a] to-[#f59e0b] text-[#070b12]'
+                    }`}
+                  >
+                    {isRdy ? '✓ Ready!' : "I'm Ready"}
+                  </button>
+                );
+              })()}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => sendWs({ type: 'admin:resume' })}
+                  className="rounded-xl border border-sky-400/40 bg-sky-500/15 px-4 py-2 text-xs font-bold uppercase tracking-wider text-sky-200 hover:bg-sky-500/25"
+                >
+                  Start 5s Go →
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-white/10 pt-2.5">
+            {participatingTeams.map((t) => {
+              const owner = room.participants.find((p) => p.id === t.ownerId);
+              const online = Boolean(owner?.online);
+              const ready = (room.resumeReadyIds || []).includes(t.ownerId);
+              return (
+                <span
+                  key={t.id}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+                    !online
+                      ? 'border-rose-400/45 bg-rose-500/15 text-rose-200'
+                      : ready
+                      ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                      : 'border-white/15 bg-white/[0.05] text-slate-300'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      !online ? 'bg-rose-400 animate-ping' : ready ? 'bg-emerald-400' : 'bg-amber-300'
+                    }`}
+                  />
+                  {t.code} • {!online ? 'Offline' : ready ? 'Ready ✓' : 'Waiting'}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Custom Sweet-Alert Confirmation Modal for Ending Auction */}
+      {showEndConfirm && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="anim-sold-burst w-full max-w-md rounded-3xl border border-rose-400/40 bg-[#0b1221] p-7 text-center shadow-[0_30px_90px_-15px_rgba(0,0,0,0.95)]">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-rose-400/40 bg-rose-500/15 text-3xl">
+              🏁
+            </div>
+            <h3 className="mt-4 font-display text-3xl font-black uppercase text-white">
+              End the Auction Now?
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">
+              Any team with fewer than <strong className="text-amber-300">{Math.max(room.config.minSquadSize || 11, 11 + (room.config.maxSubstitutes ?? 4))} players</strong> (Playing XI + Substitutes) will be smartly auto-filled from unsold &amp; remaining players, and Final Rankings will be revealed!
+            </p>
+            <div className="mt-6 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowEndConfirm(false)}
+                className="flex-1 rounded-xl border border-white/20 bg-[#111b30] px-4 py-3 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-white/10"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEndConfirm(false);
+                  sendWs({ type: 'admin:complete' });
+                }}
+                className="flex-1 rounded-xl bg-gradient-to-r from-rose-500 to-rose-600 px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-white shadow-lg transition hover:brightness-110"
+              >
+                Yes, End Auction
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Change Display Name Modal */}
+      {showRenameModal && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const clean = renameValue.trim().slice(0, 30);
+              if (clean.length < 2) return;
+              saveDisplayName(clean);
+              setJoinedName(clean);
+              sendWs({ type: 'participant:rename', name: clean });
+              setShowRenameModal(false);
+            }}
+            className="w-full max-w-sm rounded-3xl border border-amber-400/35 bg-[#0b1221] p-6 shadow-2xl"
+          >
+            <h3 className="font-display text-2xl font-extrabold uppercase text-white">
+              Change Your Name
+            </h3>
+            <p className="mt-1 text-xs text-slate-400">
+              Updates instantly across your team card, bids, and live chat.
+            </p>
+            <input
+              type="text"
+              autoFocus
+              maxLength={30}
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              placeholder="Enter your display name"
+              className="mt-4 w-full rounded-xl border border-[#94b3e0]/25 bg-[#060a14] px-4 py-3 text-sm font-semibold text-white focus:border-amber-400 focus:outline-none"
+            />
+            <div className="mt-5 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowRenameModal(false)}
+                className="flex-1 rounded-xl border border-white/15 bg-[#111b30] py-2.5 text-xs font-bold uppercase text-slate-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 rounded-xl bg-gradient-to-r from-[#fde68a] to-[#f59e0b] py-2.5 text-xs font-extrabold uppercase text-[#070b12]"
+              >
+                Save Name
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Franchise Rosters Modal */}
       {showSquads && (

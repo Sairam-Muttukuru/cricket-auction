@@ -10,6 +10,7 @@ import {
   createReaction,
   enterLineupPhase,
   finalizeCurrentLot,
+  finishResumeCountdown,
   hydrateRoomPool,
   nextPlayer,
   nominatePlayer,
@@ -17,9 +18,13 @@ import {
   passCurrentPlayer,
   passSet,
   pauseAuction,
+  pauseForDisconnect,
   reauctionUnsold,
+  renameParticipant,
   resumeAuction,
   saveTeamLineup,
+  setParticipantOnline,
+  setResumeReady,
   setUnsoldInterest,
   setUnsoldReady,
   startAuction,
@@ -473,5 +478,35 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
     expect(fallbackRes.rankingMeta.source).toBe('stats-engine');
     expect(fallbackRes.rankings.length).toBe(3);
     expect(fallbackRes.rankings[0].rank).toBe(1);
+  });
+
+  it('renames participants, auto-pauses when a team goes offline, and triggers 5-4-3-2-1-GO when all are Ready', () => {
+    const state = setupLiveRoom();
+    expect(renameParticipant(state, 'p_admin', 'Captain Sairam', 2050).ok).toBe(true);
+    expect(state.teams.find((t) => t.id === 'csk').ownerName).toBe('Captain Sairam');
+
+    const initialDeadline = state.currentLot.deadlineAtMs;
+    setParticipantOnline(state, 'p_b', false);
+    const paused = pauseForDisconnect(state, 'p_b', initialDeadline - 6000);
+    expect(paused.ok).toBe(true);
+    expect(state.status).toBe('paused');
+    expect(state.pauseReason).toBe('offline');
+    expect(state.currentLot.pausedRemainingMs).toBe(6000);
+
+    // Ready click before offline player reconnects must NOT start countdown yet
+    setResumeReady(state, 'p_admin', true, 5000);
+    expect(setResumeReady(state, 'p_c', true, 5100).countdownStarted).toBe(false);
+
+    // Player reconnects & clicks Ready -> automatically launches 5-4-3-2-1-GO countdown!
+    setParticipantOnline(state, 'p_b', true);
+    const cd = setResumeReady(state, 'p_b', true, 5200);
+    expect(cd.countdownStarted).toBe(true);
+    expect(state.status).toBe('countdown');
+    expect(state.countdownEndsAtMs).toBe(5200 + 5500);
+
+    // Countdown alarm fires -> resumes live bidding with exact preserved timer!
+    expect(finishResumeCountdown(state, 10700).ok).toBe(true);
+    expect(state.status).toBe('live');
+    expect(state.currentLot.deadlineAtMs).toBe(16700);
   });
 });

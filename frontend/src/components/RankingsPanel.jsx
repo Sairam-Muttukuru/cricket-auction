@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { buildRankingPrompt, formatInr } from '@cricket-auction/shared';
 import { TeamLogo } from './TeamLogo.jsx';
 
@@ -107,7 +107,6 @@ function PlayerBadgeRow({ player, index, isSub = false }) {
 }
 
 export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
-  const [selectedTeamId, setSelectedTeamId] = useState(rankings[0]?.teamId || null);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
 
   const champion = rankings[0] || null;
@@ -115,10 +114,10 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
   const leadMargin =
     champion && runnerUp ? champion.overallScore - runnerUp.overallScore : 0;
 
-  const selected = useMemo(
-    () => rankings.find((r) => r.teamId === selectedTeamId) || champion,
-    [rankings, selectedTeamId, champion]
-  );
+  const scrollToTeam = (teamId) => {
+    const el = document.getElementById(`rank-card-${teamId}`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const copyPrompt = async () => {
     const prompt = buildRankingPrompt(rankings, room);
@@ -283,24 +282,19 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
             All Franchises ({rankings.length})
           </h3>
           <span className="text-xs text-slate-400">
-            Click any team to inspect their full scouting report &amp; Playing XI
+            All teams, ranks &amp; full squads shown below — tap any card to jump
           </span>
         </div>
         <div className={`grid gap-3.5 ${gridColsClass}`}>
           {rankings.map((r) => {
-            const isSelected = selected?.teamId === r.teamId;
             const rankLabel =
               r.rank === 1 ? '🥇 1ST' : r.rank === 2 ? '🥈 2ND' : r.rank === 3 ? '🥉 3RD' : `#${r.rank}`;
             return (
               <button
                 key={r.teamId}
                 type="button"
-                onClick={() => setSelectedTeamId(r.teamId)}
-                className={`group relative overflow-hidden rounded-2xl border p-4 text-left transition-all duration-300 ${
-                  isSelected
-                    ? 'scale-[1.01] border-amber-400/80 bg-[#101a2f] shadow-[0_18px_40px_-14px_rgba(251,191,36,0.35)]'
-                    : 'border-white/[0.12] bg-[#0a1222]/90 hover:border-white/30 hover:bg-[#0e182d]'
-                }`}
+                onClick={() => scrollToTeam(r.teamId)}
+                className="group relative overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0a1222]/90 p-4 text-left transition-all duration-300 hover:border-amber-400/65 hover:bg-[#0e182d]"
               >
                 <div
                   className="absolute inset-x-0 top-0 h-1"
@@ -351,126 +345,175 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
         </div>
       </div>
 
-      {/* SELECTED TEAM DEEP SCOUTING REPORT */}
-      {selected && (
-        <div className="overflow-hidden rounded-3xl border border-white/[0.14] bg-[#0a1222]/95 shadow-2xl">
-          {/* Team Report Header */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.1] px-6 py-5"
-            style={{
-              background: `linear-gradient(120deg, ${selected.color || '#dfb462'}26 0%, rgba(10,18,34,0.96) 55%)`,
-            }}
-          >
-            <div className="flex items-center gap-4">
-              <TeamLogo code={selected.teamCode} color={selected.color} size="lg" />
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-300">
-                  Rank #{selected.rank} Scouting Report • {selected.lineupSource === 'submitted' ? 'Submitted XI' : 'Auto XI'}
+      {/* ALL TEAMS — FULL RANKINGS, SCOUTING REPORTS, PLAYING XI & SUBSTITUTES */}
+      <div className="space-y-6">
+        {rankings.map((team) => {
+          const rankTag =
+            team.rank === 1
+              ? '🥇 1ST'
+              : team.rank === 2
+              ? '🥈 2ND'
+              : team.rank === 3
+              ? '🥉 3RD'
+              : `#${team.rank}`;
+          return (
+            <div
+              key={team.teamId}
+              id={`rank-card-${team.teamId}`}
+              className="scroll-mt-20 overflow-hidden rounded-3xl border border-white/[0.14] bg-[#0a1222]/95 shadow-2xl"
+              style={
+                team.rank === 1
+                  ? { borderColor: `${team.color || '#dfb462'}77` }
+                  : undefined
+              }
+            >
+              {/* Team Report Header */}
+              <div
+                className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.1] px-6 py-5"
+                style={{
+                  background: `linear-gradient(120deg, ${team.color || '#dfb462'}30 0%, rgba(10,18,34,0.96) 58%)`,
+                }}
+              >
+                <div className="flex items-center gap-4">
+                  <div className="rounded-xl border border-white/20 bg-black/30 px-3 py-1.5 text-center">
+                    <div className="font-display text-2xl font-black leading-none text-amber-300">
+                      {rankTag}
+                    </div>
+                  </div>
+                  <TeamLogo code={team.teamCode} color={team.color} size="lg" />
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+                      Grade {team.grade} • {team.lineupSource === 'submitted' ? 'Submitted XI' : 'Auto XI'}
+                    </div>
+                    <h3 className="font-display text-3xl font-black uppercase leading-none text-white sm:text-4xl">
+                      {team.teamName}
+                    </h3>
+                    <div className="mt-1 text-xs font-medium text-slate-300">
+                      Manager: <strong className="text-white">{team.ownerName}</strong> • Purse remaining:{' '}
+                      <strong className="font-mono text-amber-200">
+                        {formatInr(team.metrics.purseRemaining)}
+                      </strong>
+                    </div>
+                  </div>
                 </div>
-                <h3 className="font-display text-3xl font-black uppercase leading-none text-white sm:text-4xl">
-                  {selected.teamName}
-                </h3>
-                <div className="mt-1 text-xs font-medium text-slate-300">
-                  Manager: <strong className="text-white">{selected.ownerName}</strong> • Purse remaining:{' '}
-                  <strong className="font-mono text-amber-200">{formatInr(selected.metrics.purseRemaining)}</strong>
+                <div className="flex items-center gap-2.5">
+                  {[
+                    ['XI RUNS', team.metrics.xiRuns.toLocaleString('en-IN')],
+                    ['XI WKTS', team.metrics.xiWickets],
+                    ['AVG SR', team.metrics.avgSr],
+                    ['AVG ECON', team.metrics.avgEcon || '-'],
+                  ].map(([lbl, val]) => (
+                    <div
+                      key={lbl}
+                      className="hidden rounded-xl border border-white/10 bg-[#060a14]/75 px-3 py-2 text-center md:block"
+                    >
+                      <div className="text-[9px] font-bold uppercase text-slate-400">{lbl}</div>
+                      <div className="font-display text-xl font-extrabold leading-none text-white">
+                        {val}
+                      </div>
+                    </div>
+                  ))}
+                  <div className="rounded-2xl border border-white/25 bg-black/40 px-4 py-2 text-center">
+                    <div className="font-display text-4xl font-black leading-none tabular-nums text-white">
+                      {team.overallScore}
+                      <span className="text-sm font-bold text-slate-400">/100</span>
+                    </div>
+                    <div className="text-[9px] font-bold uppercase tracking-wider text-amber-300">
+                      Overall
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="flex items-center gap-3">
-              {[
-                ['XI RUNS', selected.metrics.xiRuns.toLocaleString('en-IN')],
-                ['XI WKTS', selected.metrics.xiWickets],
-                ['AVG SR', selected.metrics.avgSr],
-                ['AVG ECON', selected.metrics.avgEcon || '-'],
-                ['LHB', selected.metrics.lhbCount],
-                ['BOWLERS', selected.metrics.bowlingOptions],
-              ].map(([lbl, val]) => (
-                <div key={lbl} className="hidden rounded-xl border border-white/10 bg-[#060a14]/75 px-3 py-2 text-center md:block">
-                  <div className="text-[9px] font-bold uppercase text-slate-400">{lbl}</div>
-                  <div className="font-display text-xl font-extrabold leading-none text-white">{val}</div>
-                </div>
-              ))}
-            </div>
-          </div>
 
-          <div className="space-y-6 p-6">
-            {/* Gemini AI Verdict & MVP Row (when returned) */}
-            {(selected.verdict || selected.mvp) && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-400/25 bg-sky-500/[0.07] px-4 py-3 text-sm">
-                {selected.verdict && (
-                  <p className="flex-1 text-slate-100">
-                    <span className="mr-2 text-xs font-extrabold uppercase tracking-wider text-sky-300">
-                      ✦ AI Verdict:
-                    </span>
-                    {selected.verdict}
-                  </p>
+              <div className="space-y-5 p-6">
+                {/* 5 Score Breakdown Bars */}
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  <ScoreMeter label="Batting" weight="32%" score={team.scores.batting} barColor="bg-gradient-to-r from-[#fde68a] to-[#f59e0b]" />
+                  <ScoreMeter label="Bowling" weight="30%" score={team.scores.bowling} barColor="bg-gradient-to-r from-sky-300 to-blue-500" />
+                  <ScoreMeter label="All-Round" weight="14%" score={team.scores.allRound} barColor="bg-gradient-to-r from-emerald-300 to-emerald-500" />
+                  <ScoreMeter label="Balance" weight="12%" score={team.scores.balance} barColor="bg-gradient-to-r from-violet-300 to-indigo-500" />
+                  <ScoreMeter label="Bench Subs" weight="12%" score={team.scores.subs} barColor="bg-gradient-to-r from-orange-300 to-rose-400" />
+                </div>
+
+                {/* Gemini AI Verdict & MVP Row */}
+                {(team.verdict || team.mvp) && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-400/25 bg-sky-500/[0.07] px-4 py-3 text-sm">
+                    {team.verdict && (
+                      <p className="flex-1 text-slate-100">
+                        <span className="mr-2 text-xs font-extrabold uppercase tracking-wider text-sky-300">
+                          ✦ AI Verdict:
+                        </span>
+                        {team.verdict}
+                      </p>
+                    )}
+                    {team.mvp && (
+                      <span className="rounded-xl border border-amber-400/35 bg-amber-400/12 px-3 py-1 text-xs font-bold text-amber-200">
+                        MVP: {team.mvp}
+                      </span>
+                    )}
+                  </div>
                 )}
-                {selected.mvp && (
-                  <span className="rounded-xl border border-amber-400/35 bg-amber-400/12 px-3 py-1 text-xs font-bold text-amber-200">
-                    MVP: {selected.mvp}
-                  </span>
+
+                {/* Strengths & Improvements Side by Side */}
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.08] p-4">
+                    <div className="font-display text-lg font-extrabold uppercase tracking-wide text-emerald-300">
+                      ✓ Why This Team Is Strong
+                    </div>
+                    <ul className="mt-2.5 space-y-2 text-sm text-slate-100">
+                      {team.strengths.map((s, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                          <span>{s}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="rounded-2xl border border-amber-400/30 bg-amber-500/[0.08] p-4">
+                    <div className="font-display text-lg font-extrabold uppercase tracking-wide text-amber-300">
+                      ⚡ Areas To Improve
+                    </div>
+                    <ul className="mt-2.5 space-y-2 text-sm text-slate-100">
+                      {team.improvements.map((s, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
+                          <span>{s}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                {/* Playing XI Grid with Real Player Portraits */}
+                <div>
+                  <h4 className="mb-3 font-display text-xl font-extrabold uppercase tracking-wide text-white">
+                    Playing XI ({team.playingXi.length})
+                  </h4>
+                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {team.playingXi.map((p, idx) => (
+                      <PlayerBadgeRow key={p.id} player={p} index={idx} />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Substitutes Bench Grid with Real Portraits */}
+                {team.substitutes.length > 0 && (
+                  <div>
+                    <h4 className="mb-3 font-display text-xl font-extrabold uppercase tracking-wide text-sky-300">
+                      Substitutes Bench ({team.substitutes.length})
+                    </h4>
+                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                      {team.substitutes.map((p, idx) => (
+                        <PlayerBadgeRow key={p.id} player={p} index={idx} isSub />
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
-            )}
-
-            {/* Strengths & Improvements Side by Side */}
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.08] p-4">
-                <div className="font-display text-lg font-extrabold uppercase tracking-wide text-emerald-300">
-                  ✓ Why This Team Is Strong
-                </div>
-                <ul className="mt-2.5 space-y-2 text-sm text-slate-100">
-                  {selected.strengths.map((s, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                      <span>{s}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="rounded-2xl border border-amber-400/30 bg-amber-500/[0.08] p-4">
-                <div className="font-display text-lg font-extrabold uppercase tracking-wide text-amber-300">
-                  ⚡ Areas To Improve
-                </div>
-                <ul className="mt-2.5 space-y-2 text-sm text-slate-100">
-                  {selected.improvements.map((s, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
-                      <span>{s}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
             </div>
-
-            {/* Playing XI Grid with Real Player Portraits */}
-            <div>
-              <h4 className="mb-3 font-display text-xl font-extrabold uppercase tracking-wide text-white">
-                Playing XI ({selected.playingXi.length})
-              </h4>
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {selected.playingXi.map((p, idx) => (
-                  <PlayerBadgeRow key={p.id} player={p} index={idx} />
-                ))}
-              </div>
-            </div>
-
-            {/* Substitutes Bench Grid with Real Portraits */}
-            {selected.substitutes.length > 0 && (
-              <div>
-                <h4 className="mb-3 font-display text-xl font-extrabold uppercase tracking-wide text-sky-300">
-                  Substitutes Bench ({selected.substitutes.length})
-                </h4>
-                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                  {selected.substitutes.map((p, idx) => (
-                    <PlayerBadgeRow key={p.id} player={p} index={idx} isSub />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+          );
+        })}
+      </div>
 
       <p className="text-center text-xs text-slate-500">
         Application-generated statistical analysis powered by Cricsheet IPL career data — not official league rankings.

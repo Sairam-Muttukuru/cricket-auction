@@ -10,6 +10,7 @@ import {
   createReaction,
   enterLineupPhase,
   finalizeCurrentLot,
+  finishResumeCountdown,
   forceStartUnsoldAuction,
   hydrateRoomPool,
   kickParticipant,
@@ -19,11 +20,14 @@ import {
   passCurrentPlayer,
   passSet,
   pauseAuction,
+  pauseForDisconnect,
   reauctionUnsold,
+  renameParticipant,
   resumeAuction,
   revealRankings,
   saveTeamLineup,
   setParticipantOnline,
+  setResumeReady,
   setUnsoldInterest,
   setUnsoldReady,
   startAuction,
@@ -83,6 +87,10 @@ export class AuctionRoomDO extends DurableObject {
   }
 
   async syncAlarm() {
+    if (this.state?.status === 'countdown' && typeof this.state.countdownEndsAtMs === 'number') {
+      await this.ctx.storage.setAlarm(this.state.countdownEndsAtMs);
+      return;
+    }
     if (this.state && this.state.status === 'live') {
       if (this.state.currentLot && typeof this.state.currentLot.deadlineAtMs === 'number') {
         await this.ctx.storage.setAlarm(this.state.currentLot.deadlineAtMs);
@@ -363,8 +371,26 @@ export class AuctionRoomDO extends DurableObject {
         return;
       }
 
+      case 'participant:rename': {
+        const res = renameParticipant(this.state, participantId, msg.name, nowMs);
+        if (!res.ok) return replyError(res.code, res.message);
+        ws.serializeAttachment({ ...meta, name: res.name });
+        await this.saveState();
+        this.broadcastState();
+        return;
+      }
+
+      case 'resume:ready': {
+        const res = setResumeReady(this.state, participantId, msg.ready !== false, nowMs);
+        if (!res.ok) return replyError(res.code, res.message);
+        await this.saveState();
+        await this.syncAlarm();
+        this.broadcastState();
+        return;
+      }
+
       case 'admin:resume': {
-        const res = resumeAuction(this.state, participantId, nowMs);
+        const res = resumeAuction(this.state, participantId, nowMs, { withCountdown: true });
         if (!res.ok) return replyError(res.code, res.message);
         await this.saveState();
         await this.syncAlarm();
@@ -578,6 +604,8 @@ export class AuctionRoomDO extends DurableObject {
 
     if (!stillConnected) {
       setParticipantOnline(this.state, participantId, false);
+      // Automatically pause bidding if ANY participating team owner goes offline!
+      const paused = pauseForDisconnect(this.state, participantId, Date.now());
       if (this.voiceMap.has(participantId)) {
         this.voiceMap.delete(participantId);
         await this.saveVoiceState();
@@ -588,6 +616,7 @@ export class AuctionRoomDO extends DurableObject {
         });
       }
       await this.saveState();
+      if (paused.ok) await this.syncAlarm();
       this.broadcastState();
     }
   }
@@ -598,9 +627,24 @@ export class AuctionRoomDO extends DurableObject {
 
   async alarm() {
     await this.ensureLoaded();
-    if (!this.state || this.state.status !== 'live') return;
+    if (!this.state) return;
 
     const nowMs = Date.now();
+
+    // Case 0: 5-4-3-2-1-GO! resume countdown finished -> go LIVE!
+    if (this.state.status === 'countdown') {
+      if (nowMs + 150 < (this.state.countdownEndsAtMs || 0)) {
+        await this.ctx.storage.setAlarm(this.state.countdownEndsAtMs);
+        return;
+      }
+      finishResumeCountdown(this.state, nowMs);
+      await this.saveState();
+      await this.syncAlarm();
+      this.broadcastState();
+      return;
+    }
+
+    if (this.state.status !== 'live') return;
 
     // Case 1: Active bidding lot expired -> finalize SOLD/UNSOLD & schedule auto-next!
     if (this.state.currentLot) {

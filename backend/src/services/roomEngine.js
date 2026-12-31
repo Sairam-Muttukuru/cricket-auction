@@ -93,6 +93,9 @@ export function createInitialRoomState({
     // Strict FIFO monotonic sequence counter for bid priority fairness
     bidSeqCounter: 0,
     nextPlayerAtMs: null, // auto-opens next player after celebration delay
+    countdownEndsAtMs: null, // 5-4-3-2-1-GO! resume countdown target timestamp
+    pauseReason: null, // 'manual' | 'offline' | null
+    resumeReadyIds: [], // participant IDs ready to resume after pause
     lastResult: null, // { type: 'sold'|'unsold'|'passed'|'set_passed', ... }
     unsoldRound: {
       active: false,
@@ -174,6 +177,26 @@ export function upsertParticipant(state, { id, name }, nowMs = Date.now()) {
 export function setParticipantOnline(state, id, online) {
   const p = state.participants.find((x) => x.id === id);
   if (p) p.online = online;
+}
+
+export function renameParticipant(state, participantId, newName, nowMs = Date.now()) {
+  const cleanName = String(newName || '').trim().slice(0, 30);
+  if (!cleanName || cleanName.length < 2) {
+    return { ok: false, code: 'INVALID_NAME', message: 'Name must be at least 2 characters.' };
+  }
+  const p = state.participants.find((x) => x.id === participantId);
+  if (!p) return { ok: false, code: 'NOT_FOUND', message: 'Participant not found.' };
+  const oldName = p.name;
+  if (oldName === cleanName) return { ok: true, name: cleanName };
+
+  p.name = cleanName;
+  const team = state.teams.find((t) => t.ownerId === participantId);
+  if (team) team.ownerName = cleanName;
+  if (state.currentLot?.highestBidderId === participantId) {
+    state.currentLot.highestBidderName = cleanName;
+  }
+  addSystemChat(state, `✏️ ${oldName} changed their name to ${cleanName}.`, nowMs);
+  return { ok: true, name: cleanName };
 }
 
 export function claimTeam(state, participantId, teamId, nowMs = Date.now()) {
@@ -701,13 +724,16 @@ export function pauseAuction(state, actorId, nowMs = Date.now()) {
   const err = assertAdmin(state, actorId);
   if (err) return err;
 
-  if (state.status !== 'live') {
+  if (state.status !== 'live' && state.status !== 'countdown') {
     return { ok: false, code: 'NOT_LIVE', message: 'Auction is not currently live.' };
   }
 
   state.status = 'paused';
+  state.pauseReason = 'manual';
+  state.resumeReadyIds = [];
+  state.countdownEndsAtMs = null;
   state.nextPlayerAtMs = null;
-  if (state.currentLot) {
+  if (state.currentLot && !state.currentLot.pausedRemainingMs) {
     state.currentLot.pausedRemainingMs = Math.max(
       1000,
       state.currentLot.deadlineAtMs - nowMs
@@ -717,7 +743,88 @@ export function pauseAuction(state, actorId, nowMs = Date.now()) {
   return { ok: true };
 }
 
-export function resumeAuction(state, actorId, nowMs = Date.now()) {
+export function pauseForDisconnect(state, participantId, nowMs = Date.now()) {
+  if (state.status !== 'live' && state.status !== 'countdown') return { ok: false };
+  const participant = state.participants.find((p) => p.id === participantId);
+  const ownedTeam = state.teams.find((t) => t.ownerId === participantId);
+  // Pause bidding if any participating team owner drops offline!
+  if (!participant || !ownedTeam) return { ok: false };
+
+  state.status = 'paused';
+  state.pauseReason = 'offline';
+  state.resumeReadyIds = [];
+  state.countdownEndsAtMs = null;
+  state.nextPlayerAtMs = null;
+  if (state.currentLot && !state.currentLot.pausedRemainingMs) {
+    state.currentLot.pausedRemainingMs = Math.max(
+      1000,
+      state.currentLot.deadlineAtMs - nowMs
+    );
+  }
+  addSystemChat(
+    state,
+    `⚠️ ${participant.name} (${ownedTeam.code}) went offline — bidding paused until everyone reconnects & clicks Ready!`,
+    nowMs
+  );
+  return { ok: true, pausedFor: ownedTeam.code };
+}
+
+export function startResumeCountdown(state, nowMs = Date.now(), durationMs = 5500) {
+  state.status = 'countdown';
+  state.pauseReason = null;
+  state.resumeReadyIds = [];
+  state.countdownEndsAtMs = nowMs + durationMs;
+  addSystemChat(state, '🚦 Starting in 5… 4… 3… 2… 1… GO!', nowMs);
+  return { ok: true, countdownEndsAtMs: state.countdownEndsAtMs };
+}
+
+export function finishResumeCountdown(state, nowMs = Date.now()) {
+  if (state.status !== 'countdown') return { ok: false };
+  state.status = 'live';
+  state.countdownEndsAtMs = null;
+  if (state.currentLot) {
+    const remaining =
+      state.currentLot.pausedRemainingMs ?? state.config.bidTimerSeconds * 1000;
+    state.currentLot.deadlineAtMs = nowMs + remaining;
+    state.currentLot.pausedRemainingMs = null;
+  } else if (findNextUpcomingPlayer(state, state.currentSetId)) {
+    state.nextPlayerAtMs = nowMs + 1500;
+  }
+  addSystemChat(state, '🔥 GO! Bidding is LIVE!', nowMs);
+  return { ok: true };
+}
+
+export function setResumeReady(state, participantId, ready = true, nowMs = Date.now()) {
+  if (state.status !== 'paused') {
+    return { ok: false, code: 'NOT_PAUSED', message: 'Auction is not paused.' };
+  }
+  const ownedTeam = state.teams.find((t) => t.ownerId === participantId);
+  if (!ownedTeam) {
+    return { ok: false, code: 'NO_TEAM', message: 'Claim a team first.' };
+  }
+
+  const readySet = new Set(state.resumeReadyIds || []);
+  if (ready) readySet.add(participantId);
+  else readySet.delete(participantId);
+  state.resumeReadyIds = Array.from(readySet);
+
+  const participatingTeams = state.teams.filter((t) => Boolean(t.ownerId));
+  const allOnlineAndReady =
+    participatingTeams.length > 0 &&
+    participatingTeams.every((t) => {
+      const p = state.participants.find((x) => x.id === t.ownerId);
+      return Boolean(p?.online) && readySet.has(t.ownerId);
+    });
+
+  if (allOnlineAndReady) {
+    const cd = startResumeCountdown(state, nowMs);
+    return { ok: true, countdownStarted: true, countdownEndsAtMs: cd.countdownEndsAtMs };
+  }
+
+  return { ok: true, countdownStarted: false, readyCount: readySet.size };
+}
+
+export function resumeAuction(state, actorId, nowMs = Date.now(), { withCountdown = false } = {}) {
   const err = assertAdmin(state, actorId);
   if (err) return err;
 
@@ -725,7 +832,14 @@ export function resumeAuction(state, actorId, nowMs = Date.now()) {
     return { ok: false, code: 'NOT_PAUSED', message: 'Auction is not paused.' };
   }
 
+  if (withCountdown) {
+    return startResumeCountdown(state, nowMs);
+  }
+
   state.status = 'live';
+  state.pauseReason = null;
+  state.resumeReadyIds = [];
+  state.countdownEndsAtMs = null;
   if (state.currentLot) {
     const remaining =
       state.currentLot.pausedRemainingMs ?? state.config.bidTimerSeconds * 1000;
@@ -1531,6 +1645,18 @@ export function hydrateRoomPool(state) {
     }
     if (state.rankingMeta === undefined) {
       state.rankingMeta = null;
+      changed = true;
+    }
+    if (!Array.isArray(state.resumeReadyIds)) {
+      state.resumeReadyIds = [];
+      changed = true;
+    }
+    if (state.countdownEndsAtMs === undefined) {
+      state.countdownEndsAtMs = null;
+      changed = true;
+    }
+    if (state.pauseReason === undefined) {
+      state.pauseReason = null;
       changed = true;
     }
 
