@@ -69,42 +69,133 @@ function playerOverallValue(p) {
 }
 
 /**
- * Picks a fallback legal XI + up to 4 subs if a team has not submitted one yet.
+ * Assigns an authentic T20 batting order slot rank:
+ * #1-2 Openers -> #3-4 Middle-Order -> #5-6 WK/Finishers -> #7 All-Rounders -> #8-9 Spinners -> #10-11 Fast Bowlers
  */
-function pickFallbackLineup(squadPlayers, config) {
+function battingOrderPriority(p) {
+  const tag = getBattingPositionTag(p);
+  if (tag === 'opener') return 1;
+  if (p.role === 'batter' && tag === 'middle') return 2;
+  if (p.role === 'wicketkeeper' && tag === 'middle') return 3;
+  if (tag === 'finisher' && (p.role === 'batter' || p.role === 'wicketkeeper')) return 4;
+  if (p.role === 'all_rounder') return 5;
+  if (p.role === 'spin_bowler') return 6;
+  return 7; // pace_bowler
+}
+
+/**
+ * Picks a properly structured, authentic T20 Playing XI + 4 balanced Substitutes:
+ * - 2 Openers, 2 Middle-Order, >=1 WK, 1-2 Finishers/All-Rounders, 2 Spinners, 2-3 Fast Bowlers
+ * - Respects maxOverseasInXi (default 4)
+ * - Orders the Playing XI into genuine T20 batting positions (#1-#11)!
+ */
+export function buildBalancedT20Lineup(squadPlayers = [], config = {}) {
   const maxOs = config?.maxOverseasInXi ?? 4;
   const maxSubs = config?.maxSubstitutes ?? 4;
   const sorted = [...squadPlayers].sort((a, b) => playerOverallValue(b) - playerOverallValue(a));
 
   const xi = [];
+  const usedIds = new Set();
   let osCount = 0;
 
-  // Ensure at least 1 keeper first if available
-  const bestWk = sorted.find((p) => p.role === 'wicketkeeper' && (!p.overseas || osCount < maxOs));
-  if (bestWk) {
-    xi.push(bestWk);
-    if (bestWk.overseas) osCount += 1;
-  }
-
-  for (const p of sorted) {
-    if (xi.length >= 11) break;
-    if (xi.some((x) => x.id === p.id)) continue;
-    if (p.overseas && osCount >= maxOs) continue;
+  const canPick = (p) => p && !usedIds.has(p.id) && (!p.overseas || osCount < maxOs);
+  const addPlayer = (p) => {
+    if (!canPick(p) || xi.length >= 11) return false;
     xi.push(p);
+    usedIds.add(p.id);
     if (p.overseas) osCount += 1;
+    return true;
+  };
+  const pickWhere = (predicate, count) => {
+    let picked = 0;
+    for (const p of sorted) {
+      if (picked >= count || xi.length >= 11) break;
+      if (canPick(p) && predicate(p)) {
+        addPlayer(p);
+        picked += 1;
+      }
+    }
+    return picked;
+  };
+
+  // 1. Ensure 2 Openers (prefer Indian if tight on OS later)
+  pickWhere((p) => getBattingPositionTag(p) === 'opener', 2);
+
+  // 2. Ensure at least 1 Wicketkeeper
+  if (!xi.some((p) => p.role === 'wicketkeeper')) {
+    pickWhere((p) => p.role === 'wicketkeeper', 1);
   }
 
-  const subs = sorted
-    .filter((p) => !xi.some((x) => x.id === p.id))
-    .slice(0, maxSubs);
+  // 3. Ensure 2 Middle-Order Batters
+  pickWhere((p) => p.role === 'batter' && getBattingPositionTag(p) === 'middle', 2);
+
+  // 4. Ensure 1–2 Finishers / Batting All-Rounders
+  pickWhere((p) => getBattingPositionTag(p) === 'finisher' && p.role !== 'pace_bowler' && p.role !== 'spin_bowler', 2);
+
+  // 5. Ensure 2 Fast Bowlers
+  pickWhere((p) => p.role === 'pace_bowler', 2);
+
+  // 6. Ensure 2 Spin Bowlers
+  pickWhere((p) => p.role === 'spin_bowler', 2);
+
+  // 7. Fill any remaining XI slots with best All-Rounders, then best available
+  pickWhere((p) => p.role === 'all_rounder', 11 - xi.length);
+  pickWhere(() => true, 11 - xi.length);
+
+  // Sort the chosen XI into authentic T20 batting order (#1 Openers -> #11 Fast Bowlers!)
+  xi.sort((a, b) => {
+    const pa = battingOrderPriority(a);
+    const pb = battingOrderPriority(b);
+    if (pa !== pb) return pa - pb;
+    return playerBatImpact(b) - playerBatImpact(a);
+  });
+
+  // Pick 4 balanced Substitutes: 1 Batter/WK, 1 All-Rounder, 1 Fast Bowler, 1 Spinner
+  const subs = [];
+  const subUsed = new Set(usedIds);
+  const addSubWhere = (predicate) => {
+    if (subs.length >= maxSubs) return;
+    const match = sorted.find((p) => !subUsed.has(p.id) && predicate(p));
+    if (match) {
+      subs.push(match);
+      subUsed.add(match.id);
+    }
+  };
+  addSubWhere((p) => p.role === 'batter' || p.role === 'wicketkeeper');
+  addSubWhere((p) => p.role === 'all_rounder');
+  addSubWhere((p) => p.role === 'pace_bowler');
+  addSubWhere((p) => p.role === 'spin_bowler');
+  for (const p of sorted) {
+    if (subs.length >= maxSubs) break;
+    if (!subUsed.has(p.id)) {
+      subs.push(p);
+      subUsed.add(p.id);
+    }
+  }
+
+  const bestWk = xi.find((p) => p.role === 'wicketkeeper') || xi[0] || null;
+  const bestCaptain =
+    [...xi].sort((a, b) => playerOverallValue(b) - playerOverallValue(a))[0] || null;
+  const bestVc =
+    [...xi]
+      .filter((p) => p.id !== bestCaptain?.id)
+      .sort((a, b) => playerOverallValue(b) - playerOverallValue(a))[0] || null;
 
   return {
     xi,
     subs,
-    captainId: xi[0]?.id || null,
-    viceCaptainId: xi[1]?.id || null,
+    captainId: bestCaptain?.id || null,
+    viceCaptainId: bestVc?.id || null,
+    wicketkeeperId: bestWk?.id || null,
     source: 'auto',
   };
+}
+
+/**
+ * Picks a fallback legal XI + up to 4 subs if a team has not submitted one yet.
+ */
+function pickFallbackLineup(squadPlayers, config) {
+  return buildBalancedT20Lineup(squadPlayers, config);
 }
 
 /**

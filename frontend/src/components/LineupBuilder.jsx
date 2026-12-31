@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_AUCTION_CONFIG,
+  buildBalancedT20Lineup,
   getPlayerProfileTags,
   validateLineup,
 } from '@cricket-auction/shared';
@@ -148,38 +149,12 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
   };
 
   const autoPickBestXi = () => {
-    const maxOs = room.config?.maxOverseasInXi ?? 4;
-    const score = (p) => {
-      const s = p.stats || {};
-      return (s.runs || 0) / 40 + (s.wickets || 0) * 1.4 + (s.strikeRate || 0) * 0.1;
-    };
-    const sorted = [...squadFull].sort((a, b) => score(b) - score(a));
-    const picked = [];
-    let os = 0;
-
-    const wk = sorted.find((p) => p.role === 'wicketkeeper' && (!p.overseas || os < maxOs));
-    if (wk) {
-      picked.push(wk.id);
-      if (wk.overseas) os += 1;
-    }
-    for (const p of sorted) {
-      if (picked.length >= 11) break;
-      if (picked.includes(p.id)) continue;
-      if (p.overseas && os >= maxOs) continue;
-      picked.push(p.id);
-      if (p.overseas) os += 1;
-    }
-    const pickedSet = new Set(picked);
-    const bench = sorted
-      .filter((p) => !pickedSet.has(p.id))
-      .slice(0, maxSubs)
-      .map((p) => p.id);
-
-    setXiIds(picked);
-    setSubIds(bench);
-    setCaptainId(picked[0] || null);
-    setViceCaptainId(picked[1] || null);
-    setWkId(wk?.id || picked[0] || null);
+    const built = buildBalancedT20Lineup(squadFull, room.config);
+    setXiIds(built.xi.map((p) => p.id));
+    setSubIds(built.subs.map((p) => p.id));
+    setCaptainId(built.captainId);
+    setViceCaptainId(built.viceCaptainId);
+    setWkId(built.wicketkeeperId);
   };
 
   const handleSubmit = () => {

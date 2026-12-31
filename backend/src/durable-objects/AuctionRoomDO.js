@@ -33,6 +33,7 @@ import {
   updateRoomRules,
   upsertParticipant,
 } from '../services/roomEngine.js';
+import { rankTeamsWithGemini } from '../services/geminiRanker.js';
 
 /**
  * SQLite-backed Durable Object managing ONE live T20 auction room.
@@ -399,6 +400,9 @@ export class AuctionRoomDO extends DurableObject {
       case 'admin:complete': {
         const res = completeAuction(this.state, participantId, nowMs);
         if (!res.ok) return replyError(res.code, res.message);
+        const aiRank = await rankTeamsWithGemini(this.state, this.env);
+        this.state.rankings = aiRank.rankings;
+        this.state.rankingMeta = aiRank.rankingMeta;
         await this.saveState();
         await this.syncAlarm();
         this.broadcastState();
@@ -450,8 +454,14 @@ export class AuctionRoomDO extends DurableObject {
       }
 
       case 'lineup:save': {
+        const wasCompleted = this.state.status === 'completed';
         const res = saveTeamLineup(this.state, participantId, msg, nowMs);
         if (!res.ok) return replyError(res.code, res.message);
+        if (!wasCompleted && this.state.status === 'completed') {
+          const aiRank = await rankTeamsWithGemini(this.state, this.env);
+          this.state.rankings = aiRank.rankings;
+          this.state.rankingMeta = aiRank.rankingMeta;
+        }
         await this.saveState();
         this.broadcastState();
         return;
@@ -460,6 +470,9 @@ export class AuctionRoomDO extends DurableObject {
       case 'admin:reveal_rankings': {
         const res = revealRankings(this.state, participantId, nowMs);
         if (!res.ok) return replyError(res.code, res.message);
+        const aiRank = await rankTeamsWithGemini(this.state, this.env);
+        this.state.rankings = aiRank.rankings;
+        this.state.rankingMeta = aiRank.rankingMeta;
         await this.saveState();
         await this.syncAlarm();
         this.broadcastState();

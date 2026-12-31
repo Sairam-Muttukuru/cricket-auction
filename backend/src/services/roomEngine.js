@@ -780,9 +780,19 @@ export function reauctionUnsold(state, actorId, nowMs = Date.now()) {
  * Priority: Indian quota -> Wicketkeeper -> Opener (fallback middle-order!)
  *           -> Bowlers/All-rounders -> best IPL career stats.
  */
-function scoreCandidateForTeam(player, needs) {
+function scoreCandidateForTeam(player, needs, team = null) {
   let score = 0;
   const tag = getBattingPositionTag(player);
+  const squad = team?.squad || [];
+
+  // Count exact position depth so every auto-filled squad gets REAL T20 balance!
+  let middleCount = 0;
+  let finisherCount = 0;
+  for (const sp of squad) {
+    const t = getBattingPositionTag(sp);
+    if (t === 'middle' && (sp.role === 'batter' || sp.role === 'wicketkeeper')) middleCount += 1;
+    if (t === 'finisher') finisherCount += 1;
+  }
 
   // 1. Indian minimum for valid T20 Playing XI
   if (!player.overseas && needs.indianNeeded > 0) {
@@ -791,25 +801,29 @@ function scoreCandidateForTeam(player, needs) {
     return -Infinity; // illegal overseas assignment
   }
 
-  // 2. Crucial wicketkeeper need
-  if (needs.wkCount < 1 && player.role === 'wicketkeeper') {
-    score += 550;
+  // 2. Crucial wicketkeeper need (want at least 1, ideal 2 with backup)
+  if (needs.wkCount < 1 && player.role === 'wicketkeeper') score += 620;
+  else if (needs.wkCount < 2 && player.role === 'wicketkeeper') score += 160;
+
+  // 3. Openers (need 2 specialist openers!)
+  if (needs.openerCount < 2 && tag === 'opener') score += 560;
+  // 4. Middle-order batters (need 2 anchors!)
+  if (middleCount < 2 && player.role === 'batter' && tag === 'middle') score += 500;
+  // 5. Finishers (need 2 death-over hitters!)
+  if (finisherCount < 2 && tag === 'finisher') score += 460;
+
+  // 6. Bowling & all-rounder balance (3 pacers, 2 spinners, 2 all-rounders!)
+  if (needs.paceCount < 3 && player.role === 'pace_bowler') {
+    score += needs.paceCount < 2 ? 520 : 280;
+  }
+  if (needs.spinCount < 2 && player.role === 'spin_bowler') {
+    score += needs.spinCount < 1 ? 500 : 380;
+  }
+  if (needs.allRounderCount < 2 && player.role === 'all_rounder') {
+    score += needs.allRounderCount < 1 ? 450 : 280;
   }
 
-  // 3. Opener badly needed -> strongly prefer opener, fallback to middle-order batter!
-  if (needs.openerCount < 2) {
-    if (tag === 'opener') score += 480;
-    else if (tag === 'middle') score += 260;
-  } else if (needs.batterCount + needs.openerCount < 4 && (tag === 'middle' || tag === 'opener')) {
-    score += 240;
-  }
-
-  // 4. Bowling & all-rounder balance
-  if (needs.paceCount < 2 && player.role === 'pace_bowler') score += 320;
-  if (needs.spinCount < 2 && player.role === 'spin_bowler') score += 320;
-  if (needs.allRounderCount < 2 && player.role === 'all_rounder') score += 300;
-
-  // 5. Tie-breaker: prefer higher IPL career impact stats
+  // 7. Tie-breaker: prefer higher IPL career impact stats
   const runs = player.stats?.runs || 0;
   const wickets = player.stats?.wickets || 0;
   score += Math.min(120, Math.round(runs / 60 + wickets * 0.8));
@@ -883,7 +897,7 @@ export function autoAssignMissingPlayers(
       // and as a last resort cheapest eligible candidate capped at remainingPurse so
       // no team is ever left short of minSquadSize!
       const filterEligible = (list) =>
-        list.filter((p) => scoreCandidateForTeam(p, needs) !== -Infinity);
+        list.filter((p) => scoreCandidateForTeam(p, needs, team) !== -Infinity);
 
       let poolNow = filterEligible(
         unsoldPool.filter((p) => p.basePrice <= remainingPurse)
@@ -908,7 +922,7 @@ export function autoAssignMissingPlayers(
       let best = null;
       let bestScore = -Infinity;
       for (const candidate of poolNow) {
-        const sc = scoreCandidateForTeam(candidate, needs);
+        const sc = scoreCandidateForTeam(candidate, needs, team);
         if (sc > bestScore) {
           bestScore = sc;
           best = candidate;
@@ -1511,10 +1525,14 @@ export function hydrateRoomPool(state) {
     state.unsoldRound = { active: false, minInterest: 7, selections: {} };
     changed = true;
   }
-  if (state.rankings === undefined) {
-    state.rankings = null;
-    changed = true;
-  }
+    if (state.rankings === undefined) {
+      state.rankings = null;
+      changed = true;
+    }
+    if (state.rankingMeta === undefined) {
+      state.rankingMeta = null;
+      changed = true;
+    }
 
   // Keep purchased squad entries hydrated with latest photo/styles
   for (const t of state.teams || []) {

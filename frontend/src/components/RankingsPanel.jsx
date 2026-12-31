@@ -151,12 +151,28 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-[0.26em] text-amber-400">
-            Official Final Results • Room {room.code}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.26em] text-amber-400">
+              Official Final Results • Room {room.code}
+            </span>
+            {room.rankingMeta?.source === 'gemini-ai' ? (
+              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-sky-200">
+                ✦ Ranked by Gemini AI
+              </span>
+            ) : (
+              <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                Stats Engine
+              </span>
+            )}
           </div>
           <h2 className="font-display text-4xl font-extrabold uppercase tracking-[0.02em] text-white sm:text-5xl">
             Tournament Power Rankings
           </h2>
+          {room.rankingMeta?.summary && (
+            <p className="mt-1 max-w-3xl text-sm text-slate-300">
+              {room.rankingMeta.summary}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2.5">
           <button
@@ -378,6 +394,25 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
           </div>
 
           <div className="space-y-6 p-6">
+            {/* Gemini AI Verdict & MVP Row (when returned) */}
+            {(selected.verdict || selected.mvp) && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-400/25 bg-sky-500/[0.07] px-4 py-3 text-sm">
+                {selected.verdict && (
+                  <p className="flex-1 text-slate-100">
+                    <span className="mr-2 text-xs font-extrabold uppercase tracking-wider text-sky-300">
+                      ✦ AI Verdict:
+                    </span>
+                    {selected.verdict}
+                  </p>
+                )}
+                {selected.mvp && (
+                  <span className="rounded-xl border border-amber-400/35 bg-amber-400/12 px-3 py-1 text-xs font-bold text-amber-200">
+                    MVP: {selected.mvp}
+                  </span>
+                )}
+              </div>
+            )}
+
             {/* Strengths & Improvements Side by Side */}
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.08] p-4">

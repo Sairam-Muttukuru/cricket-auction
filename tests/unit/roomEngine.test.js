@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { INR_CRORE, INR_LAKH, IPL_TEAMS, buildRankingPrompt, getTeamNeeds } from '@cricket-auction/shared';
+import { INR_CRORE, INR_LAKH, IPL_TEAMS, buildBalancedT20Lineup, buildRankingPrompt, getBattingPositionTag, getTeamNeeds } from '@cricket-auction/shared';
+import { rankTeamsWithGemini } from '../../backend/src/services/geminiRanker.js';
 import {
   addUserChat,
   autoAdvanceNextPlayer,
@@ -447,5 +448,30 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
     const ashwinAfter = state.players.find((p) => p.id === 'pl_r_ashwin');
     expect(ashwinAfter.photo).toBe('/images/players/pl_r_ashwin.jpg');
     expect(ashwinAfter.bowlingStyle).toBe('Off-break');
+  });
+
+  it('buildBalancedT20Lineup creates authentic T20 batting order & balanced 4 subs, and Gemini ranker falls back cleanly', async () => {
+    const state = setupLiveRoom();
+    state.config.minSquadSize = 15;
+    state.config.maxSquadSize = 15;
+    state.currentLot = null;
+    enterLineupPhase(state, 'p_admin', 3000);
+
+    const csk = state.teams.find((t) => t.id === 'csk');
+    const fullSquad = csk.squad.map((p) => state.players.find((rp) => rp.id === p.id));
+    const built = buildBalancedT20Lineup(fullSquad, state.config);
+
+    expect(built.xi.length).toBe(11);
+    expect(built.subs.length).toBe(4);
+    expect(built.xi.filter((p) => p.overseas).length).toBeLessThanOrEqual(4);
+    // Openers sit ahead of bowlers in authentic T20 batting order!
+    expect(['opener', 'middle']).toContain(getBattingPositionTag(built.xi[0]));
+    expect(['pace_bowler', 'spin_bowler', 'all_rounder']).toContain(built.xi[10].role);
+
+    // Without GEMINI_API_KEY, Gemini ranker falls back seamlessly to stats engine
+    const fallbackRes = await rankTeamsWithGemini(state, {});
+    expect(fallbackRes.rankingMeta.source).toBe('stats-engine');
+    expect(fallbackRes.rankings.length).toBe(3);
+    expect(fallbackRes.rankings[0].rank).toBe(1);
   });
 });
