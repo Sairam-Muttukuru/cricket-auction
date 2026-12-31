@@ -1970,6 +1970,8 @@ function RoomSidebar({
   sendWs,
 }) {
   const [openSetId, setOpenSetId] = useState(room.currentSetId || 'marquee');
+  const [expandedSidebarTeamId, setExpandedSidebarTeamId] = useState(null);
+  const [expandedPlayerId, setExpandedPlayerId] = useState(null);
 
   const tabs = [
     { id: 'teams', label: 'Teams (11)' },
@@ -2002,45 +2004,124 @@ function RoomSidebar({
           <div className="space-y-2">
             {room.teams.map((t) => {
               const isMine = t.ownerId === selfId;
+              const isClaimed = Boolean(t.ownerId);
               const isLead = room.currentLot?.highestTeamId === t.id;
+              const isExpanded = expandedSidebarTeamId === t.id;
+              const needs = getTeamNeeds(t, room.config);
+
               return (
                 <div
                   key={t.id}
-                  onClick={() => {
-                    if (!t.ownerId) sendWs({ type: 'team:claim', teamId: t.id });
-                  }}
-                  className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs transition ${
+                  className={`overflow-hidden rounded-xl border transition ${
                     isLead
-                      ? 'border-[#dfb462]/60 bg-[#dfb462]/15'
+                      ? 'border-[#dfb462]/65 bg-[#dfb462]/14'
                       : isMine
-                      ? 'border-[#dfb462]/35 bg-[#111b30]'
-                      : !t.ownerId
-                      ? 'cursor-pointer border-[#94b3e0]/12 bg-[#060a14]/60 hover:border-[#dfb462]/40'
-                      : 'border-[#94b3e0]/10 bg-[#060a14]/45'
+                      ? 'border-[#dfb462]/40 bg-[#111b30]'
+                      : isClaimed
+                      ? 'border-[#94b3e0]/20 bg-[#0b1221]/80'
+                      : 'border-[#94b3e0]/12 bg-[#060a14]/60 hover:border-[#dfb462]/40'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <TeamLogo team={t} size="sm" />
-                    <div>
-                      <div className="flex items-center gap-1.5 font-bold text-white">
-                        <span>{t.code}</span>
-                        <span className="font-normal text-[#9fb2cc]">
-                          • {t.ownerName || 'Tap to claim'}
-                        </span>
-                        {t.ownerId && voicePeerMap.has(t.ownerId) && (
-                          <span className="text-[10px]">
-                            {voicePeerMap.get(t.ownerId)?.muted ? '🔇' : '🎙'}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isClaimed) {
+                        sendWs({ type: 'team:claim', teamId: t.id });
+                      } else {
+                        setExpandedSidebarTeamId(isExpanded ? null : t.id);
+                      }
+                    }}
+                    className="flex w-full items-center justify-between px-3 py-2.5 text-left text-xs"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <TeamLogo team={t} size="sm" />
+                      <div>
+                        <div className="flex items-center gap-1.5 font-bold text-white">
+                          <span>{t.code}</span>
+                          <span className="font-normal text-[#9fb2cc]">
+                            • {t.ownerName || 'Tap to claim'}
                           </span>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-[#8da3c4]">
-                        {t.squad.length}/{room.config.maxSquadSize} players
+                          {t.ownerId && voicePeerMap.has(t.ownerId) && (
+                            <span className="text-[10px]">
+                              {voicePeerMap.get(t.ownerId)?.muted ? '🔇' : '🎙'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[10px] text-[#8da3c4]">
+                          {needs.squadCount}/{room.config.minSquadSize}–{room.config.maxSquadSize} players
+                          {isClaimed ? ` • IN ${needs.indianCount} • OS ${needs.overseasCount}` : ''}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="font-mono font-bold text-[#ebd094] tabular-nums">
-                    {formatInr(t.initialPurse - t.spentAmount)}
-                  </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-[#ebd094] tabular-nums">
+                        {formatInr(t.initialPurse - t.spentAmount)}
+                      </span>
+                      {isClaimed && (
+                        <span className="text-[10px] text-[#8da3c4]">
+                          {isExpanded ? '▴' : '▾'}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+
+                  {/* Selected Players Dropdown when clicking any participating team! */}
+                  {isClaimed && isExpanded && (
+                    <div className="border-t border-[#94b3e0]/12 bg-[#060a14]/85 p-2.5">
+                      <div className="mb-2 flex items-center justify-between text-[10px] text-[#8da3c4]">
+                        <span className="font-bold uppercase tracking-wider text-[#ebd094]">
+                          Selected Players ({t.squad.length})
+                        </span>
+                        <span>
+                          {needs.isMinMet ? 'Min Met ✓' : `Need ${needs.totalNeeded} more`}
+                        </span>
+                      </div>
+
+                      {t.squad.length === 0 ? (
+                        <div className="rounded-lg border border-dashed border-[#94b3e0]/15 py-3 text-center text-[11px] text-[#5c7291]">
+                          No players bought by {t.code} yet.
+                        </div>
+                      ) : (
+                        <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                          {t.squad.map((p) => {
+                            const fullP = room.players.find((rp) => rp.id === p.id) || p;
+                            return (
+                              <div
+                                key={p.id}
+                                className="flex items-center justify-between gap-2 rounded-lg border border-[#94b3e0]/12 bg-[#0b1221] p-2"
+                              >
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <PlayerThumb player={fullP} size="md" />
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1">
+                                      <span className="truncate text-xs font-bold text-white">
+                                        {p.name}
+                                      </span>
+                                      <span
+                                        className={`shrink-0 rounded px-1 text-[8px] font-bold uppercase ${
+                                          p.overseas
+                                            ? 'bg-sky-500/20 text-sky-300'
+                                            : 'bg-[#dfb462]/15 text-[#ebd094]'
+                                        }`}
+                                      >
+                                        {p.overseas ? 'OS' : 'IN'}
+                                      </span>
+                                    </div>
+                                    <div className="truncate text-[10px] text-[#8da3c4]">
+                                      {PLAYER_ROLE_LABELS[p.role] || p.role} • {formatMiniStat(fullP)}
+                                    </div>
+                                  </div>
+                                </div>
+                                <span className="shrink-0 font-mono text-[11px] font-bold text-[#ebd094]">
+                                  {formatInr(p.price)}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -2212,82 +2293,223 @@ function RoomSidebar({
                         </div>
                       )}
                       {setPlayers.map((p) => {
+                        const isPlayerOpen = expandedPlayerId === p.id;
                         const canNominate =
                           isAdmin && p.status !== 'sold' && !room.currentLot;
+                        const ps = p.stats || {};
+                        const isBowler = p.role === 'pace_bowler' || p.role === 'spin_bowler';
+                        const isAllRounder = p.role === 'all_rounder';
                         return (
-                          <button
+                          <div
                             key={p.id}
-                            type="button"
-                            disabled={!canNominate}
-                            onClick={() =>
-                              canNominate && sendWs({ type: 'admin:nominate', playerId: p.id })
-                            }
-                            title={
-                              room.currentLot && isAdmin && p.status !== 'sold'
-                                ? 'Finish or pass the active player first'
-                                : canNominate
-                                ? `Nominate ${p.name}`
-                                : p.status
-                            }
-                            className={`flex w-full items-center justify-between gap-2.5 rounded-xl border p-2.5 text-left transition ${
+                            className={`overflow-hidden rounded-xl border transition ${
                               p.status === 'live'
-                                ? 'border-[#dfb462]/65 bg-[#dfb462]/15 shadow-md'
+                                ? 'border-[#dfb462]/65 bg-[#dfb462]/14 shadow-md'
                                 : p.status === 'sold'
-                                ? 'border-emerald-500/20 bg-emerald-500/[0.06] opacity-75'
-                                : p.status === 'passed' || p.status === 'unsold'
-                                ? 'border-[#94b3e0]/12 bg-[#0b1221]/55 opacity-85'
-                                : canNominate
-                                ? 'border-[#94b3e0]/15 bg-[#0b1221]/90 hover:border-[#dfb462]/50 hover:bg-[#121e36]'
-                                : 'cursor-default border-[#94b3e0]/12 bg-[#0b1221]/80'
+                                ? 'border-emerald-500/20 bg-emerald-500/[0.06] opacity-85'
+                                : isPlayerOpen
+                                ? 'border-[#dfb462]/50 bg-[#121e36]'
+                                : 'border-[#94b3e0]/14 bg-[#0b1221]/90 hover:border-[#dfb462]/40'
                             }`}
                           >
-                            <div className="flex min-w-0 items-center gap-3">
-                              <PlayerThumb player={p} size="lg" />
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <span
-                                    className={`truncate text-sm font-extrabold ${
-                                      p.status === 'sold' ? 'text-emerald-200 line-through' : 'text-white'
-                                    }`}
-                                  >
-                                    {p.name}
-                                  </span>
-                                  <span
-                                    className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
-                                      p.overseas
-                                        ? 'bg-sky-500/20 text-sky-300'
-                                        : 'bg-[#dfb462]/18 text-[#ebd094]'
-                                    }`}
-                                  >
-                                    {p.overseas ? 'OS' : 'IN'}
-                                  </span>
-                                </div>
-                                <div className="mt-0.5 truncate text-[11px] font-medium text-[#9fb2cc]">
-                                  {PLAYER_ROLE_LABELS[p.role] || p.role} • {formatMiniStat(p)}
+                            {/* Clickable player row toggles big-photo stats dropdown! */}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedPlayerId(isPlayerOpen ? null : p.id)
+                              }
+                              className="flex w-full items-center justify-between gap-2.5 p-2.5 text-left"
+                            >
+                              <div className="flex min-w-0 items-center gap-3">
+                                <PlayerThumb player={p} size="lg" />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span
+                                      className={`truncate text-sm font-extrabold ${
+                                        p.status === 'sold' ? 'text-emerald-200 line-through' : 'text-white'
+                                      }`}
+                                    >
+                                      {p.name}
+                                    </span>
+                                    <span
+                                      className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                                        p.overseas
+                                          ? 'bg-sky-500/20 text-sky-300'
+                                          : 'bg-[#dfb462]/18 text-[#ebd094]'
+                                      }`}
+                                    >
+                                      {p.overseas ? 'OS' : 'IN'}
+                                    </span>
+                                  </div>
+                                  <div className="mt-0.5 truncate text-[11px] font-medium text-[#9fb2cc]">
+                                    {PLAYER_ROLE_LABELS[p.role] || p.role} • {formatMiniStat(p)}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
 
-                            <div className="shrink-0 text-right">
-                              {p.status === 'live' ? (
-                                <span className="rounded-md bg-[#dfb462] px-2 py-1 text-[10px] font-black uppercase text-[#060a14]">
-                                  LIVE
+                              <div className="flex shrink-0 items-center gap-2 text-right">
+                                {p.status === 'live' ? (
+                                  <span className="rounded-md bg-[#dfb462] px-2 py-1 text-[10px] font-black uppercase text-[#060a14]">
+                                    LIVE
+                                  </span>
+                                ) : p.status === 'sold' ? (
+                                  <span className="font-mono text-xs font-extrabold text-emerald-300">
+                                    {formatInr(p.soldPrice || p.basePrice)}
+                                  </span>
+                                ) : p.status === 'passed' || p.status === 'unsold' ? (
+                                  <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[9px] font-bold uppercase text-slate-300">
+                                    {p.status}
+                                  </span>
+                                ) : (
+                                  <span className="font-mono text-xs font-extrabold text-[#ebd094]">
+                                    {formatInr(p.basePrice)}
+                                  </span>
+                                )}
+                                <span className="text-[10px] text-[#8da3c4]">
+                                  {isPlayerOpen ? '▴' : '▾'}
                                 </span>
-                              ) : p.status === 'sold' ? (
-                                <span className="font-mono text-xs font-extrabold text-emerald-300">
-                                  {formatInr(p.soldPrice || p.basePrice)}
-                                </span>
-                              ) : p.status === 'passed' || p.status === 'unsold' ? (
-                                <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[9px] font-bold uppercase text-slate-300">
-                                  {p.status}
-                                </span>
-                              ) : (
-                                <span className="font-mono text-xs font-extrabold text-[#ebd094]">
-                                  {formatInr(p.basePrice)}
-                                </span>
-                              )}
-                            </div>
-                          </button>
+                              </div>
+                            </button>
+
+                            {/* Expanded Big-Photo + Full IPL Career Stats Dropdown */}
+                            {isPlayerOpen && (
+                              <div className="border-t border-[#94b3e0]/12 bg-[#060a14]/90 p-3">
+                                <div className="flex items-start gap-3">
+                                  <div className="relative h-28 w-24 shrink-0 overflow-hidden rounded-xl border border-[#dfb462]/45 bg-[#0b1221] shadow-lg">
+                                    {p.photo ? (
+                                      <img
+                                        src={p.photo}
+                                        alt={p.name}
+                                        className="h-full w-full object-cover object-top"
+                                      />
+                                    ) : (
+                                      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#142342] to-[#080e1d]">
+                                        <span className="font-display text-2xl font-black text-[#ebd094]">
+                                          {getInitials(p.name)}
+                                        </span>
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  <div className="min-w-0 flex-1 space-y-1.5">
+                                    <div className="text-[11px] font-bold text-white">
+                                      {p.country} • {PLAYER_ROLE_LABELS[p.role] || p.role}
+                                    </div>
+                                    <div className="text-[10px] text-[#9fb2cc]">
+                                      {p.battingStyle}
+                                      {p.bowlingStyle ? ` • ${p.bowlingStyle}` : ''}
+                                    </div>
+                                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                      <span className="rounded-md border border-[#dfb462]/30 bg-[#dfb462]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#f6e2b3]">
+                                        Base {formatInr(p.basePrice)}
+                                      </span>
+                                      <span
+                                        className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                          p.overseas
+                                            ? 'bg-sky-500/20 text-sky-300'
+                                            : 'bg-[#111b30] text-[#ebd094]'
+                                        }`}
+                                      >
+                                        {p.overseas ? 'Overseas' : 'Indian'}
+                                      </span>
+                                    </div>
+                                    {p.status === 'sold' && p.soldToTeamId && (
+                                      <div className="text-[10px] font-semibold text-emerald-300">
+                                        Sold for {formatInr(p.soldPrice)}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {ps.matches > 0 && (
+                                  <div className="mt-3 grid grid-cols-5 gap-1.5">
+                                    {isBowler ? (
+                                      <>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">MAT</div>
+                                          <div className="font-mono text-xs font-extrabold text-white">{ps.matches}</div>
+                                        </div>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">WKTS</div>
+                                          <div className="font-mono text-xs font-extrabold text-[#ebd094]">{ps.wickets}</div>
+                                        </div>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">ECON</div>
+                                          <div className="font-mono text-xs font-extrabold text-white">{ps.economy}</div>
+                                        </div>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">AVG</div>
+                                          <div className="font-mono text-xs font-extrabold text-white">{ps.bowlingAverage || '-'}</div>
+                                        </div>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">BEST</div>
+                                          <div className="font-mono text-xs font-extrabold text-white">{ps.bestBowling || '-'}</div>
+                                        </div>
+                                      </>
+                                    ) : isAllRounder ? (
+                                      <>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">MAT</div>
+                                          <div className="font-mono text-xs font-extrabold text-white">{ps.matches}</div>
+                                        </div>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">RUNS</div>
+                                          <div className="font-mono text-xs font-extrabold text-[#ebd094]">{Number(ps.runs).toLocaleString('en-IN')}</div>
+                                        </div>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">SR</div>
+                                          <div className="font-mono text-xs font-extrabold text-white">{ps.strikeRate}</div>
+                                        </div>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">WKTS</div>
+                                          <div className="font-mono text-xs font-extrabold text-[#ebd094]">{ps.wickets}</div>
+                                        </div>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">ECON</div>
+                                          <div className="font-mono text-xs font-extrabold text-white">{ps.economy || '-'}</div>
+                                        </div>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">MAT</div>
+                                          <div className="font-mono text-xs font-extrabold text-white">{ps.matches}</div>
+                                        </div>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">RUNS</div>
+                                          <div className="font-mono text-xs font-extrabold text-[#ebd094]">{Number(ps.runs).toLocaleString('en-IN')}</div>
+                                        </div>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">AVG</div>
+                                          <div className="font-mono text-xs font-extrabold text-white">{ps.average}</div>
+                                        </div>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">SR</div>
+                                          <div className="font-mono text-xs font-extrabold text-white">{ps.strikeRate}</div>
+                                        </div>
+                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
+                                          <div className="text-[8px] font-bold text-[#7f97b8]">50/100</div>
+                                          <div className="font-mono text-xs font-extrabold text-white">{ps.fifties}/{ps.hundreds}</div>
+                                        </div>
+                                      </>
+                                    )}
+                                  </div>
+                                )}
+
+                                {canNominate && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      sendWs({ type: 'admin:nominate', playerId: p.id })
+                                    }
+                                    className="mt-2.5 w-full rounded-lg bg-gradient-to-r from-[#f6e2b3] to-[#c8963e] py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0b1221] transition hover:brightness-105"
+                                  >
+                                    Open for Bidding →
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         );
                       })}
                     </div>
