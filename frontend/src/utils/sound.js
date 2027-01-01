@@ -22,16 +22,16 @@ function getCtx() {
 }
 
 export const TEAM_ANTHEMS = {
-  CSK: { title: 'Whistle Podu!', mood: 'whistle', tempo: 128, notes: [1046.5, 1174.7, 1318.5, 1174.7, 1046.5, 880, 1046.5, 1318.5, 1568, 1318.5] },
-  MI:  { title: 'Duniya Hila Denge!', mood: 'brass', tempo: 124, notes: [293.7, 293.7, 349.2, 440, 392, 349.2, 440, 523.3, 440, 587.3] },
-  RCB: { title: 'Ee Sala Cup Namde!', mood: 'rock', tempo: 132, notes: [329.6, 392, 440, 493.9, 523.3, 493.9, 440, 392, 493.9, 659.3] },
-  SRH: { title: 'Orange Army Rise!', mood: 'trumpet', tempo: 130, notes: [349.2, 440, 523.3, 698.5, 659.3, 587.3, 523.3, 587.3, 698.5, 784] },
-  KKR: { title: 'Korbo Lorbo Jeetbo!', mood: 'royal', tempo: 118, notes: [261.6, 311.1, 392, 466.2, 392, 523.3, 466.2, 392, 523.3, 622.3] },
-  LSG: { title: 'Ab Apni Baari!', mood: 'edm', tempo: 134, notes: [392, 493.9, 587.3, 784, 659.3, 587.3, 493.9, 587.3, 784, 987.8] },
-  GT:  { title: 'Aava De!', mood: 'garba', tempo: 138, notes: [440, 493.9, 554.4, 659.3, 554.4, 493.9, 587.3, 659.3, 740, 880] },
-  RR:  { title: 'Halla Bol!', mood: 'march', tempo: 126, notes: [392, 392, 493.9, 587.3, 659.3, 587.3, 493.9, 587.3, 784, 784] },
-  DC:  { title: 'Roar Macha!', mood: 'roar', tempo: 132, notes: [246.9, 293.7, 370, 440, 370, 493.9, 440, 370, 493.9, 587.3] },
-  PBKS:{ title: 'Sher-e-Punjab!', mood: 'bhangra', tempo: 142, notes: [523.3, 587.3, 659.3, 587.3, 784, 659.3, 587.3, 659.3, 880, 784] },
+  CSK:  { title: 'Whistle Podu',          mood: 'whistle', tempo: 128, notes: [1046.5, 1174.7, 1318.5, 1174.7, 1046.5, 880, 1046.5, 1318.5, 1568, 1318.5] },
+  MI:   { title: 'Duniya Hila Denge Hum', mood: 'brass',   tempo: 124, notes: [293.7, 293.7, 349.2, 440, 392, 349.2, 440, 523.3, 440, 587.3] },
+  RCB:  { title: 'Play Bold',             mood: 'rock',    tempo: 132, notes: [329.6, 392, 440, 493.9, 523.3, 493.9, 440, 392, 493.9, 659.3] },
+  KKR:  { title: 'Korbo Lorbo Jeetbo Re', mood: 'royal',   tempo: 118, notes: [261.6, 311.1, 392, 466.2, 392, 523.3, 466.2, 392, 523.3, 622.3] },
+  SRH:  { title: 'Orange Army Anthem',    mood: 'trumpet', tempo: 130, notes: [349.2, 440, 523.3, 698.5, 659.3, 587.3, 523.3, 587.3, 698.5, 784] },
+  RR:   { title: 'Halla Bol',             mood: 'march',   tempo: 126, notes: [392, 392, 493.9, 587.3, 659.3, 587.3, 493.9, 587.3, 784, 784] },
+  DC:   { title: 'Roar Macha',            mood: 'roar',    tempo: 132, notes: [246.9, 293.7, 370, 440, 370, 493.9, 440, 370, 493.9, 587.3] },
+  PBKS: { title: 'Sadda Punjab',          mood: 'bhangra', tempo: 142, notes: [523.3, 587.3, 659.3, 587.3, 784, 659.3, 587.3, 659.3, 880, 784] },
+  GT:   { title: 'Aava De',               mood: 'garba',   tempo: 138, notes: [440, 493.9, 554.4, 659.3, 554.4, 493.9, 587.3, 659.3, 740, 880] },
+  LSG:  { title: 'Ab Apni Baari Hai',     mood: 'edm',     tempo: 134, notes: [392, 493.9, 587.3, 784, 659.3, 587.3, 493.9, 587.3, 784, 987.8] },
 };
 
 export function getTeamAnthemMeta(codeOrId = '') {

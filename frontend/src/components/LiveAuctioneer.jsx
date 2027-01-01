@@ -9,27 +9,57 @@ const POSE_LIST = [
 ];
 
 const POSE_META = {
-  idle: { badge: 'HOSTING', badgeCls: 'border-[#94b3e0]/35 bg-[#060a14]/80 text-[#cbd5e1]', ring: '#dfb462' },
-  bidding: { badge: 'CALLING BID', badgeCls: 'border-[#dfb462]/50 bg-[#dfb462]/20 text-[#f6e2b3]', ring: '#dfb462' },
+  idle: { badge: 'ON STAGE', badgeCls: 'border-[#94b3e0]/35 bg-[#060a14]/80 text-[#cbd5e1]', ring: '#dfb462' },
+  bidding: { badge: 'BID LIVE', badgeCls: 'border-[#dfb462]/50 bg-[#dfb462]/20 text-[#f6e2b3]', ring: '#dfb462' },
   urgent: { badge: 'FINAL CALL', badgeCls: 'border-rose-400/55 bg-rose-500/20 text-rose-200', ring: '#fb7185' },
-  sold: { badge: 'SOLD!', badgeCls: 'border-emerald-400/55 bg-emerald-500/20 text-emerald-200', ring: '#10b981' },
+  sold: { badge: 'SOLD', badgeCls: 'border-emerald-400/55 bg-emerald-500/20 text-emerald-200', ring: '#10b981' },
 };
 
-function pickFemaleEnglishVoice() {
+/**
+ * Picks the most natural neural / online / enhanced female English voice available
+ * in the user's browser (Edge/Chrome neural voices sound far more human than legacy OS voices).
+ */
+function pickNaturalFemaleVoice() {
   if (typeof window === 'undefined' || !window.speechSynthesis) return null;
   const voices = window.speechSynthesis.getVoices() || [];
-  const preferredHints = ['neerja', 'heera', 'veena', 'india', 'serena', 'kate', 'samantha', 'zira', 'hazel', 'aria', 'jenny', 'female'];
-  const langOrder = ['en-IN', 'en-GB', 'en-US', 'en'];
+  if (!voices.length) return null;
 
-  for (const lang of langOrder) {
-    const matching = voices.filter((v) => v.lang?.toLowerCase().startsWith(lang.toLowerCase()));
-    const hinted = matching.find((v) =>
-      preferredHints.some((h) => v.name?.toLowerCase().includes(h))
-    );
-    if (hinted) return hinted;
-    if (matching.length > 0 && lang === 'en-IN') return matching[0];
-  }
-  return voices.find((v) => v.lang?.toLowerCase().startsWith('en')) || null;
+  const scoreVoice = (v) => {
+    const name = (v.name || '').toLowerCase();
+    const lang = (v.lang || '').toLowerCase();
+    if (!lang.startsWith('en')) return -1;
+
+    let score = 0;
+    // Strongly prefer modern neural / natural / online studio voices!
+    if (name.includes('natural')) score += 60;
+    if (name.includes('neural')) score += 55;
+    if (name.includes('online')) score += 45;
+    if (name.includes('enhanced') || name.includes('premium')) score += 40;
+    if (name.includes('google uk english female')) score += 50;
+    if (name.includes('google us english')) score += 35;
+
+    // Prefer Indian / British accents for authentic IPL auction tone
+    if (lang === 'en-in') score += 32;
+    else if (lang === 'en-gb') score += 26;
+    else if (lang === 'en-au') score += 20;
+    else if (lang === 'en-us') score += 15;
+
+    // Prefer natural female host voices
+    const femaleHints = ['neerja', 'swara', 'sonia', 'libby', 'maisie', 'natasha', 'serena', 'kate', 'aria', 'jenny', 'ava', 'samantha', 'female'];
+    if (femaleHints.some((h) => name.includes(h))) score += 24;
+
+    // Downrank known robotic legacy desktop voices
+    if (name.includes('espeak') || name.includes('david') || name.includes('mark') || name.includes('zira')) score -= 25;
+
+    return score;
+  };
+
+  const ranked = voices
+    .map((v) => ({ v, score: scoreVoice(v) }))
+    .filter((x) => x.score >= 0)
+    .sort((a, b) => b.score - a.score);
+
+  return ranked[0]?.v || null;
 }
 
 function speakLine(text) {
@@ -37,11 +67,12 @@ function speakLine(text) {
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    const voice = pickFemaleEnglishVoice();
+    const voice = pickNaturalFemaleVoice();
     if (voice) utter.voice = voice;
-    utter.rate = 1.08;
-    utter.pitch = 1.04;
-    utter.volume = 0.85;
+    // Natural composed IPL auctioneer pacing (zero rushed AI cadence!)
+    utter.rate = 0.98;
+    utter.pitch = 1.0;
+    utter.volume = 0.86;
     window.speechSynthesis.speak(utter);
   } catch {
     // ignore speech synthesis restrictions
@@ -54,6 +85,17 @@ function cancelSpeech() {
   } catch {
     // ignore
   }
+}
+
+/**
+ * Formats currency naturally for spoken callouts ("three crore", "two crore forty lakh").
+ */
+function spokenAmount(amount = 0) {
+  const cr = Math.floor(amount / INR_CRORE);
+  const remLakhs = Math.round((amount % INR_CRORE) / 100000);
+  if (cr > 0 && remLakhs > 0) return `${cr} crore ${remLakhs} lakh`;
+  if (cr > 0) return `${cr} crore`;
+  return `${remLakhs} lakh`;
 }
 
 function buildAuctioneerLine({
@@ -69,14 +111,14 @@ function buildAuctioneerLine({
 }) {
   if (mode === 'sold') {
     return {
-      text: `SOLD! ${playerName} to ${teamCode} for ${formatInr(soldPrice)}!`,
-      spoken: `Sold! ${playerName} to ${teamCode} for ${formatInr(soldPrice)}.`,
+      text: `Sold. ${playerName} to ${teamCode} for ${formatInr(soldPrice)}.`,
+      spoken: `Sold! ${playerName} to ${teamCode} for ${spokenAmount(soldPrice)}.`,
       key: `sold-${playerName}-${teamCode}-${soldPrice}`,
     };
   }
   if (mode === 'unsold') {
     return {
-      text: `No bids for ${playerName}. Moving on!`,
+      text: `${playerName} remains unsold.`,
       spoken: `Unsold. ${playerName}.`,
       key: `unsold-${playerName}`,
     };
@@ -84,41 +126,58 @@ function buildAuctioneerLine({
   if (mode === 'urgent') {
     if (timeLeftSec <= 2) {
       return {
-        text: `Going twice at ${formatInr(currentBid)} to ${teamCode}… Last chance!`,
-        spoken: `Going twice! ${formatInr(currentBid)} to ${teamCode}!`,
-        key: `twice-${playerName}-${currentBid}-${teamCode}`,
+        text: `Final call — ${formatInr(currentBid)} with ${teamCode}.`,
+        spoken: `Final call. ${spokenAmount(currentBid)} with ${teamCode}.`,
+        key: `final-${playerName}-${currentBid}-${teamCode}`,
       };
     }
     return {
-      text: `Going once at ${formatInr(currentBid)} to ${teamCode}! Any other bids?`,
-      spoken: `Going once at ${formatInr(currentBid)} to ${teamCode}!`,
-      key: `once-${playerName}-${currentBid}-${teamCode}`,
+      text: `Fair warning. ${formatInr(currentBid)} with ${teamCode}.`,
+      spoken: `Fair warning. ${spokenAmount(currentBid)} with ${teamCode}.`,
+      key: `warn-${playerName}-${currentBid}-${teamCode}`,
     };
   }
   if (mode === 'bidding') {
     const highWar = currentBid >= 10 * INR_CRORE;
-    const text = highWar
-      ? `${formatInr(currentBid)} from ${teamCode}! Huge war — anyone at ${formatInr(minNextBid)}?`
-      : bidCount === 1
-      ? `${formatInr(currentBid)} from ${teamCode}! Who wants ${formatInr(minNextBid)}?`
-      : `${formatInr(currentBid)} from ${teamCode}! Do I hear ${formatInr(minNextBid)}?`;
+    if (highWar) {
+      return {
+        text: `${formatInr(currentBid)} with ${teamCode}. Next bid ${formatInr(minNextBid)}.`,
+        spoken: `${spokenAmount(currentBid)} with ${teamCode}.`,
+        key: `bid-${playerName}-${currentBid}-${teamCode}`,
+      };
+    }
+    // Crisp, composed IPL-style rotation (never repeats cheesy filler!)
+    const templates = [
+      {
+        text: `${formatInr(currentBid)}, ${teamCode}. Looking for ${formatInr(minNextBid)}.`,
+        spoken: `${spokenAmount(currentBid)}, ${teamCode}.`,
+      },
+      {
+        text: `${formatInr(currentBid)} with ${teamCode}. Moving to ${formatInr(minNextBid)}.`,
+        spoken: `${spokenAmount(currentBid)} with ${teamCode}.`,
+      },
+      {
+        text: `${teamCode} holds ${formatInr(currentBid)}. Next is ${formatInr(minNextBid)}.`,
+        spoken: `${teamCode} at ${spokenAmount(currentBid)}.`,
+      },
+    ];
+    const pick = templates[Math.max(0, bidCount - 1) % templates.length];
     return {
-      text,
-      spoken: `${formatInr(currentBid)} from ${teamCode}! Anybody else?`,
+      text: pick.text,
+      spoken: pick.spoken,
       key: `bid-${playerName}-${currentBid}-${teamCode}`,
     };
   }
   return {
-    text: `Opening bid ${formatInr(basePrice)} for ${playerName}. Who starts?`,
-    spoken: `Opening bid ${formatInr(basePrice)} for ${playerName}.`,
+    text: `${playerName}. Base price ${formatInr(basePrice)}.`,
+    spoken: `${playerName}. Base price ${spokenAmount(basePrice)}.`,
     key: `idle-${playerName}`,
   };
 }
 
 /**
- * Compact, seamless live auctioneer stage corner that sits naturally inside
- * the player spotlight card on desktop (right side!) and cleanly below stats
- * on mobile. All 4 poses are stacked & preloaded for silky 500ms crossfades!
+ * Composed, broadcast-grade live auctioneer corner inside the player spotlight card.
+ * All 4 poses are preloaded & smoothly crossfade (500ms ease-out, zero flicker).
  */
 export function LiveAuctioneer({
   activePlayer,
@@ -131,6 +190,15 @@ export function LiveAuctioneer({
 }) {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const lastSpokenKeyRef = useRef('');
+
+  // Ensure browser voices finish loading before speaking
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    window.speechSynthesis.getVoices();
+    const onVoices = () => window.speechSynthesis.getVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', onVoices);
+    return () => window.speechSynthesis.removeEventListener?.('voiceschanged', onVoices);
+  }, []);
 
   const mode = useMemo(() => {
     if (!activeLot && lastResult?.type === 'sold') return 'sold';
@@ -171,6 +239,7 @@ export function LiveAuctioneer({
       return;
     }
     if (mode === 'sold') {
+      // Let the winning team's 5-second anthem play cleanly without speech overlap
       cancelSpeech();
       return;
     }
@@ -184,7 +253,6 @@ export function LiveAuctioneer({
 
   return (
     <div className="relative mx-auto flex w-full max-w-[270px] shrink-0 flex-col items-center lg:mx-0 lg:w-[250px] xl:w-[276px]">
-      {/* Seamless soft-lit studio portrait frame — all 4 poses crossfade smoothly! */}
       <div
         className="relative aspect-[3/4] w-full overflow-hidden rounded-3xl border bg-[#060b16] shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9)] transition-all duration-500"
         style={{
@@ -208,11 +276,9 @@ export function LiveAuctioneer({
           );
         })}
 
-        {/* Natural dark gradient blend into the navy stage */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#060a14] via-[#060a14]/75 to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#060a14]/65 to-transparent" />
 
-        {/* Subtle Top Badge + Voice Toggle */}
         <div className="absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider backdrop-blur-md transition-colors duration-300 ${meta.badgeCls}`}
@@ -239,14 +305,13 @@ export function LiveAuctioneer({
           </button>
         </div>
 
-        {/* Live Auctioneer Commentary Speech Line nestled naturally at the podium base */}
         <div className="absolute inset-x-2.5 bottom-2.5">
           <div
             className="rounded-xl border border-white/12 bg-[#060a14]/82 px-3 py-2 backdrop-blur-md transition-colors duration-300"
             style={{ borderLeftWidth: '3px', borderLeftColor: accent }}
           >
-            <p className="font-display text-[13px] font-bold leading-snug tracking-wide text-white transition-opacity duration-300 sm:text-sm">
-              “{line.text}”
+            <p className="font-display text-[13px] font-bold leading-snug tracking-wide text-white sm:text-sm">
+              {line.text}
             </p>
           </div>
         </div>
