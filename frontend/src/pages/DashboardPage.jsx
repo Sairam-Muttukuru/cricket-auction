@@ -22,12 +22,23 @@ export function DashboardPage() {
   const [creating, setCreating] = useState(false);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState('');
-  const [apiOnline, setApiOnline] = useState(null);
+  const [apiStatus, setApiStatus] = useState('checking'); // 'checking' | 'online' | 'degraded' | 'offline'
 
   useEffect(() => {
     fetch('/api/health')
-      .then((r) => setApiOnline(r.ok))
-      .catch(() => setApiOnline(false));
+      .then(async (r) => {
+        if (r.ok) {
+          setApiStatus('online');
+          return;
+        }
+        const data = await r.json().catch(() => null);
+        if (data?.service === 'cricket-auction-arena') {
+          setApiStatus('degraded');
+        } else {
+          setApiStatus('offline');
+        }
+      })
+      .catch(() => setApiStatus('offline'));
   }, []);
 
   const handleCreate = async (e) => {
@@ -120,17 +131,21 @@ export function DashboardPage() {
           <div className="inline-flex items-center gap-2 self-start rounded-full border border-[#94b3e0]/15 bg-[#0b1221]/80 px-3.5 py-1.5 text-xs backdrop-blur sm:self-auto">
             <span
               className={`h-2 w-2 rounded-full ${
-                apiOnline === true
+                apiStatus === 'online'
                   ? 'bg-emerald-400'
-                  : apiOnline === false
+                  : apiStatus === 'degraded'
+                  ? 'bg-amber-400'
+                  : apiStatus === 'offline'
                   ? 'bg-rose-400'
                   : 'bg-slate-500 animate-pulse'
               }`}
             />
             <span className="text-[#cbd5e1]">
-              {apiOnline === true
+              {apiStatus === 'online'
                 ? 'Live Server Ready'
-                : apiOnline === false
+                : apiStatus === 'degraded'
+                ? 'Live Rooms Ready (D1 Pending)'
+                : apiStatus === 'offline'
                 ? 'Backend Offline (run backend)'
                 : 'Connecting...'}
             </span>
@@ -374,7 +389,7 @@ export function DashboardPage() {
           </form>
         </div>
 
-        {/* All 11 IPL Franchises Crest Showcase */}
+        {/* All 10 IPL Franchises Crest Showcase */}
         <div className="mt-8 rounded-3xl border border-[#94b3e0]/16 bg-[#0b1221]/75 p-6 backdrop-blur-md">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -382,7 +397,7 @@ export function DashboardPage() {
                 Official Franchise Lineup
               </span>
               <h3 className="mt-0.5 font-display text-lg font-bold text-white">
-                All 11 Selectable T20 Teams Inside Every Room
+                All 10 Selectable T20 Teams Inside Every Room
               </h3>
             </div>
             <span className="rounded-full border border-[#dfb462]/30 bg-[#dfb462]/10 px-3 py-1 text-[11px] font-semibold text-[#ebd094]">
@@ -390,7 +405,7 @@ export function DashboardPage() {
             </span>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
             {IPL_TEAMS.map((t) => (
               <div
                 key={t.id}
