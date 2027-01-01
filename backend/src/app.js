@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { healthRoutes } from './routes/health.js';
 import { roomRoutes } from './routes/rooms.js';
+import { ttsRoutes } from './routes/tts.js';
 import { AppError, errorResponse } from './utils/errors.js';
 
 export function createApp() {
@@ -35,6 +36,7 @@ export function createApp() {
   });
 
   app.route('/api', healthRoutes);
+  app.route('/api', ttsRoutes);
   app.route('/', roomRoutes);
 
   app.notFound((c) => {

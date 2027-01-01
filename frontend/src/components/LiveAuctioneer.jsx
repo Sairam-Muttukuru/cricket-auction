@@ -15,9 +15,32 @@ const POSE_META = {
   sold: { badge: 'SOLD', badgeCls: 'border-emerald-400/55 bg-emerald-500/20 text-emerald-200', ring: '#10b981' },
 };
 
+// Track active Gemini Studio TTS audio element so lines never overlap
+let activeTtsAudio = null;
+let activeTtsAbort = null;
+let geminiTtsAvailable = true; // Auto-flips false if server returns 204 (no GEMINI_API_KEY)
+const clientAudioCache = new Map(); // text -> Blob objectURL
+
+function stopAllSpeech() {
+  if (activeTtsAbort) {
+    try { activeTtsAbort.abort(); } catch { /* ignore */ }
+    activeTtsAbort = null;
+  }
+  if (activeTtsAudio) {
+    try {
+      activeTtsAudio.pause();
+      activeTtsAudio.currentTime = 0;
+    } catch { /* ignore */ }
+    activeTtsAudio = null;
+  }
+  try {
+    window.speechSynthesis?.cancel();
+  } catch { /* ignore */ }
+}
+
 /**
- * Picks the most natural neural / online / enhanced female English voice available
- * in the user's browser (Edge/Chrome neural voices sound far more human than legacy OS voices).
+ * Picks the most human-sounding neural/online female English voice in the browser
+ * as fallback when Gemini Studio TTS key isn't configured yet.
  */
 function pickNaturalFemaleVoice() {
   if (typeof window === 'undefined' || !window.speechSynthesis) return null;
@@ -30,26 +53,23 @@ function pickNaturalFemaleVoice() {
     if (!lang.startsWith('en')) return -1;
 
     let score = 0;
-    // Strongly prefer modern neural / natural / online studio voices!
-    if (name.includes('natural')) score += 60;
-    if (name.includes('neural')) score += 55;
-    if (name.includes('online')) score += 45;
-    if (name.includes('enhanced') || name.includes('premium')) score += 40;
-    if (name.includes('google uk english female')) score += 50;
+    if (name.includes('natural')) score += 65;
+    if (name.includes('neural')) score += 60;
+    if (name.includes('online')) score += 50;
+    if (name.includes('enhanced') || name.includes('premium')) score += 45;
+    if (name.includes('google uk english female')) score += 52;
     if (name.includes('google us english')) score += 35;
 
-    // Prefer Indian / British accents for authentic IPL auction tone
-    if (lang === 'en-in') score += 32;
-    else if (lang === 'en-gb') score += 26;
+    if (lang === 'en-in') score += 34;
+    else if (lang === 'en-gb') score += 28;
     else if (lang === 'en-au') score += 20;
-    else if (lang === 'en-us') score += 15;
+    else if (lang === 'en-us') score += 16;
 
-    // Prefer natural female host voices
     const femaleHints = ['neerja', 'swara', 'sonia', 'libby', 'maisie', 'natasha', 'serena', 'kate', 'aria', 'jenny', 'ava', 'samantha', 'female'];
-    if (femaleHints.some((h) => name.includes(h))) score += 24;
+    if (femaleHints.some((h) => name.includes(h))) score += 26;
 
-    // Downrank known robotic legacy desktop voices
-    if (name.includes('espeak') || name.includes('david') || name.includes('mark') || name.includes('zira')) score -= 25;
+    // Heavily avoid legacy robotic voices
+    if (name.includes('espeak') || name.includes('david') || name.includes('mark') || name.includes('zira') || name.includes('heera')) score -= 35;
 
     return score;
   };
@@ -62,34 +82,74 @@ function pickNaturalFemaleVoice() {
   return ranked[0]?.v || null;
 }
 
-function speakLine(text) {
+function speakBrowserFallback(text) {
   if (typeof window === 'undefined' || !window.speechSynthesis || !text) return;
   try {
-    window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     const voice = pickNaturalFemaleVoice();
     if (voice) utter.voice = voice;
-    // Natural composed IPL auctioneer pacing (zero rushed AI cadence!)
-    utter.rate = 0.98;
+    utter.rate = 0.96;
     utter.pitch = 1.0;
-    utter.volume = 0.86;
+    utter.volume = 0.85;
     window.speechSynthesis.speak(utter);
-  } catch {
-    // ignore speech synthesis restrictions
-  }
-}
-
-function cancelSpeech() {
-  try {
-    window.speechSynthesis?.cancel();
-  } catch {
-    // ignore
-  }
+  } catch { /* ignore */ }
 }
 
 /**
- * Formats currency naturally for spoken callouts ("three crore", "two crore forty lakh").
+ * Plays a lifelike human female voice via `/api/tts` (Gemini Studio Voice `Kore`,
+ * cached server & client side). If `GEMINI_API_KEY` isn't configured on the server,
+ * gracefully falls back to the browser's best Natural/Neural female voice.
  */
+async function speakNatural(text) {
+  if (typeof window === 'undefined' || !text) return;
+  stopAllSpeech();
+
+  // Fast client blob cache hit
+  if (clientAudioCache.has(text)) {
+    const audio = new Audio(clientAudioCache.get(text));
+    audio.volume = 0.9;
+    activeTtsAudio = audio;
+    audio.play().catch(() => {});
+    return;
+  }
+
+  if (geminiTtsAvailable) {
+    try {
+      const controller = new AbortController();
+      activeTtsAbort = controller;
+      const res = await fetch(`/api/tts?voice=Kore&text=${encodeURIComponent(text)}`, {
+        signal: controller.signal,
+      });
+      if (activeTtsAbort === controller) activeTtsAbort = null;
+
+      if (res.status === 200 && (res.headers.get('content-type') || '').includes('audio')) {
+        const blob = await res.blob();
+        const objUrl = URL.createObjectURL(blob);
+        if (clientAudioCache.size > 40) {
+          const oldest = clientAudioCache.keys().next().value;
+          URL.revokeObjectURL(clientAudioCache.get(oldest));
+          clientAudioCache.delete(oldest);
+        }
+        clientAudioCache.set(text, objUrl);
+        const audio = new Audio(objUrl);
+        audio.volume = 0.9;
+        activeTtsAudio = audio;
+        await audio.play().catch(() => {});
+        return;
+      }
+
+      if (res.status === 204) {
+        // Server has no GEMINI_API_KEY yet — switch smoothly to browser fallback
+        geminiTtsAvailable = false;
+      }
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+    }
+  }
+
+  speakBrowserFallback(text);
+}
+
 function spokenAmount(amount = 0) {
   const cr = Math.floor(amount / INR_CRORE);
   const remLakhs = Math.round((amount % INR_CRORE) / 100000);
@@ -146,7 +206,6 @@ function buildAuctioneerLine({
         key: `bid-${playerName}-${currentBid}-${teamCode}`,
       };
     }
-    // Crisp, composed IPL-style rotation (never repeats cheesy filler!)
     const templates = [
       {
         text: `${formatInr(currentBid)}, ${teamCode}. Looking for ${formatInr(minNextBid)}.`,
@@ -177,7 +236,7 @@ function buildAuctioneerLine({
 
 /**
  * Composed, broadcast-grade live auctioneer corner inside the player spotlight card.
- * All 4 poses are preloaded & smoothly crossfade (500ms ease-out, zero flicker).
+ * Uses Gemini Studio natural human voice (`/api/tts`) with seamless Edge/Chrome Neural fallback.
  */
 export function LiveAuctioneer({
   activePlayer,
@@ -191,7 +250,6 @@ export function LiveAuctioneer({
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const lastSpokenKeyRef = useRef('');
 
-  // Ensure browser voices finish loading before speaking
   useEffect(() => {
     if (typeof window === 'undefined' || !window.speechSynthesis) return;
     window.speechSynthesis.getVoices();
@@ -235,21 +293,21 @@ export function LiveAuctioneer({
 
   useEffect(() => {
     if (!soundOn || !voiceEnabled) {
-      cancelSpeech();
+      stopAllSpeech();
       return;
     }
     if (mode === 'sold') {
       // Let the winning team's 5-second anthem play cleanly without speech overlap
-      cancelSpeech();
+      stopAllSpeech();
       return;
     }
     if (line.key && line.key !== lastSpokenKeyRef.current) {
       lastSpokenKeyRef.current = line.key;
-      speakLine(line.spoken);
+      speakNatural(line.spoken);
     }
   }, [line.key, line.spoken, mode, soundOn, voiceEnabled]);
 
-  useEffect(() => () => cancelSpeech(), []);
+  useEffect(() => () => stopAllSpeech(), []);
 
   return (
     <div className="relative mx-auto flex w-full max-w-[270px] shrink-0 flex-col items-center lg:mx-0 lg:w-[250px] xl:w-[276px]">
@@ -292,7 +350,7 @@ export function LiveAuctioneer({
             onClick={() => {
               const next = !voiceEnabled;
               setVoiceEnabled(next);
-              if (!next) cancelSpeech();
+              if (!next) stopAllSpeech();
             }}
             title={voiceEnabled ? 'Mute auctioneer voice' : 'Unmute auctioneer voice'}
             className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs backdrop-blur-md transition ${
