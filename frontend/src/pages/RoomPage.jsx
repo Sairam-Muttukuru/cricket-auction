@@ -22,6 +22,7 @@ import {
   playWarningTick,
 } from '../utils/sound.js';
 import { TeamLogo } from '../components/TeamLogo.jsx';
+import { PlayerPhoto } from '../components/PlayerPhoto.jsx';
 import { UnsoldInterestPanel } from '../components/UnsoldInterestPanel.jsx';
 import { LineupBuilder } from '../components/LineupBuilder.jsx';
 import { RankingsPanel } from '../components/RankingsPanel.jsx';
@@ -81,18 +82,11 @@ function PlayerThumb({ player, size = 'sm' }) {
       : 'h-8 w-8 rounded-lg';
   return (
     <div className={`relative shrink-0 overflow-hidden border border-[#94b3e0]/22 bg-[#0b1221] shadow-md ${dims}`}>
-      {player?.photo ? (
-        <img
-          src={player.photo}
-          alt={player.name}
-          loading="lazy"
-          className="h-full w-full object-cover object-top"
-        />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#142342] to-[#080e1d] text-xs font-black text-[#ebd094]">
-          {getInitials(player?.name)}
-        </div>
-      )}
+      <PlayerPhoto
+        player={player}
+        badgeSize={size === 'lg' ? 'sm' : 'sm'}
+        className="h-full w-full object-cover object-top"
+      />
     </div>
   );
 }
@@ -159,17 +153,11 @@ function SoldCelebrationCard({ result, player, team, config, nextInSec, isAdmin,
             className="relative h-28 w-24 overflow-hidden rounded-2xl border-2 bg-[#060a14] shadow-2xl sm:h-32 sm:w-28"
             style={{ borderColor: accent }}
           >
-            {player?.photo ? (
-              <img
-                src={player.photo}
-                alt={result.playerName}
-                className="h-full w-full object-cover object-top"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center font-display text-3xl font-black text-[#ebd094]">
-                {getInitials(result.playerName)}
-              </div>
-            )}
+            <PlayerPhoto
+              player={player || { name: result.playerName }}
+              badgeSize="lg"
+              className="h-full w-full object-cover object-top"
+            />
           </div>
 
           <div
@@ -1347,22 +1335,11 @@ export function RoomPage() {
                     {/* Player Details — Large crisp portrait & bold readable stats */}
                     <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
                       <div className="relative mx-auto h-60 w-48 shrink-0 overflow-hidden rounded-2xl border-2 border-[#dfb462]/55 bg-[#060a14] shadow-[0_24px_56px_-14px_rgba(0,0,0,0.9)] sm:mx-0 sm:h-64 sm:w-52">
-                        {activePlayer.photo ? (
-                          <img
-                            src={activePlayer.photo}
-                            alt={activePlayer.name}
-                            className="h-full w-full object-cover object-top"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#142342] to-[#080e1d]">
-                            <span className="font-display text-5xl font-black text-[#ebd094]">
-                              {getInitials(activePlayer.name)}
-                            </span>
-                            <span className="mt-1.5 text-xs font-semibold uppercase tracking-widest text-[#8da3c4]">
-                              {activePlayer.country}
-                            </span>
-                          </div>
-                        )}
+                        <PlayerPhoto
+                          player={activePlayer}
+                          badgeSize="lg"
+                          className="h-full w-full object-cover object-top"
+                        />
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#060a14]/85 to-transparent" />
                         <span
                           className={`absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider shadow ${
@@ -1990,13 +1967,7 @@ export function RoomPage() {
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-[#94b3e0]/14 bg-[#0b1221]/90 py-0.5 pl-0.5 pr-2 text-[10px] font-semibold text-white"
                                   >
                                     <span className="h-5 w-5 overflow-hidden rounded-md bg-[#111b30]">
-                                      {fullP?.photo ? (
-                                        <img src={fullP.photo} alt={p.name} className="h-full w-full object-cover object-top" />
-                                      ) : (
-                                        <span className="flex h-full w-full items-center justify-center text-[8px] font-black text-[#ebd094]">
-                                          {getInitials(p.name)}
-                                        </span>
-                                      )}
+                                      <PlayerPhoto player={fullP} badgeSize="sm" className="h-full w-full object-cover object-top" />
                                     </span>
                                     <span className="max-w-[90px] truncate">{p.name}</span>
                                     <span className="font-mono text-[#ebd094]">
@@ -2770,19 +2741,11 @@ function RoomSidebar({
                               <div className="border-t border-[#94b3e0]/12 bg-[#060a14]/90 p-3">
                                 <div className="flex items-start gap-3">
                                   <div className="relative h-28 w-24 shrink-0 overflow-hidden rounded-xl border border-[#dfb462]/45 bg-[#0b1221] shadow-lg">
-                                    {p.photo ? (
-                                      <img
-                                        src={p.photo}
-                                        alt={p.name}
-                                        className="h-full w-full object-cover object-top"
-                                      />
-                                    ) : (
-                                      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#142342] to-[#080e1d]">
-                                        <span className="font-display text-2xl font-black text-[#ebd094]">
-                                          {getInitials(p.name)}
-                                        </span>
-                                      </div>
-                                    )}
+                                    <PlayerPhoto
+                                      player={p}
+                                      badgeSize="md"
+                                      className="h-full w-full object-cover object-top"
+                                    />
                                   </div>
 
                                   <div className="min-w-0 flex-1 space-y-1.5">

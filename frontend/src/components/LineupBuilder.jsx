@@ -6,6 +6,7 @@ import {
   validateLineup,
 } from '@cricket-auction/shared';
 import { TeamLogo } from './TeamLogo.jsx';
+import { PlayerPhoto } from './PlayerPhoto.jsx';
 
 function miniStat(p) {
   const s = p?.stats;
@@ -329,13 +330,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
                           <div className="h-14 w-12 shrink-0 overflow-hidden rounded-xl border border-[#94b3e0]/22 bg-[#111b30]">
-                            {p.photo ? (
-                              <img src={p.photo} alt={p.name} className="h-full w-full object-cover object-top" />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-sm font-black text-[#ebd094]">
-                                {p.name.slice(0, 2).toUpperCase()}
-                              </div>
-                            )}
+                            <PlayerPhoto player={p} badgeSize="sm" className="h-full w-full object-cover object-top" />
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
@@ -418,13 +413,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                       {p ? (
                         <>
                           <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg border border-[#94b3e0]/20 bg-[#111b30]">
-                            {p.photo ? (
-                              <img src={p.photo} alt={p.name} className="h-full w-full object-cover object-top" />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-xs font-black text-[#ebd094]">
-                                {p.name.slice(0, 2).toUpperCase()}
-                              </div>
-                            )}
+                            <PlayerPhoto player={p} badgeSize="sm" className="h-full w-full object-cover object-top" />
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
@@ -537,13 +526,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                       <>
                         <div className="flex min-w-0 items-center gap-3">
                           <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg border border-sky-400/25 bg-[#111b30]">
-                            {p.photo ? (
-                              <img src={p.photo} alt={p.name} className="h-full w-full object-cover object-top" />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-xs font-black text-sky-200">
-                                {p.name.slice(0, 2).toUpperCase()}
-                              </div>
-                            )}
+                            <PlayerPhoto player={p} badgeSize="sm" className="h-full w-full object-cover object-top" />
                           </div>
                           <div className="min-w-0">
                             <div className="truncate text-sm font-extrabold text-white">{p.name}</div>

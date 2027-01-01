@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { formatInr, getPlayerProfileTags } from '@cricket-auction/shared';
 import { TeamLogo } from './TeamLogo.jsx';
+import { PlayerPhoto } from './PlayerPhoto.jsx';
 
 function formatStat(player) {
   const s = player?.stats;
@@ -209,13 +210,7 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
             >
               <div className="flex items-start gap-3">
                 <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-xl border border-[#94b3e0]/20 bg-[#060a14]">
-                  {p.photo ? (
-                    <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full object-cover object-top" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-xs font-black text-[#ebd094]">
-                      {p.name.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
+                  <PlayerPhoto player={p} badgeSize="sm" className="h-full w-full object-cover object-top" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1">

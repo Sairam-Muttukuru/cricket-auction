@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { buildRankingPrompt, formatInr } from '@cricket-auction/shared';
 import { TeamLogo } from './TeamLogo.jsx';
+import { PlayerPhoto } from './PlayerPhoto.jsx';
 
 const CONFETTI_DOTS = Array.from({ length: 18 }, (_, i) => ({
   id: i,
@@ -48,18 +49,7 @@ function PlayerBadgeRow({ player, index, isSub = false }) {
           </span>
         )}
         <div className="h-11 w-9 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-[#111b30]">
-          {player.photo ? (
-            <img
-              src={player.photo}
-              alt={player.name}
-              loading="lazy"
-              className="h-full w-full object-cover object-top"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center font-display text-xs font-black text-amber-200">
-              {player.name.slice(0, 2).toUpperCase()}
-            </div>
-          )}
+          <PlayerPhoto player={player} badgeSize="sm" className="h-full w-full object-cover object-top" />
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
