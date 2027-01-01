@@ -1144,8 +1144,8 @@ export function RoomPage() {
                   )}
                 </div>
 
-                {/* All 10 Official IPL Franchises Grid — Balanced 2x5 Symmetry! */}
-                <div className="relative mt-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-5">
+                {/* All 10 Official IPL Franchises Grid — Bold Oversized Crest Cards (2x5) */}
+                <div className="relative mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
                   {room.teams.map((t) => {
                     const isMine = t.ownerId === selfId;
                     const takenByOther = t.ownerId && !isMine;
@@ -1156,62 +1156,62 @@ export function RoomPage() {
                         type="button"
                         disabled={takenByOther}
                         onClick={() => sendWs({ type: 'team:claim', teamId: t.id })}
-                        className={`group relative flex flex-col items-center overflow-hidden rounded-2xl border px-3 pb-4 pt-5 text-center transition-all duration-300 ${
+                        className={`group relative flex flex-col items-center overflow-hidden rounded-3xl border px-3.5 pb-4 pt-6 text-center transition-all duration-300 ${
                           isMine
-                            ? 'scale-[1.02] bg-[#0e192f] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.85)]'
+                            ? 'scale-[1.02] bg-[#0e192f] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.9)]'
                             : takenByOther
                             ? 'cursor-not-allowed border-white/[0.08] bg-[#060a14]/65 opacity-60'
-                            : 'border-white/[0.12] bg-[#070e1c]/85 hover:-translate-y-1 hover:bg-[#0d182d] hover:shadow-[0_18px_38px_-14px_rgba(0,0,0,0.8)]'
+                            : 'border-white/[0.14] bg-gradient-to-b from-[#0b1529]/95 to-[#060b16]/95 hover:-translate-y-1.5 hover:border-[#dfb462]/40 hover:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.85)]'
                         }`}
                         style={
                           isMine
                             ? {
                                 borderColor: teamColor,
-                                boxShadow: `0 0 0 1px ${teamColor}66, 0 18px 42px -14px ${teamColor}55`,
+                                boxShadow: `0 0 0 1px ${teamColor}77, 0 22px 48px -12px ${teamColor}66`,
                               }
                             : undefined
                         }
                       >
                         {/* Signature Franchise-Color Top Bar */}
                         <div
-                          className="absolute inset-x-0 top-0 h-1 transition-all duration-300 group-hover:h-1.5"
+                          className="absolute inset-x-0 top-0 h-1.5 transition-all duration-300 group-hover:h-2"
                           style={{ backgroundColor: teamColor }}
                         />
                         {/* Soft Radial Team Glow */}
                         <div
-                          className="pointer-events-none absolute left-1/2 top-4 h-24 w-24 -translate-x-1/2 rounded-full opacity-20 blur-2xl transition-opacity duration-300 group-hover:opacity-40"
+                          className="pointer-events-none absolute left-1/2 top-4 h-36 w-36 -translate-x-1/2 rounded-full opacity-22 blur-3xl transition-opacity duration-300 group-hover:opacity-45"
                           style={{ backgroundColor: teamColor }}
                         />
 
                         <div className="relative">
                           <TeamLogo
                             team={t}
-                            size="xl"
-                            className="shadow-xl transition-transform duration-300 group-hover:scale-105"
+                            size="3xl"
+                            className="border-2 border-white/25 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.8)] transition-transform duration-300 group-hover:scale-105"
                           />
                         </div>
 
-                        <div className="relative mt-3 font-display text-2xl font-black uppercase leading-none tracking-wide text-white">
+                        <div className="relative mt-4 font-display text-3xl font-black uppercase leading-none tracking-wide text-white">
                           {t.code}
                         </div>
-                        <div className="relative mt-1 truncate text-[11px] font-medium text-[#9fb2cc]">
+                        <div className="relative mt-1 truncate text-xs font-semibold text-[#a6bad4]">
                           {t.shortName}
                         </div>
 
-                        <div className="relative mt-3 w-full">
+                        <div className="relative mt-3.5 w-full">
                           {isMine ? (
                             <span
-                              className="inline-flex w-full items-center justify-center rounded-lg px-2 py-1 text-[10px] font-black uppercase tracking-wider text-[#060a14]"
+                              className="inline-flex w-full items-center justify-center rounded-xl px-2 py-2 text-[11px] font-black uppercase tracking-wider text-[#060a14] shadow-md"
                               style={{ backgroundColor: teamColor }}
                             >
                               ✓ Your Team
                             </span>
                           ) : takenByOther ? (
-                            <span className="inline-flex w-full items-center justify-center truncate rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-slate-300">
+                            <span className="inline-flex w-full items-center justify-center truncate rounded-xl border border-white/10 bg-white/[0.04] px-2 py-2 text-[11px] font-semibold text-slate-300">
                               {t.ownerName}
                             </span>
                           ) : (
-                            <span className="inline-flex w-full items-center justify-center rounded-lg border border-white/15 bg-white/[0.05] px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-200 transition group-hover:border-[#dfb462]/50 group-hover:bg-[#dfb462]/15 group-hover:text-[#f6e2b3]">
+                            <span className="inline-flex w-full items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] px-2 py-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-100 transition group-hover:border-[#dfb462]/60 group-hover:bg-[#dfb462]/18 group-hover:text-[#f6e2b3]">
                               Claim Team
                             </span>
                           )}

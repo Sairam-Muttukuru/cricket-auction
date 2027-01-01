@@ -2098,7 +2098,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 5,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_rajat_patidar.png"
   },
   {
     "id": "pl_shashank_singh",
@@ -2127,7 +2128,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_shashank_singh.jpg"
   },
   {
     "id": "pl_tm_dilshan",
@@ -2484,7 +2486,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_naman_dhir.png"
   },
   {
     "id": "pl_hh_gibbs",
@@ -2543,7 +2546,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_a_raghuvanshi.png"
   },
   {
     "id": "pl_r_sathish",
@@ -2690,7 +2694,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_ashutosh_sharma.png"
   },
   {
     "id": "pl_db_ravi_teja",
@@ -2748,7 +2753,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_se_rutherford.png"
   },
   {
     "id": "pl_gc_smith",
@@ -3814,7 +3820,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 2,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_dj_mitchell.png"
   },
   {
     "id": "pl_j_fraser_mcgurk",
@@ -5300,7 +5307,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 5,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_jitesh_sharma.png"
   },
   {
     "id": "pl_dhruv_jurel",
@@ -5923,7 +5931,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 2,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_ks_bharat.png"
   },
   {
     "id": "pl_urvil_patel",
@@ -9331,7 +9340,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_mukesh_kumar.png"
   },
   {
     "id": "pl_ms_gony",
@@ -10226,7 +10236,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_vijaykumar_vyshak.png"
   },
   {
     "id": "pl_a_singh",
@@ -10491,7 +10502,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_arshad_khan.png"
   },
   {
     "id": "pl_ic_pandey",
@@ -10844,7 +10856,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 2,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_n_burger.jpg"
   },
   {
     "id": "pl_bw_hilfenhaus",
@@ -10962,7 +10975,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_azmatullah_omarzai.png"
   },
   {
     "id": "pl_nt_ellis",
@@ -11051,12 +11065,13 @@ export const T20_PLAYER_POOL = [
       "seasons": 4,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_pvd_chameera.png"
   },
   {
     "id": "pl_d_wiese",
     "name": "David Wiese",
-    "country": "Namibia",
+    "country": "South Africa",
     "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_5",
@@ -12351,7 +12366,8 @@ export const T20_PLAYER_POOL = [
       "seasons": 3,
       "source": "Cricsheet IPL",
       "updatedAt": "2026-05-31"
-    }
+    },
+    "photo": "/images/players/pl_sh_johnson.png"
   },
   {
     "id": "pl_hr_shokeen",

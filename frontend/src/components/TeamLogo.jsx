@@ -6,6 +6,8 @@ const SIZE_CLASSES = {
   md: 'h-10 w-10 rounded-xl p-1',
   lg: 'h-14 w-14 rounded-2xl p-1.5',
   xl: 'h-16 w-16 rounded-2xl p-2',
+  '2xl': 'h-24 w-24 rounded-2xl p-2.5 sm:h-28 sm:w-28',
+  '3xl': 'h-28 w-28 rounded-3xl p-3 sm:h-32 sm:w-32',
 };
 
 /**

@@ -405,21 +405,25 @@ export function DashboardPage() {
             </span>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
             {IPL_TEAMS.map((t) => (
               <div
                 key={t.id}
-                className="group flex flex-col items-center rounded-2xl border border-[#94b3e0]/14 bg-[#060a14]/75 px-3 py-4 text-center transition-all duration-300 hover:-translate-y-1 hover:border-[#dfb462]/45 hover:bg-[#111b30]"
+                className="group relative flex flex-col items-center overflow-hidden rounded-3xl border border-[#94b3e0]/16 bg-gradient-to-b from-[#0b1529]/90 to-[#060b16]/90 px-3 pb-4 pt-5 text-center transition-all duration-300 hover:-translate-y-1 hover:border-[#dfb462]/45"
               >
+                <div
+                  className="absolute inset-x-0 top-0 h-1.5"
+                  style={{ backgroundColor: t.color || '#dfb462' }}
+                />
                 <TeamLogo
                   team={t}
-                  size="xl"
-                  className="transition-transform duration-300 group-hover:scale-105"
+                  size="2xl"
+                  className="border-2 border-white/20 shadow-lg transition-transform duration-300 group-hover:scale-105"
                 />
-                <span className="mt-2.5 font-display text-xs font-extrabold tracking-wide text-white">
+                <span className="mt-3 font-display text-xl font-black tracking-wide text-white">
                   {t.code}
                 </span>
-                <span className="mt-0.5 line-clamp-1 text-[10px] text-[#8da3c4]">
+                <span className="mt-0.5 line-clamp-1 text-xs font-medium text-[#9fb2cc]">
                   {t.shortName}
                 </span>
               </div>
