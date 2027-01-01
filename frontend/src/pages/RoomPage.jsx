@@ -109,20 +109,40 @@ const CONFETTI_SEEDS = Array.from({ length: 24 }, (_, i) => ({
   size: i % 3 === 0 ? 'h-2.5 w-2.5 rounded-full' : 'h-2 w-3.5 rounded-[2px]',
 }));
 
+const TEAM_CELEBRATION = {
+  CSK:  { primary: '#facc15', secondary: '#1d4ed8', slogan: 'WHISTLE PODU! 🦁' },
+  MI:   { primary: '#2563eb', secondary: '#facc15', slogan: 'DUNIYA HILA DENGE! 💙' },
+  RCB:  { primary: '#dc2626', secondary: '#fbbf24', slogan: 'PLAY BOLD! 🔥' },
+  SRH:  { primary: '#f97316', secondary: '#fed7aa', slogan: 'ORANGE ARMY! 🧡' },
+  KKR:  { primary: '#9333ea', secondary: '#facc15', slogan: 'KORBO LORBO JEETBO! 💜' },
+  RR:   { primary: '#ec4899', secondary: '#3b82f6', slogan: 'HALLA BOL! 💗' },
+  DC:   { primary: '#3b82f6', secondary: '#ef4444', slogan: 'ROAR MACHA! ⚡' },
+  PBKS: { primary: '#ef4444', secondary: '#e2e8f0', slogan: 'SADDA PUNJAB! ❤️' },
+  GT:   { primary: '#38bdf8', secondary: '#facc15', slogan: 'AAVA DE! 🏆' },
+  LSG:  { primary: '#06b6d4', secondary: '#fb7185', slogan: 'AB APNI BAARI HAI! 🚀' },
+};
+
 function SoldCelebrationCard({ result, player, team, config, nextInSec, isAdmin, onNextNow, unsoldCount, onReauction }) {
-  const accent = result.teamColor || team?.color || '#fb923c';
+  const code = String(result.teamCode || team?.code || '').toUpperCase();
+  const theme = TEAM_CELEBRATION[code] || {
+    primary: result.teamColor || team?.color || '#fb923c',
+    secondary: '#fed7aa',
+    slogan: `${code} WINS!`,
+  };
+  const accent = theme.primary;
+  const secondary = theme.secondary;
   const needs = team ? getTeamNeeds(team, config) : null;
 
   return (
     <div
-      className="anim-sold-burst relative overflow-hidden rounded-2xl border p-6 text-center sm:p-8"
+      className="anim-sold-burst relative overflow-hidden rounded-2xl border-2 p-6 text-center sm:p-8"
       style={{
-        borderColor: `${accent}88`,
-        background: `radial-gradient(ellipse 80% 65% at 50% 25%, ${accent}30, rgba(9,16,31,0.96) 68%)`,
-        boxShadow: `0 0 60px -18px ${accent}80`,
+        borderColor: `${accent}cc`,
+        background: `radial-gradient(ellipse 85% 65% at 50% 20%, ${accent}3a, ${secondary}18 52%, rgba(9,11,18,0.97) 78%)`,
+        boxShadow: `0 0 70px -16px ${accent}99, inset 0 0 50px -24px ${secondary}55`,
       }}
     >
-      {/* Team-colored confetti burst */}
+      {/* Unique 2-color team-matched confetti burst */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {CONFETTI_SEEDS.map((c) => (
           <span
@@ -130,7 +150,7 @@ function SoldCelebrationCard({ result, player, team, config, nextInSec, isAdmin,
             className={`anim-confetti absolute top-4 ${c.size}`}
             style={{
               left: `${c.left}%`,
-              backgroundColor: c.id % 3 === 0 ? '#ffffff' : c.id % 3 === 1 ? accent : '#fdba74',
+              backgroundColor: c.id % 3 === 0 ? '#ffffff' : c.id % 3 === 1 ? accent : secondary,
               '--cf-x': `${c.x}px`,
               '--cf-y': `${c.y}px`,
               '--cf-rot': `${c.rot}deg`,
@@ -141,16 +161,26 @@ function SoldCelebrationCard({ result, player, team, config, nextInSec, isAdmin,
         ))}
       </div>
 
+      {/* Team-colored expanding celebration pulse rings */}
+      <span
+        className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 opacity-40"
+        style={{ borderColor: accent, animation: 'cdRingPulse 1.6s ease-out infinite' }}
+      />
+      <span
+        className="pointer-events-none absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full border opacity-35"
+        style={{ borderColor: secondary, animation: 'cdRingPulse 1.6s ease-out 0.4s infinite' }}
+      />
+
       <div className="relative z-10 flex flex-col items-center">
         <span
-          className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.24em]"
+          className="inline-flex items-center gap-2 rounded-full border px-4 py-1 text-[11px] font-black uppercase tracking-[0.26em] shadow-lg"
           style={{
-            borderColor: `${accent}80`,
-            backgroundColor: `${accent}22`,
+            borderColor: `${accent}aa`,
+            backgroundColor: `${accent}26`,
             color: '#fff',
           }}
         >
-          SOLD • HAMMER DOWN
+          {theme.slogan}
         </span>
 
         {/* 5-Second Team Anthem Visualizer Bar */}
@@ -1726,7 +1756,7 @@ export function RoomPage() {
                         </div>
                       ) : (
                         <div className="text-sm text-[#fdba74]">
-                          Claim one of the 11 teams in the Teams tab to bid!
+                          Claim one of the 10 teams in the Teams tab to bid!
                         </div>
                       )}
 
@@ -1784,15 +1814,96 @@ export function RoomPage() {
                     unsoldCount={unsoldOrPassedCount}
                     onReauction={() => sendWs({ type: 'admin:reauction' })}
                   />
+                ) : room.lastResult?.type === 'unsold' || room.lastResult?.type === 'passed' ? (
+                  /* Dramatic Red UNSOLD / PASSED Stamp Animation */
+                  (() => {
+                    const resPlayer = room.players.find((p) => p.id === room.lastResult.playerId);
+                    const isPassed = room.lastResult.type === 'passed';
+                    return (
+                      <div
+                        className="anim-sold-burst relative overflow-hidden rounded-2xl border-2 border-rose-500/70 p-6 text-center sm:p-8"
+                        style={{
+                          background:
+                            'radial-gradient(ellipse 80% 65% at 50% 25%, rgba(225,29,72,0.32), rgba(9,11,18,0.96) 72%)',
+                          boxShadow: '0 0 65px -14px rgba(225,29,72,0.75)',
+                        }}
+                      >
+                        <span
+                          className="pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-rose-500/50"
+                          style={{ animation: 'cdRingPulse 1.3s ease-out infinite' }}
+                        />
+
+                        <div className="relative z-10 flex flex-col items-center">
+                          <span className="inline-flex items-center gap-2 rounded-full border border-rose-400/60 bg-rose-500/20 px-4 py-1 text-[11px] font-black uppercase tracking-[0.26em] text-rose-200">
+                            {isPassed ? 'SKIPPED • PASSED' : 'NO BIDS • UNSOLD'}
+                          </span>
+
+                          <div className="relative mt-5 h-32 w-28 overflow-hidden rounded-2xl border-2 border-rose-500/70 bg-[#0b0d14] shadow-2xl sm:h-36 sm:w-32">
+                            <PlayerPhoto
+                              player={resPlayer || { name: room.lastResult.playerName }}
+                              badgeSize="lg"
+                              className="h-full w-full object-cover object-top grayscale brightness-75 contrast-110"
+                            />
+                            <div className="pointer-events-none absolute inset-0 bg-rose-600/25" />
+                            {/* Slanted rubber-stamp slam */}
+                            <div className="animate-gavel-stamp pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 border-y-2 border-rose-300 bg-rose-600/90 py-1 font-display text-lg font-black uppercase tracking-[0.2em] text-white shadow-lg">
+                              {isPassed ? 'PASSED' : 'UNSOLD'}
+                            </div>
+                          </div>
+
+                          <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-white sm:text-4xl">
+                            {room.lastResult.playerName}
+                          </h2>
+                          <p className="mt-1 text-sm font-semibold text-rose-300">
+                            {isPassed
+                              ? 'Moved to skipped pool for Unsold Round.'
+                              : 'No team placed a bid — added to Unsold Round.'}
+                          </p>
+
+                          {nextInSec > 0 && (
+                            <div className="mt-4 flex flex-col items-center gap-2">
+                              <span className="inline-flex items-center gap-2 rounded-full border border-rose-400/35 bg-[#060a14]/80 px-4 py-1.5 text-xs font-bold text-rose-100">
+                                <span className="h-2 w-2 animate-pulse rounded-full bg-rose-400" />
+                                Next player automatically in {nextInSec}s…
+                              </span>
+                              <div className="h-1.5 w-48 overflow-hidden rounded-full bg-rose-500/20">
+                                <div
+                                  className="anim-progress h-full w-full bg-gradient-to-r from-rose-400 to-red-600"
+                                  style={{ animationDuration: '4000ms' }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {isAdmin && (
+                            <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                              <button
+                                type="button"
+                                onClick={() => sendWs({ type: 'admin:next' })}
+                                className="rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-white/20"
+                              >
+                                {upcomingCount > 0 ? 'Skip Wait →' : 'Finish Auction'}
+                              </button>
+                              {unsoldOrPassedCount > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => sendWs({ type: 'admin:open_unsold_round' })}
+                                  className="rounded-xl border border-[#fb923c]/40 bg-[#fb923c]/15 px-4 py-2 text-xs font-bold text-[#fff7ed]"
+                                >
+                                  Unsold Round ({unsoldOrPassedCount})
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()
                 ) : (
                   <div className="py-12 text-center">
                     <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#fdba74]">
                       {room.lastResult?.type === 'set_passed'
                         ? `PASSED ${room.lastResult.setName.toUpperCase()}`
-                        : room.lastResult?.type === 'passed'
-                        ? 'PLAYER PASSED'
-                        : room.lastResult?.type === 'unsold'
-                        ? 'PLAYER UNSOLD'
                         : 'READY FOR NEXT LOT'}
                     </div>
                     <h2 className="mt-2 font-display text-2xl font-extrabold text-white">

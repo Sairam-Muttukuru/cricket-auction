@@ -24,12 +24,12 @@ export function LandingPage() {
   const [activeIdx, setActiveIdx] = useState(2);
   const [paused, setPaused] = useState(false);
 
-  // Smooth auto-shuffle across the 5-card deck every 7 seconds (pauses on hover)
+  // Smooth auto-shuffle across the 5-card deck every 5 seconds (pauses on hover)
   useEffect(() => {
     if (paused) return;
     const id = setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % LEGENDS.length);
-    }, 7000);
+    }, 5000);
     return () => clearInterval(id);
   }, [paused]);
 
@@ -165,7 +165,7 @@ export function LandingPage() {
                           className={`h-full w-full bg-gradient-to-r from-orange-300 to-red-500 ${
                             paused ? 'opacity-90' : 'anim-progress'
                           }`}
-                          style={{ animationDuration: '7000ms' }}
+                          style={{ animationDuration: '5000ms' }}
                         />
                       </div>
                     )}
