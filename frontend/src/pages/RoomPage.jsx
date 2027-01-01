@@ -18,7 +18,6 @@ import { useVoiceChat } from '../hooks/useVoiceChat.js';
 import {
   getTeamAnthemMeta,
   playBidSound,
-  playRaceBeep,
   playTeamAnthem,
   playUnsoldSound,
   playWarningTick,
@@ -669,12 +668,12 @@ export function RoomPage() {
       return;
     }
 
-    // Trigger an energetic 950ms "GO!" green launch explosion whenever countdown -> live!
+    // Trigger a smooth 750ms "GO!" flash whenever countdown -> live!
     if (prevRoomStatusRef.current === 'countdown' && room.status === 'live') {
       setShowGoFlash(true);
-      if (soundRef.current) playRaceBeep(true);
+      if (soundRef.current) playBidSound(true);
       if (goFlashTimerRef.current) clearTimeout(goFlashTimerRef.current);
-      goFlashTimerRef.current = setTimeout(() => setShowGoFlash(false), 950);
+      goFlashTimerRef.current = setTimeout(() => setShowGoFlash(false), 750);
     }
     prevRoomStatusRef.current = room.status;
 
@@ -686,7 +685,7 @@ export function RoomPage() {
         const secs = Math.ceil(ms / 1000);
         setCountdownSec(secs);
         if (secs > 0 && secs !== prevCountdownRef.current && soundRef.current) {
-          playRaceBeep(false);
+          playWarningTick();
         }
         prevCountdownRef.current = secs;
         return;
@@ -1079,8 +1078,8 @@ export function RoomPage() {
                 </div>
                 <div className="mt-0.5 text-sm font-bold text-white">
                   {room.pauseReason === 'offline'
-                    ? 'Waiting for everyone to reconnect and click Ready to start the 5 → 4 → 3 → 2 → 1 → GO! countdown.'
-                    : 'Click Ready when set, or Admin can resume with a 5 → 4 → 3 → 2 → 1 → GO! countdown.'}
+                    ? 'Waiting for all teams to reconnect and mark Ready.'
+                    : 'Auction is paused. Mark Ready when you are set to continue.'}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1106,7 +1105,7 @@ export function RoomPage() {
                     onClick={() => sendWs({ type: 'admin:resume' })}
                     className="rounded-xl border border-sky-400/45 bg-sky-500/18 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-sky-200 transition hover:bg-sky-500/28"
                   >
-                    Start 5-4-3-2-1-GO →
+                    Resume Auction →
                   </button>
                 )}
               </div>
@@ -1432,17 +1431,6 @@ export function RoomPage() {
         ) : (
           /* ================== LIVE / PAUSED AUCTION VIEW (Full-width Hero Stage!) ================== */
           <div className="space-y-5">
-            {/* Live Auctioneer Host Desk (Dynamic 4 Poses + Real-Time Commentary + Spoken Voice!) */}
-            <LiveAuctioneer
-              activePlayer={activePlayer}
-              activeLot={activeLot}
-              highestTeam={highestTeam}
-              minNextBid={minNextBid}
-              timeLeftSec={timeLeftSec}
-              lastResult={room.lastResult}
-              soundOn={soundOn}
-            />
-
             {/* Center Stage */}
             <div className="space-y-5">
               {/* Active Player Spotlight Card — Sweeter, Larger Broadcast Hero */}
@@ -1564,9 +1552,10 @@ export function RoomPage() {
                       />
                     </div>
 
-                    {/* Player Details — Extra-Large Broadcast Portrait & Sweet Stats */}
-                    <div className="relative mt-7 flex flex-col gap-7 sm:flex-row sm:items-center lg:gap-10">
-                      <div className="relative mx-auto h-72 w-56 shrink-0 overflow-hidden rounded-3xl border-2 border-[#dfb462]/65 bg-[#060a14] shadow-[0_28px_72px_-12px_rgba(223,180,98,0.32)] ring-4 ring-[#dfb462]/12 sm:mx-0 sm:h-80 sm:w-64 lg:h-[22rem] lg:w-[17.5rem]">
+                    {/* Player Details + Natural Live Auctioneer right beside on desktop! */}
+                    <div className="relative mt-7 flex flex-col gap-7 lg:flex-row lg:items-center lg:gap-8">
+                      <div className="flex flex-1 flex-col gap-6 sm:flex-row sm:items-center lg:gap-8">
+                      <div className="relative mx-auto h-72 w-56 shrink-0 overflow-hidden rounded-3xl border-2 border-[#dfb462]/65 bg-[#060a14] shadow-[0_28px_72px_-12px_rgba(223,180,98,0.32)] ring-4 ring-[#dfb462]/12 sm:mx-0 sm:h-80 sm:w-64">
                         <PlayerPhoto
                           player={activePlayer}
                           badgeSize="lg"
@@ -1589,7 +1578,7 @@ export function RoomPage() {
                           {PLAYER_ROLE_LABELS[activePlayer.role] || activePlayer.role} •{' '}
                           {activePlayer.country}
                         </div>
-                        <h2 className="mt-2 font-display text-4xl font-black tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.65)] sm:text-5xl lg:text-6xl">
+                        <h2 className="mt-2 font-display text-4xl font-black tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.65)] sm:text-5xl">
                           {activePlayer.name}
                         </h2>
                         <PlayerProfilePills
@@ -1651,6 +1640,18 @@ export function RoomPage() {
                           </div>
                         )}
                       </div>
+                      </div>
+
+                      {/* Seamless Live Auctioneer seated naturally on the right side! */}
+                      <LiveAuctioneer
+                        activePlayer={activePlayer}
+                        activeLot={activeLot}
+                        highestTeam={highestTeam}
+                        minNextBid={minNextBid}
+                        timeLeftSec={timeLeftSec}
+                        lastResult={room.lastResult}
+                        soundOn={soundOn}
+                      />
                     </div>
 
                     {/* Current Highest Bid Box — Elevated Broadcast Ticker */}
@@ -2284,122 +2285,83 @@ export function RoomPage() {
         )}
       </button>
 
-      {/* F1 / Racing Game Starting-Lights Gantry Countdown (5 → 4 → 3 → 2 → 1 → GO!) */}
+      {/* Classy Smooth Luxury Auction Countdown (5 → 4 → 3 → 2 → 1 → GO!) */}
       {(room.status === 'countdown' || showGoFlash) && (() => {
         const isGo = room.status !== 'countdown' || countdownSec <= 0;
         const clampedSec = isGo ? 0 : Math.min(5, Math.max(1, countdownSec));
-        const litCount = isGo ? 5 : 6 - clampedSec; // 5s->1 light, 4s->2, 3s->3, 2s->4, 1s->5 lights!
         const displayNum = isGo ? 'GO!' : String(clampedSec);
-        const accent = isGo ? '#22c55e' : '#ef4444';
-        const subText = isGo
-          ? 'GREEN FLAG • BIDDING IS LIVE!'
-          : clampedSec === 1
-          ? 'LIGHTS FULL • READY TO LAUNCH'
-          : 'GET READY • HANDS ON THE PADDLE';
+        const accent = isGo ? '#10b981' : '#dfb462';
 
         return (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#02050a]/92 p-4 backdrop-blur-md">
-            {/* Full-screen red/green launch flash on tick */}
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#040812]/84 p-4 backdrop-blur-lg">
+            {/* Soft warm-gold / emerald ambient halo */}
             <div
-              key={`flash-${displayNum}`}
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background: `radial-gradient(circle at 50% 48%, ${accent}66 0%, transparent 62%)`,
-                animation: 'raceFlash 0.5s ease-out forwards',
-              }}
+              className="pointer-events-none absolute h-[380px] w-[380px] rounded-full opacity-22 blur-[100px] transition-colors duration-500"
+              style={{ backgroundColor: accent }}
             />
 
-            {/* Arcade horizontal speed lines */}
-            <div className="pointer-events-none absolute inset-0 overflow-hidden">
-              {[12, 26, 42, 58, 74, 88].map((topPct, i) => (
-                <div
-                  key={`${displayNum}-${i}`}
-                  className="absolute left-0 h-[2px] w-2/3 rounded-full"
+            <div className="relative flex flex-col items-center text-center">
+              <div
+                className="rounded-full border px-4 py-1 text-[11px] font-bold uppercase tracking-[0.3em] transition-colors duration-300"
+                style={{
+                  borderColor: `${accent}55`,
+                  backgroundColor: `${accent}14`,
+                  color: isGo ? '#6ee7b7' : '#f6e2b3',
+                }}
+              >
+                {isGo ? 'Bidding Resumed' : 'Resuming Auction In'}
+              </div>
+
+              <div className="relative mt-6 flex h-56 w-56 items-center justify-center sm:h-64 sm:w-64">
+                <span
+                  key={`ring1-${displayNum}`}
+                  className="pointer-events-none absolute inset-4 rounded-full border-2"
                   style={{
-                    top: `${topPct}%`,
-                    background: `linear-gradient(90deg, transparent, ${accent}, transparent)`,
-                    animation: `raceSpeedLine ${isGo ? 0.42 : 0.65}s ease-out ${i * 0.05}s infinite`,
+                    borderColor: accent,
+                    animation: 'cdRingPulse 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards',
                   }}
                 />
-              ))}
-            </div>
-
-            <div className="relative flex w-full max-w-2xl flex-col items-center">
-              {/* Top Checkered Racing Ribbon */}
-              <div
-                className="mb-3 h-2.5 w-64 rounded-full border border-white/20 opacity-85 sm:w-80"
-                style={{
-                  backgroundImage:
-                    'repeating-linear-gradient(90deg, #fff 0 12px, #0a0f1a 12px 24px)',
-                }}
-              />
-
-              {/* Carbon-Fiber F1 Starting-Lights Gantry */}
-              <div className="relative w-full max-w-lg rounded-3xl border-2 border-slate-700/80 bg-gradient-to-b from-[#1e2530] via-[#0c1118] to-[#06090e] px-5 py-6 shadow-[0_28px_80px_-10px_rgba(0,0,0,0.95),inset_0_2px_0_rgba(255,255,255,0.12)] sm:px-7 sm:py-7">
-                {/* Support steel struts */}
-                <div className="pointer-events-none absolute -top-16 left-10 h-16 w-2.5 bg-gradient-to-b from-transparent to-slate-700/90" />
-                <div className="pointer-events-none absolute -top-16 right-10 h-16 w-2.5 bg-gradient-to-b from-transparent to-slate-700/90" />
-
-                <div className="grid grid-cols-5 gap-3 sm:gap-4">
-                  {[1, 2, 3, 4, 5].map((pod) => {
-                    const isLit = pod <= litCount;
-                    const lampColor = isGo ? '#22c55e' : '#ff2a2a';
-                    return (
-                      <div
-                        key={pod}
-                        className="flex flex-col items-center gap-2.5 rounded-2xl border border-white/10 bg-[#05070b] p-2.5 shadow-[inset_0_4px_14px_rgba(0,0,0,0.9)] sm:p-3"
-                      >
-                        {[0, 1].map((lamp) => (
-                          <div
-                            key={lamp}
-                            className="aspect-square w-full rounded-full border transition-all duration-100"
-                            style={
-                              isLit
-                                ? {
-                                    borderColor: isGo ? '#86efac' : '#fca5a5',
-                                    background: `radial-gradient(circle at 35% 30%, #ffffff 0%, ${lampColor} 38%, ${isGo ? '#14532d' : '#7f1d1d'} 100%)`,
-                                    boxShadow: `0 0 18px ${lampColor}, 0 0 38px ${lampColor}aa, inset 0 0 8px rgba(255,255,255,0.6)`,
-                                  }
-                                : {
-                                    borderColor: 'rgba(255,255,255,0.08)',
-                                    background: 'radial-gradient(circle at 35% 30%, #2a1f1f 0%, #110b0b 65%, #050404 100%)',
-                                    boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.9)',
-                                  }
-                            }
-                          />
-                        ))}
-                      </div>
-                    );
-                  })}
+                <div
+                  className="absolute inset-6 rounded-full border bg-[#070d1a]/75 shadow-2xl transition-colors duration-300"
+                  style={{
+                    borderColor: `${accent}66`,
+                    boxShadow: `0 0 42px -8px ${accent}66, inset 0 0 32px rgba(0,0,0,0.65)`,
+                  }}
+                />
+                <div
+                  key={displayNum}
+                  className="relative font-display font-black leading-none select-none"
+                  style={{
+                    fontSize: isGo ? 'clamp(4rem, 15vw, 5.4rem)' : 'clamp(5.8rem, 20vw, 7.6rem)',
+                    color: isGo ? '#34d399' : '#f6e2b3',
+                    textShadow: `0 0 36px ${accent}88, 0 6px 20px rgba(0,0,0,0.7)`,
+                    animation: 'cdPop 0.52s cubic-bezier(0.22, 1, 0.36, 1) both',
+                  }}
+                >
+                  {displayNum}
                 </div>
               </div>
 
-              {/* Giant Slanted Arcade Racing Number (5, 4, 3, 2, 1, GO!) */}
-              <div
-                key={displayNum}
-                className="mt-7 font-display font-black italic leading-none tracking-tight select-none"
-                style={{
-                  fontSize: isGo ? 'clamp(5.2rem, 19vw, 8.8rem)' : 'clamp(6.8rem, 25vw, 11rem)',
-                  color: isGo ? '#4ade80' : '#ffffff',
-                  textShadow: isGo
-                    ? '0 0 40px rgba(34,197,94,0.95), 0 0 90px rgba(34,197,94,0.55), 0 10px 0 rgba(5,46,22,0.95)'
-                    : '0 0 36px rgba(239,68,68,0.85), 0 10px 0 rgba(69,10,10,0.95)',
-                  animation: 'raceSlam 0.42s cubic-bezier(0.2, 1, 0.35, 1) both',
-                }}
-              >
-                {displayNum}
+              <div className="mt-5 flex items-center gap-2.5">
+                {[5, 4, 3, 2, 1].map((n) => {
+                  const isCurrent = !isGo && clampedSec === n;
+                  const done = isGo || clampedSec < n;
+                  return (
+                    <span
+                      key={n}
+                      className="h-2 rounded-full transition-all duration-300"
+                      style={{
+                        width: isCurrent ? '28px' : '10px',
+                        backgroundColor: done || isCurrent ? accent : 'rgba(148,179,224,0.25)',
+                        boxShadow: isCurrent ? `0 0 12px ${accent}` : 'none',
+                      }}
+                    />
+                  );
+                })}
               </div>
 
-              {/* Racing Status Strip */}
-              <div
-                className="mt-3 rounded-xl border px-5 py-2 font-display text-sm font-black uppercase italic tracking-[0.26em] shadow-xl sm:text-base"
-                style={{
-                  borderColor: `${accent}88`,
-                  backgroundColor: `${accent}22`,
-                  color: isGo ? '#bbf7d0' : '#fecaca',
-                }}
-              >
-                {subText}
+              <div className="mt-4 font-display text-xl font-bold uppercase tracking-[0.24em] text-[#cbd5e1]">
+                {isGo ? 'Live Bidding!' : 'Get Ready'}
               </div>
             </div>
           </div>
