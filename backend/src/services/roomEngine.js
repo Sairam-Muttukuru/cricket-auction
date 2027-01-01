@@ -544,7 +544,7 @@ export function submitBid(state, participantId, requestedAmount, nowMs = Date.no
 
 export function finalizeCurrentLot(
   state,
-  { actorId = null, requireAdmin = false, nowMs = Date.now(), autoAdvanceMs = 3800 } = {}
+  { actorId = null, requireAdmin = false, nowMs = Date.now(), autoAdvanceMs = 5400 } = {}
 ) {
   if (requireAdmin) {
     const err = assertAdmin(state, actorId);

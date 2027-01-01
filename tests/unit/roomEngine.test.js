@@ -261,7 +261,7 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
     submitBid(state, 'p_admin', 2 * INR_CRORE, 2100);
     const sold = finalizeCurrentLot(state, { actorId: 'p_admin', requireAdmin: true, nowMs: 2500 });
     expect(sold.ok).toBe(true);
-    expect(state.nextPlayerAtMs).toBe(2500 + 3800);
+    expect(state.nextPlayerAtMs).toBe(2500 + 5400);
     expect(state.currentLot).toBeNull();
 
     // Purchased squad record preserves real stats for Participating Teams view

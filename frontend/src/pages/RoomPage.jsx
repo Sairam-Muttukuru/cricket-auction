@@ -16,10 +16,12 @@ import {
 } from '../utils/identity.js';
 import { useVoiceChat } from '../hooks/useVoiceChat.js';
 import {
+  getTeamAnthemMeta,
   playBidSound,
-  playGavelSold,
+  playTeamAnthem,
   playUnsoldSound,
   playWarningTick,
+  stopTeamAnthem,
 } from '../utils/sound.js';
 import { TeamLogo } from '../components/TeamLogo.jsx';
 import { PlayerPhoto } from '../components/PlayerPhoto.jsx';
@@ -148,6 +150,40 @@ function SoldCelebrationCard({ result, player, team, config, nextInSec, isAdmin,
         >
           SOLD • HAMMER DOWN
         </span>
+
+        {/* 5-Second Team Anthem Visualizer Bar */}
+        <div
+          className="mt-3 inline-flex items-center gap-2.5 rounded-full border px-4 py-1.5 text-xs font-extrabold shadow-lg backdrop-blur-md"
+          style={{
+            borderColor: `${accent}70`,
+            backgroundColor: 'rgba(6,10,20,0.78)',
+            color: '#f8fafc',
+          }}
+        >
+          <span className="inline-flex h-4 items-end gap-[3px]" aria-hidden="true">
+            {[0, 0.14, 0.28, 0.1, 0.22].map((d, idx) => (
+              <span
+                key={idx}
+                className="w-[3px] rounded-full"
+                style={{
+                  backgroundColor: accent,
+                  height: '100%',
+                  transformOrigin: 'bottom',
+                  animation: `anthemEq 0.55s ease-in-out ${d}s infinite alternate`,
+                }}
+              />
+            ))}
+          </span>
+          <span>♪ {getTeamAnthemMeta(result.teamCode || team?.code).title}</span>
+          <button
+            type="button"
+            onClick={stopTeamAnthem}
+            title="Stop anthem"
+            className="ml-1 rounded-md border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-slate-200 hover:bg-white/20"
+          >
+            Mute
+          </button>
+        </div>
 
         {/* Player Photo + Winning Team Logo Lockup */}
         <div className="mt-6 flex items-center justify-center gap-4 sm:gap-6">
@@ -425,13 +461,25 @@ export function RoomPage() {
     }
   }, [openPanel]);
 
+  useEffect(() => {
+    if (!openPanel) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpenPanel(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [openPanel]);
+
   const togglePanel = useCallback((panelId) => {
     setOpenPanel((prev) => (prev === panelId ? null : panelId));
   }, []);
 
   useEffect(() => {
     soundRef.current = soundOn;
+    if (!soundOn) stopTeamAnthem();
   }, [soundOn]);
+
+  useEffect(() => () => stopTeamAnthem(), []);
 
   const showToast = useCallback((type, message) => {
     setToast({ type, message, id: Date.now() });
@@ -519,7 +567,9 @@ export function RoomPage() {
               `🤖 Smart Auto-Fill assigned ${msg.result.assignedCount} player${msg.result.assignedCount === 1 ? '' : 's'} to teams below minimum.`
             );
           } else if (msg.result.type === 'sold') {
-            if (soundRef.current) playGavelSold();
+            if (soundRef.current) {
+              playTeamAnthem(msg.result.teamCode || msg.result.teamId);
+            }
             showToast(
               'success',
               `SOLD! ${msg.result.playerName} → ${msg.result.teamCode} for ${formatInr(msg.result.price)}`
@@ -2084,9 +2134,9 @@ export function RoomPage() {
         )}
       </div>
 
-      {/* Collapsible Slide-Over Drawer (Teams / Chat / Voice / Sets) — opens ONLY on click! */}
+      {/* Collapsible Slide-Over Drawer (Teams / Chat / Voice / Sets) — z-[90] so ALWAYS above sticky header! */}
       {openPanel && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-[90] flex justify-end">
           <button
             type="button"
             aria-label="Close drawer backdrop"
@@ -2124,7 +2174,7 @@ export function RoomPage() {
         onClick={() => togglePanel('chat')}
         aria-label={openPanel === 'chat' ? 'Close chat' : 'Open room chat'}
         title={openPanel === 'chat' ? 'Close chat' : 'Open room chat'}
-        className={`fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full border-2 text-2xl shadow-[0_14px_38px_-6px_rgba(0,0,0,0.75)] transition-all duration-200 hover:scale-105 active:scale-95 ${
+        className={`fixed bottom-5 right-5 z-[80] flex h-14 w-14 items-center justify-center rounded-full border-2 text-2xl shadow-[0_14px_38px_-6px_rgba(0,0,0,0.75)] transition-all duration-200 hover:scale-105 active:scale-95 ${
           openPanel === 'chat'
             ? 'border-white/30 bg-[#1e293b] text-white'
             : 'border-emerald-300/60 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-[0_12px_36px_-8px_rgba(16,185,129,0.65)]'
@@ -2490,8 +2540,8 @@ function RoomSidebar({
             type="button"
             onClick={onClose}
             aria-label="Close panel"
-            title="Close panel"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#94b3e0]/20 bg-[#0b1221] text-sm font-black text-[#cbd5e1] transition hover:border-rose-400/50 hover:bg-rose-500/15 hover:text-rose-200"
+            title="Close (Esc)"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-400/40 bg-rose-500/15 text-base font-black text-rose-200 transition hover:border-rose-400 hover:bg-rose-500/30 hover:text-white"
           >
             ✕
           </button>

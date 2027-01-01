@@ -90,7 +90,7 @@ export function Layout({ children }) {
       )}
 
       <header
-        className={`z-40 ${
+        className={`z-30 ${
           isHome
             ? 'absolute inset-x-0 top-0 bg-transparent'
             : 'sticky top-0 border-b border-[#94b3e0]/12 bg-[#060a14]/78 backdrop-blur-xl'
@@ -130,7 +130,7 @@ export function Layout({ children }) {
         </div>
       </header>
 
-      <main className="relative z-10 flex flex-1 flex-col">{children}</main>
+      <main className="relative flex flex-1 flex-col">{children}</main>
 
       {!isHome && (
         <footer className="relative z-10 border-t border-[#94b3e0]/10 bg-[#050810] py-3.5">
