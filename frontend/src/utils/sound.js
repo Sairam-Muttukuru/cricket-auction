@@ -182,10 +182,10 @@ function playSynthAnthem(teamCode) {
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(meta.mood === 'whistle' ? 3200 : 1850, start);
 
-    const peak = meta.mood === 'whistle' ? 0.11 : meta.mood === 'edm' ? 0.055 : 0.085;
+    const peak = meta.mood === 'whistle' ? 0.19 : meta.mood === 'edm' ? 0.11 : 0.15;
     g.gain.setValueAtTime(0.001, start);
     g.gain.linearRampToValueAtTime(peak, start + 0.025);
-    g.gain.setValueAtTime(peak * 0.82, start + dur * 0.65);
+    g.gain.setValueAtTime(peak * 0.85, start + dur * 0.65);
     g.gain.exponentialRampToValueAtTime(0.001, start + dur);
 
     osc.connect(filter);
@@ -217,14 +217,29 @@ function playSynthAnthem(teamCode) {
   }, 5100);
 }
 
+const customMp3Availability = new Map(); // code -> true | false
+
+/**
+ * Unlocks Web Audio API cleanly on the first user click/tap/keypress so
+ * team celebration anthems ALWAYS play loudly right after SOLD on all browsers!
+ */
+export function unlockAudio() {
+  const ctx = getCtx();
+  if (ctx && ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
+}
+
 /**
  * Play a 5-second franchise celebration anthem whenever a team signs a player!
- * First checks if a custom local MP3 exists at `/audio/teams/<code>.mp3`; if not,
- * seamlessly plays the built-in unique 5-second Web Audio anthem for that team.
+ * Verifies with HEAD + `content-type: audio/*` before playing `/audio/teams/<code>.mp3`
+ * (crucial because SPA fallback returns 200 text/html when no MP3 is uploaded!),
+ * then cleanly plays the team's punchy built-in 5-second stadium anthem.
  */
-export function playTeamAnthem(teamCode = '') {
+export async function playTeamAnthem(teamCode = '') {
   if (typeof window === 'undefined') return;
   stopTeamAnthem();
+  unlockAudio();
 
   const code = String(teamCode || '').toLowerCase().trim();
   if (!code) {
@@ -232,27 +247,32 @@ export function playTeamAnthem(teamCode = '') {
     return;
   }
 
-  // Optional custom local MP3 slot (plays cleanly for 5s if user adds one)
-  const audio = new Audio(`/audio/teams/${code}.mp3`);
-  audio.volume = 0.72;
-  let fallbackTriggered = false;
-  const fallback = () => {
-    if (fallbackTriggered) return;
-    fallbackTriggered = true;
-    activeAnthemAudio = null;
-    playSynthAnthem(teamCode);
-  };
-
-  audio.addEventListener('error', fallback, { once: true });
-  const p = audio.play();
-  if (p && typeof p.then === 'function') {
-    activeAnthemAudio = audio;
-    p.then(() => {
-      activeAnthemTimer = setTimeout(() => stopTeamAnthem(), 5000);
-    }).catch(fallback);
-  } else {
-    fallback();
+  let hasCustomMp3 = customMp3Availability.get(code);
+  if (hasCustomMp3 === undefined) {
+    try {
+      const check = await fetch(`/audio/teams/${code}.mp3`, { method: 'HEAD' });
+      const ct = (check.headers.get('content-type') || '').toLowerCase();
+      hasCustomMp3 = check.ok && ct.startsWith('audio/');
+    } catch {
+      hasCustomMp3 = false;
+    }
+    customMp3Availability.set(code, hasCustomMp3);
   }
+
+  if (hasCustomMp3) {
+    try {
+      const audio = new Audio(`/audio/teams/${code}.mp3`);
+      audio.volume = 0.8;
+      activeAnthemAudio = audio;
+      await audio.play();
+      activeAnthemTimer = setTimeout(() => stopTeamAnthem(), 5000);
+      return;
+    } catch {
+      activeAnthemAudio = null;
+    }
+  }
+
+  playSynthAnthem(teamCode);
 }
 
 export function playBidSound(isUser = false) {

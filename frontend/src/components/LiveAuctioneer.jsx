@@ -9,17 +9,17 @@ const POSE_LIST = [
 ];
 
 const POSE_META = {
-  idle: { badge: 'ON STAGE', badgeCls: 'border-[#94b3e0]/35 bg-[#060a14]/80 text-[#cbd5e1]', ring: '#dfb462' },
-  bidding: { badge: 'BID LIVE', badgeCls: 'border-[#dfb462]/50 bg-[#dfb462]/20 text-[#f6e2b3]', ring: '#dfb462' },
+  idle: { badge: 'ON STAGE', badgeCls: 'border-sky-400/40 bg-sky-500/18 text-sky-200', ring: '#38bdf8' },
+  bidding: { badge: 'LIVE CALL', badgeCls: 'border-cyan-300/50 bg-cyan-500/20 text-cyan-100', ring: '#38bdf8' },
   urgent: { badge: 'FINAL CALL', badgeCls: 'border-rose-400/55 bg-rose-500/20 text-rose-200', ring: '#fb7185' },
-  sold: { badge: 'SOLD', badgeCls: 'border-emerald-400/55 bg-emerald-500/20 text-emerald-200', ring: '#10b981' },
+  sold: { badge: 'SOLD!', badgeCls: 'border-emerald-400/55 bg-emerald-500/20 text-emerald-200', ring: '#10b981' },
 };
 
 // Track active Gemini Studio TTS audio element so lines never overlap
 let activeTtsAudio = null;
 let activeTtsAbort = null;
-let geminiTtsAvailable = true; // Auto-flips false if server returns 204 (no GEMINI_API_KEY)
-const clientAudioCache = new Map(); // text -> Blob objectURL
+let geminiTtsAvailable = true;
+const clientAudioCache = new Map();
 
 function stopAllSpeech() {
   if (activeTtsAbort) {
@@ -38,10 +38,6 @@ function stopAllSpeech() {
   } catch { /* ignore */ }
 }
 
-/**
- * Picks the most human-sounding neural/online female English voice in the browser
- * as fallback when Gemini Studio TTS key isn't configured yet.
- */
 function pickNaturalFemaleVoice() {
   if (typeof window === 'undefined' || !window.speechSynthesis) return null;
   const voices = window.speechSynthesis.getVoices() || [];
@@ -68,7 +64,6 @@ function pickNaturalFemaleVoice() {
     const femaleHints = ['neerja', 'swara', 'sonia', 'libby', 'maisie', 'natasha', 'serena', 'kate', 'aria', 'jenny', 'ava', 'samantha', 'female'];
     if (femaleHints.some((h) => name.includes(h))) score += 26;
 
-    // Heavily avoid legacy robotic voices
     if (name.includes('espeak') || name.includes('david') || name.includes('mark') || name.includes('zira') || name.includes('heera')) score -= 35;
 
     return score;
@@ -95,16 +90,10 @@ function speakBrowserFallback(text) {
   } catch { /* ignore */ }
 }
 
-/**
- * Plays a lifelike human female voice via `/api/tts` (Gemini Studio Voice `Kore`,
- * cached server & client side). If `GEMINI_API_KEY` isn't configured on the server,
- * gracefully falls back to the browser's best Natural/Neural female voice.
- */
 async function speakNatural(text) {
   if (typeof window === 'undefined' || !text) return;
   stopAllSpeech();
 
-  // Fast client blob cache hit
   if (clientAudioCache.has(text)) {
     const audio = new Audio(clientAudioCache.get(text));
     audio.volume = 0.9;
@@ -139,7 +128,6 @@ async function speakNatural(text) {
       }
 
       if (res.status === 204) {
-        // Server has no GEMINI_API_KEY yet — switch smoothly to browser fallback
         geminiTtsAvailable = false;
       }
     } catch (e) {
@@ -235,8 +223,9 @@ function buildAuctioneerLine({
 }
 
 /**
- * Composed, broadcast-grade live auctioneer corner inside the player spotlight card.
- * Uses Gemini Studio natural human voice (`/api/tts`) with seamless Edge/Chrome Neural fallback.
+ * Dedicated Live Auctioneer Broadcast Panel.
+ * Features a smooth 500ms crossfading 4-pose portrait on top + a crisp
+ * conversational message box below showing the latest call & recent call history!
  */
 export function LiveAuctioneer({
   activePlayer,
@@ -248,6 +237,7 @@ export function LiveAuctioneer({
   soundOn = true,
 }) {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [feed, setFeed] = useState([]); // last 3 conversational calls
   const lastSpokenKeyRef = useRef('');
 
   useEffect(() => {
@@ -291,13 +281,21 @@ export function LiveAuctioneer({
     });
   }, [activeLot, activePlayer?.name, highestTeam?.code, lastResult, minNextBid, mode, timeLeftSec]);
 
+  // Append each unique line to the conversational message feed
+  useEffect(() => {
+    if (!line.key) return;
+    setFeed((prev) => {
+      if (prev.length > 0 && prev[prev.length - 1].key === line.key) return prev;
+      return [...prev.slice(-2), { key: line.key, text: line.text, mode, accent }];
+    });
+  }, [line.key, line.text, mode, accent]);
+
   useEffect(() => {
     if (!soundOn || !voiceEnabled) {
       stopAllSpeech();
       return;
     }
     if (mode === 'sold') {
-      // Let the winning team's 5-second anthem play cleanly without speech overlap
       stopAllSpeech();
       return;
     }
@@ -310,14 +308,38 @@ export function LiveAuctioneer({
   useEffect(() => () => stopAllSpeech(), []);
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[270px] shrink-0 flex-col items-center lg:mx-0 lg:w-[250px] xl:w-[276px]">
-      <div
-        className="relative aspect-[3/4] w-full overflow-hidden rounded-3xl border bg-[#060b16] shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9)] transition-all duration-500"
-        style={{
-          borderColor: `${accent}4a`,
-          boxShadow: `0 20px 56px -18px ${accent}42`,
-        }}
-      >
+    <div
+      className="flex h-full flex-col overflow-hidden rounded-3xl border bg-gradient-to-b from-[#0d182d]/95 via-[#091222]/95 to-[#060b16]/98 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.9)] transition-colors duration-500"
+      style={{ borderColor: `${accent}40` }}
+    >
+      {/* Top Host Header */}
+      <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#060b16]/80 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+          <span className="font-display text-sm font-extrabold uppercase tracking-[0.18em] text-white">
+            Auctioneer Desk
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            const next = !voiceEnabled;
+            setVoiceEnabled(next);
+            if (!next) stopAllSpeech();
+          }}
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition ${
+            voiceEnabled && soundOn
+              ? 'border-emerald-400/45 bg-emerald-500/18 text-emerald-200 hover:bg-emerald-500/28'
+              : 'border-white/15 bg-white/[0.04] text-slate-400 hover:text-white'
+          }`}
+        >
+          {voiceEnabled && soundOn ? '🎙 Voice On' : '🔇 Voice Off'}
+        </button>
+      </div>
+
+      {/* Smooth Crossfade 4-Pose Portrait */}
+      <div className="relative aspect-[4/4] w-full overflow-hidden bg-[#060b16] sm:aspect-[4/3.6]">
         {POSE_LIST.map((pose) => {
           const isActive = pose.key === poseKey;
           return (
@@ -334,44 +356,48 @@ export function LiveAuctioneer({
           );
         })}
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#060a14] via-[#060a14]/75 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#060a14]/65 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#091222] via-[#091222]/55 to-transparent" />
+        <span
+          className={`absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider backdrop-blur-md transition-colors duration-300 ${meta.badgeCls}`}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-current" />
+          {meta.badge}
+        </span>
+      </div>
 
-        <div className="absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider backdrop-blur-md transition-colors duration-300 ${meta.badgeCls}`}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-current" />
-            {meta.badge}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => {
-              const next = !voiceEnabled;
-              setVoiceEnabled(next);
-              if (!next) stopAllSpeech();
-            }}
-            title={voiceEnabled ? 'Mute auctioneer voice' : 'Unmute auctioneer voice'}
-            className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs backdrop-blur-md transition ${
-              voiceEnabled && soundOn
-                ? 'border-emerald-400/45 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30'
-                : 'border-white/15 bg-[#060a14]/70 text-slate-400 hover:text-white'
-            }`}
-          >
-            {voiceEnabled && soundOn ? '🎙' : '🔇'}
-          </button>
-        </div>
-
-        <div className="absolute inset-x-2.5 bottom-2.5">
-          <div
-            className="rounded-xl border border-white/12 bg-[#060a14]/82 px-3 py-2 backdrop-blur-md transition-colors duration-300"
-            style={{ borderLeftWidth: '3px', borderLeftColor: accent }}
-          >
-            <p className="font-display text-[13px] font-bold leading-snug tracking-wide text-white sm:text-sm">
-              {line.text}
-            </p>
-          </div>
+      {/* Conversational Message Box (chat-style bubbles with live call history!) */}
+      <div className="flex flex-1 flex-col justify-end gap-2 p-4 pt-3">
+        <div className="space-y-2">
+          {feed.map((item, idx) => {
+            const isLatest = idx === feed.length - 1;
+            return (
+              <div
+                key={item.key}
+                className={`relative rounded-2xl border px-3.5 py-2.5 transition-all duration-300 ${
+                  isLatest
+                    ? 'rounded-tl-sm border-sky-400/35 bg-[#0f1d36] shadow-lg'
+                    : 'rounded-tl-sm border-white/[0.06] bg-white/[0.03] opacity-55'
+                }`}
+                style={isLatest ? { borderLeftWidth: '3px', borderLeftColor: accent } : undefined}
+              >
+                {isLatest && (
+                  <div className="mb-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                    <span>Auctioneer</span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                  </div>
+                )}
+                <p
+                  className={
+                    isLatest
+                      ? 'font-display text-base font-extrabold leading-snug tracking-wide text-white sm:text-lg'
+                      : 'text-xs font-medium text-slate-300'
+                  }
+                >
+                  {item.text}
+                </p>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

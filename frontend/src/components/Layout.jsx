@@ -4,14 +4,14 @@ function ArenaCrestLogo() {
   return (
     <svg
       viewBox="0 0 44 44"
-      className="h-11 w-11 shrink-0 drop-shadow-[0_6px_18px_rgba(223,180,98,0.38)] transition-transform duration-300 ease-out group-hover:scale-105"
+      className="h-11 w-11 shrink-0 drop-shadow-[0_6px_18px_rgba(56,189,248,0.42)] transition-transform duration-300 ease-out group-hover:scale-105"
       aria-hidden="true"
     >
       <defs>
         <linearGradient id="crestGold" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#fff2cf" />
-          <stop offset="45%" stopColor="#dfb462" />
-          <stop offset="100%" stopColor="#9f6e20" />
+          <stop offset="0%" stopColor="#e0f2fe" />
+          <stop offset="45%" stopColor="#38bdf8" />
+          <stop offset="100%" stopColor="#0284c7" />
         </linearGradient>
         <linearGradient id="crestNavy" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#152546" />
@@ -59,7 +59,7 @@ function ArenaCrestLogo() {
       <rect x="25.5" y="16.6" width="2.1" height="14.2" rx="1" fill="url(#crestGold)" />
 
       {/* Bails */}
-      <rect x="16.2" y="15.2" width="11.6" height="1.35" rx="0.65" fill="#fff2cf" />
+      <rect x="16.2" y="15.2" width="11.6" height="1.35" rx="0.65" fill="#e0f2fe" />
 
       {/* Gleaming cricket ball / gavel strike dot */}
       <circle cx="22" cy="31.5" r="3.1" fill="url(#crestGold)" stroke="#060a14" strokeWidth="1" />
@@ -104,7 +104,7 @@ export function Layout({ children }) {
                 CRICKET <span className="text-champagne">AUCTION</span>
               </div>
               <div className="mt-1 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.3em] text-[#9fb2cc] sm:text-[10px]">
-                <span className="h-[1px] w-4 bg-gradient-to-r from-[#dfb462] to-transparent" />
+                <span className="h-[1px] w-4 bg-gradient-to-r from-[#38bdf8] to-transparent" />
                 Arena • T20 Hall
               </div>
             </div>

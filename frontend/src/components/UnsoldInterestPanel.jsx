@@ -70,10 +70,10 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="rounded-3xl border border-[#dfb462]/35 bg-gradient-to-br from-[#0e192f]/95 via-[#09101f]/95 to-[#060a14]/95 p-6 shadow-2xl">
+      <div className="rounded-3xl border border-[#38bdf8]/35 bg-gradient-to-br from-[#0e192f]/95 via-[#09101f]/95 to-[#060a14]/95 p-6 shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#dfb462]/35 bg-[#dfb462]/12 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#f6e2b3]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#38bdf8]/35 bg-[#38bdf8]/12 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#e0f2fe]">
               Unsold Re-Auction Interest Round
             </span>
             <h2 className="mt-2 font-display text-2xl font-black text-white sm:text-3xl">
@@ -94,7 +94,7 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
                   isReady
                     ? 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30'
                     : canReady
-                    ? 'btn-sheen bg-gradient-to-r from-[#f6e2b3] via-[#dfb462] to-[#c8963e] text-[#0b1221] hover:scale-[1.02]'
+                    ? 'btn-sheen bg-gradient-to-r from-[#e0f2fe] via-[#38bdf8] to-[#0284c7] text-[#04111f] hover:scale-[1.02]'
                     : 'cursor-not-allowed border border-[#94b3e0]/20 bg-[#111b30] text-[#6f85a6]'
                 }`}
               >
@@ -110,7 +110,7 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
                 type="button"
                 disabled={totalUniqueShortlisted === 0}
                 onClick={() => sendWs({ type: 'admin:start_unsold_round' })}
-                className="rounded-xl border border-[#dfb462]/40 bg-[#dfb462]/15 px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#f6e2b3] hover:bg-[#dfb462]/25 disabled:cursor-not-allowed disabled:opacity-35"
+                className="rounded-xl border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#e0f2fe] hover:bg-[#38bdf8]/25 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 Force Start ({totalUniqueShortlisted})
               </button>
@@ -173,8 +173,8 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
               onClick={() => setRoleFilter(key)}
               className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === key
-                  ? 'bg-[#dfb462] text-[#060a14]'
-                  : 'border border-[#94b3e0]/20 bg-[#0b1221] text-[#b6c3d8] hover:border-[#dfb462]/40'
+                  ? 'bg-[#38bdf8] text-[#04111f]'
+                  : 'border border-[#94b3e0]/20 bg-[#0b1221] text-[#b6c3d8] hover:border-[#38bdf8]/40'
               }`}
             >
               {label}
@@ -186,7 +186,7 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search unsold player..."
-          className="w-full max-w-xs rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3.5 py-2 text-xs text-white placeholder-[#6f85a6] focus:border-[#dfb462] focus:outline-none"
+          className="w-full max-w-xs rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3.5 py-2 text-xs text-white placeholder-[#6f85a6] focus:border-[#38bdf8] focus:outline-none"
         />
       </div>
 
@@ -204,8 +204,8 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
               disabled={!myTeam}
               className={`group flex flex-col rounded-2xl border p-3 text-left transition ${
                 picked
-                  ? 'border-[#dfb462] bg-[#dfb462]/14 shadow-[0_0_24px_-10px_rgba(223,180,98,0.5)]'
-                  : 'border-[#94b3e0]/14 bg-[#0b1221]/85 hover:border-[#dfb462]/45'
+                  ? 'border-[#38bdf8] bg-[#38bdf8]/14 shadow-[0_0_24px_-10px_rgba(56,189,248,0.5)]'
+                  : 'border-[#94b3e0]/14 bg-[#0b1221]/85 hover:border-[#38bdf8]/45'
               }`}
             >
               <div className="flex items-start gap-3">
@@ -218,7 +218,7 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-black ${
                         picked
-                          ? 'bg-[#dfb462] text-[#060a14]'
+                          ? 'bg-[#38bdf8] text-[#04111f]'
                           : 'border border-[#94b3e0]/25 bg-[#060a14] text-transparent'
                       }`}
                     >
@@ -226,7 +226,7 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
                     </span>
                   </div>
                   <div className="mt-1 flex flex-wrap gap-1">
-                    <span className="rounded bg-[#dfb462]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#f6e2b3]">
+                    <span className="rounded bg-[#38bdf8]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#e0f2fe]">
                       {tags.positionLabel}
                     </span>
                     <span className="rounded bg-[#111b30] px-1.5 py-0.5 text-[9px] font-semibold text-[#dce7f7]">
@@ -244,8 +244,8 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
                 </div>
               </div>
               <div className="mt-2.5 flex items-center justify-between border-t border-[#94b3e0]/10 pt-2 text-[10px]">
-                <span className="font-mono font-bold text-[#ebd094]">Base {formatInr(p.basePrice)}</span>
-                <span className={p.overseas ? 'font-bold text-sky-300' : 'font-bold text-[#ebd094]'}>
+                <span className="font-mono font-bold text-[#7dd3fc]">Base {formatInr(p.basePrice)}</span>
+                <span className={p.overseas ? 'font-bold text-sky-300' : 'font-bold text-[#7dd3fc]'}>
                   {p.overseas ? 'OS' : 'IN'}
                   {count > 0 ? ` • ${count} interested` : ''}
                 </span>
