@@ -1574,6 +1574,14 @@ export function hydrateRoomPool(state) {
       p.name = ref.name;
       changed = true;
     }
+    if (ref.country && p.country !== ref.country) {
+      p.country = ref.country;
+      changed = true;
+    }
+    if (typeof ref.overseas === 'boolean' && p.overseas !== ref.overseas) {
+      p.overseas = ref.overseas;
+      changed = true;
+    }
     const desiredPhoto = ref.photo || null;
     if ((p.photo || null) !== desiredPhoto) {
       p.photo = desiredPhoto;

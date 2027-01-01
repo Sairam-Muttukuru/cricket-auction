@@ -1,6 +1,6 @@
 // AUTO-GENERATED
 // Source: Cricsheet IPL ball-by-ball (1243 matches, thru 2026-05-31)
-// 479 real IPL players (302 Indian, 177 Overseas)
+// 479 real IPL players (274 Indian, 205 Overseas)
 
 export const PLAYER_SETS = [
   {
@@ -1745,8 +1745,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_th_david",
     "name": "Tim David",
-    "country": "India",
-    "overseas": false,
+    "country": "Australia",
+    "overseas": true,
     "role": "batter",
     "setId": "batters_2",
     "battingStyle": "Right-hand",
@@ -2724,8 +2724,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_se_rutherford",
     "name": "Sherfane Rutherford",
-    "country": "India",
-    "overseas": false,
+    "country": "West Indies",
+    "overseas": true,
     "role": "batter",
     "setId": "batters_4",
     "battingStyle": "Right-hand",
@@ -2812,8 +2812,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_sw_billings",
     "name": "Sam Billings",
-    "country": "India",
-    "overseas": false,
+    "country": "England",
+    "overseas": true,
     "role": "batter",
     "setId": "batters_4",
     "battingStyle": "Right-hand",
@@ -3671,8 +3671,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_jp_inglis",
     "name": "Josh Inglis",
-    "country": "India",
-    "overseas": false,
+    "country": "Australia",
+    "overseas": true,
     "role": "batter",
     "setId": "batters_5",
     "battingStyle": "Right-hand",
@@ -3907,8 +3907,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_c_connolly",
     "name": "Cooper Connolly",
-    "country": "India",
-    "overseas": false,
+    "country": "Australia",
+    "overseas": true,
     "role": "batter",
     "setId": "batters_5",
     "battingStyle": "Right-hand",
@@ -4408,8 +4408,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_sm_katich",
     "name": "Simon Katich",
-    "country": "India",
-    "overseas": false,
+    "country": "Australia",
+    "overseas": true,
     "role": "batter",
     "setId": "batters_6",
     "battingStyle": "Right-hand",
@@ -5483,8 +5483,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_rd_rickelton",
     "name": "Ryan Rickelton",
-    "country": "India",
-    "overseas": false,
+    "country": "South Africa",
+    "overseas": true,
     "role": "wicketkeeper",
     "setId": "wicketkeepers_2",
     "battingStyle": "Right-hand",
@@ -6857,8 +6857,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_ba_stokes",
     "name": "Ben Stokes",
-    "country": "India",
-    "overseas": false,
+    "country": "England",
+    "overseas": true,
     "role": "all_rounder",
     "setId": "all_rounders_2",
     "battingStyle": "Right-hand",
@@ -7126,8 +7126,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_wg_jacks",
     "name": "Will Jacks",
-    "country": "India",
-    "overseas": false,
+    "country": "England",
+    "overseas": true,
     "role": "all_rounder",
     "setId": "all_rounders_3",
     "battingStyle": "Right-hand",
@@ -8768,8 +8768,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_jo_holder",
     "name": "Jason Holder",
-    "country": "India",
-    "overseas": false,
+    "country": "West Indies",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_2",
     "battingStyle": "Right-hand",
@@ -9396,8 +9396,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_pwh_de_silva",
     "name": "Wanindu Hasaranga",
-    "country": "India",
-    "overseas": false,
+    "country": "Sri Lanka",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_3",
     "battingStyle": "Right-hand",
@@ -9694,8 +9694,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_wd_parnell",
     "name": "Wayne Parnell",
-    "country": "India",
-    "overseas": false,
+    "country": "South Africa",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_3",
     "battingStyle": "Left-hand",
@@ -9844,8 +9844,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_cj_jordan",
     "name": "Chris Jordan",
-    "country": "India",
-    "overseas": false,
+    "country": "England",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_4",
     "battingStyle": "Right-hand",
@@ -10143,8 +10143,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_e_malinga",
     "name": "Eshan Malinga",
-    "country": "India",
-    "overseas": false,
+    "country": "Sri Lanka",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_4",
     "battingStyle": "Right-hand",
@@ -10555,8 +10555,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_as_joseph",
     "name": "Alzarri Joseph",
-    "country": "India",
-    "overseas": false,
+    "country": "West Indies",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_4",
     "battingStyle": "Right-hand",
@@ -10908,8 +10908,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_rp_meredith",
     "name": "RP Meredith",
-    "country": "India",
-    "overseas": false,
+    "country": "Australia",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_5",
     "battingStyle": "Right-hand",
@@ -10967,8 +10967,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_nt_ellis",
     "name": "Nathan Ellis",
-    "country": "India",
-    "overseas": false,
+    "country": "Australia",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_5",
     "battingStyle": "Right-hand",
@@ -11027,8 +11027,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_pvd_chameera",
     "name": "Dushmantha Chameera",
-    "country": "India",
-    "overseas": false,
+    "country": "Sri Lanka",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_5",
     "battingStyle": "Right-hand",
@@ -11056,8 +11056,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_d_wiese",
     "name": "David Wiese",
-    "country": "India",
-    "overseas": false,
+    "country": "Namibia",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_5",
     "battingStyle": "Right-hand",
@@ -11175,8 +11175,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_ka_jamieson",
     "name": "Kyle Jamieson",
-    "country": "India",
-    "overseas": false,
+    "country": "New Zealand",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_5",
     "battingStyle": "Right-hand",
@@ -11205,8 +11205,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_dr_sams",
     "name": "Daniel Sams",
-    "country": "India",
-    "overseas": false,
+    "country": "Australia",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_5",
     "battingStyle": "Right-hand",
@@ -11886,8 +11886,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_am_ghazanfar",
     "name": "Allah Ghazanfar",
-    "country": "India",
-    "overseas": false,
+    "country": "Afghanistan",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_6",
     "battingStyle": "Right-hand",
@@ -11915,8 +11915,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_ya_abdulla",
     "name": "Yusuf Abdulla",
-    "country": "India",
-    "overseas": false,
+    "country": "South Africa",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_6",
     "battingStyle": "Right-hand",
@@ -12033,8 +12033,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_jds_neesham",
     "name": "Jimmy Neesham",
-    "country": "India",
-    "overseas": false,
+    "country": "New Zealand",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_6",
     "battingStyle": "Right-hand",
@@ -12121,8 +12121,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_j_little",
     "name": "Josh Little",
-    "country": "India",
-    "overseas": false,
+    "country": "Ireland",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_7",
     "battingStyle": "Right-hand",
@@ -12180,8 +12180,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_xc_bartlett",
     "name": "Xavier Bartlett",
-    "country": "India",
-    "overseas": false,
+    "country": "Australia",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_7",
     "battingStyle": "Right-hand",
@@ -12268,8 +12268,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_ts_mills",
     "name": "Tymal Mills",
-    "country": "India",
-    "overseas": false,
+    "country": "England",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_7",
     "battingStyle": "Right-hand",
@@ -12327,8 +12327,8 @@ export const T20_PLAYER_POOL = [
   {
     "id": "pl_sh_johnson",
     "name": "Spencer Johnson",
-    "country": "India",
-    "overseas": false,
+    "country": "Australia",
+    "overseas": true,
     "role": "pace_bowler",
     "setId": "pace_bowlers_7",
     "battingStyle": "Right-hand",

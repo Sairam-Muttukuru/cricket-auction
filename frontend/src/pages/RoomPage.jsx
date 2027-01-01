@@ -75,7 +75,9 @@ function PlayerProfilePills({ player, size = 'sm', className = '' }) {
 
 function PlayerThumb({ player, size = 'sm' }) {
   const dims =
-    size === 'lg'
+    size === 'xl'
+      ? 'h-16 w-14 rounded-xl'
+      : size === 'lg'
       ? 'h-12 w-12 rounded-xl'
       : size === 'md'
       ? 'h-10 w-10 rounded-xl'
@@ -84,7 +86,7 @@ function PlayerThumb({ player, size = 'sm' }) {
     <div className={`relative shrink-0 overflow-hidden border border-[#94b3e0]/22 bg-[#0b1221] shadow-md ${dims}`}>
       <PlayerPhoto
         player={player}
-        badgeSize={size === 'lg' ? 'sm' : 'sm'}
+        badgeSize={size === 'xl' ? 'md' : 'sm'}
         className="h-full w-full object-cover object-top"
       />
     </div>
@@ -321,13 +323,19 @@ function Icon({ name }) {
 
 function StatPill({ label, value, highlight = false }) {
   return (
-    <div className="rounded-xl border border-[#94b3e0]/16 bg-[#060a14]/80 px-2.5 py-2.5 text-center">
-      <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8da3c4]">
+    <div
+      className={`rounded-2xl border px-3 py-3 text-center transition sm:px-3.5 sm:py-3.5 ${
+        highlight
+          ? 'border-[#dfb462]/40 bg-gradient-to-b from-[#dfb462]/15 to-[#060a14]/85 shadow-[0_8px_24px_-12px_rgba(223,180,98,0.45)]'
+          : 'border-[#94b3e0]/18 bg-[#060a14]/80'
+      }`}
+    >
+      <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8da3c4] sm:text-[11px]">
         {label}
       </div>
       <div
-        className={`mt-1 font-mono text-sm font-extrabold tabular-nums sm:text-base ${
-          highlight ? 'text-[#ebd094]' : 'text-white'
+        className={`mt-1.5 font-mono text-base font-black tabular-nums sm:text-xl ${
+          highlight ? 'text-[#f6e2b3]' : 'text-white'
         }`}
       >
         {value}
@@ -393,7 +401,8 @@ export function RoomPage() {
   const [showEndConfirm, setShowEndConfirm] = useState(false);
   const prevCountdownRef = useRef(0);
 
-  const [activeTab, setActiveTab] = useState('teams'); // 'teams' | 'chat' | 'voice' | 'sets'
+  const [openPanel, setOpenPanel] = useState(null); // null | 'teams' | 'chat' | 'voice' | 'sets'
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
   const [chatInput, setChatInput] = useState('');
   const [showSquads, setShowSquads] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
@@ -404,9 +413,21 @@ export function RoomPage() {
 
   const wsRef = useRef(null);
   const soundRef = useRef(true);
+  const openPanelRef = useRef(null);
   const prevTickRef = useRef(999);
   const chatEndRef = useRef(null);
   const voiceHandlerRef = useRef(null);
+
+  useEffect(() => {
+    openPanelRef.current = openPanel;
+    if (openPanel === 'chat') {
+      setUnreadChatCount(0);
+    }
+  }, [openPanel]);
+
+  const togglePanel = useCallback((panelId) => {
+    setOpenPanel((prev) => (prev === panelId ? null : panelId));
+  }, []);
 
   useEffect(() => {
     soundRef.current = soundOn;
@@ -519,6 +540,9 @@ export function RoomPage() {
               ? { ...prev, chat: [...prev.chat.slice(-99), msg.message] }
               : prev
           );
+          if (openPanelRef.current !== 'chat' && msg.message.senderId !== selfId) {
+            setUnreadChatCount((c) => Math.min(99, c + 1));
+          }
           return;
         }
 
@@ -636,10 +660,10 @@ export function RoomPage() {
   }, [room, serverOffsetMs]);
 
   useEffect(() => {
-    if (activeTab === 'chat') {
+    if (openPanel === 'chat') {
       chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [room?.chat?.length, activeTab]);
+  }, [room?.chat?.length, openPanel]);
 
   // Ask name if a friend clicked a shared link directly (ZERO login!)
   if (!joinedName) {
@@ -745,9 +769,26 @@ export function RoomPage() {
 
   const copyInvite = () => {
     const shareUrl = `${window.location.origin}/room/${room.code}`;
-    navigator.clipboard?.writeText(shareUrl).catch(() => {});
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(shareUrl).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      });
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = shareUrl;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    showToast('success', '🔗 Invite link copied! Share it with your friends.');
+    setTimeout(() => setCopied(false), 2200);
   };
 
   const handleChatSubmit = (e) => {
@@ -793,9 +834,15 @@ export function RoomPage() {
             <button
               type="button"
               onClick={copyInvite}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfb462]/35 bg-[#dfb462]/10 px-2.5 py-1 font-mono text-xs font-bold tracking-widest text-[#ebd094] transition hover:bg-[#dfb462]/20"
+              title="Copy shareable room link"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-extrabold transition ${
+                copied
+                  ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                  : 'border-[#dfb462]/40 bg-[#dfb462]/12 text-[#f6e2b3] hover:bg-[#dfb462]/22'
+              }`}
             >
-              {copied ? '✓ LINK COPIED' : `CODE: ${room.code} 📋`}
+              <span>{copied ? '✓' : '🔗'}</span>
+              <span>{copied ? 'Link Copied!' : 'Share Link'}</span>
             </button>
 
             <span className="rounded-lg border border-[#94b3e0]/15 bg-[#060a14] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#b6c3d8]">
@@ -836,8 +883,63 @@ export function RoomPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Quick Voice Chat Control */}
-            {voice.joined ? (
+            {/* Compact Collapsible Panel Heading Buttons (open drawer only when clicked!) */}
+            <button
+              type="button"
+              onClick={() => togglePanel('teams')}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                openPanel === 'teams'
+                  ? 'border-[#dfb462]/55 bg-[#dfb462]/20 text-[#f6e2b3]'
+                  : 'border-[#94b3e0]/20 bg-[#060a14] text-[#cbd5e1] hover:border-[#dfb462]/40 hover:text-white'
+              }`}
+            >
+              Teams ({room.teams.length})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => togglePanel('sets')}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                openPanel === 'sets'
+                  ? 'border-[#dfb462]/55 bg-[#dfb462]/20 text-[#f6e2b3]'
+                  : 'border-[#94b3e0]/20 bg-[#060a14] text-[#cbd5e1] hover:border-[#dfb462]/40 hover:text-white'
+              }`}
+            >
+              📋 Sets
+            </button>
+
+            <button
+              type="button"
+              onClick={() => togglePanel('voice')}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                openPanel === 'voice'
+                  ? 'border-[#dfb462]/55 bg-[#dfb462]/20 text-[#f6e2b3]'
+                  : 'border-[#94b3e0]/20 bg-[#060a14] text-[#cbd5e1] hover:border-[#dfb462]/40 hover:text-white'
+              }`}
+            >
+              🎧 Voice ({room.voicePeers?.length || 0})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => togglePanel('chat')}
+              className={`relative inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                openPanel === 'chat'
+                  ? 'border-emerald-400/55 bg-emerald-500/20 text-emerald-200'
+                  : 'border-[#94b3e0]/20 bg-[#060a14] text-[#cbd5e1] hover:border-emerald-400/45 hover:text-white'
+              }`}
+            >
+              <span>💬</span>
+              <span>Chat</span>
+              {unreadChatCount > 0 && openPanel !== 'chat' && (
+                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-black leading-none text-[#04110b] shadow">
+                  {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                </span>
+              )}
+            </button>
+
+            {/* Quick Voice Mute/Leave when connected */}
+            {voice.joined && (
               <>
                 <button
                   type="button"
@@ -848,29 +950,22 @@ export function RoomPage() {
                       : 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
                   }`}
                 >
-                  {voice.muted ? '🔇 Muted' : '🎙 Mic Live'}
+                  {voice.muted ? '🔇 Muted' : '🎙 Live'}
                 </button>
                 <button
                   type="button"
                   onClick={voice.leaveVoice}
                   className="rounded-lg border border-[#94b3e0]/20 bg-[#060a14] px-2.5 py-1.5 text-xs font-semibold text-[#cbd5e1] hover:bg-white/10"
                 >
-                  Leave Voice
+                  Leave
                 </button>
               </>
-            ) : (
-              <button
-                type="button"
-                onClick={voice.joinVoice}
-                className="rounded-lg border border-[#dfb462]/35 bg-[#dfb462]/10 px-3 py-1.5 text-xs font-bold text-[#ebd094] transition hover:bg-[#dfb462]/20"
-              >
-                🎧 Join Voice ({room.voicePeers?.length || 0})
-              </button>
             )}
 
             <button
               type="button"
               onClick={() => setSoundOn((s) => !s)}
+              title={soundOn ? 'Mute auction sounds' : 'Unmute auction sounds'}
               className="rounded-lg border border-[#94b3e0]/20 bg-[#060a14] px-2.5 py-1.5 text-xs font-semibold text-[#cbd5e1]"
             >
               {soundOn ? '🔊' : '🔇'}
@@ -910,10 +1005,10 @@ export function RoomPage() {
           </div>
         )}
 
-        {/* ================== LOBBY VIEW (Pick 1 of 10 Official IPL Franchises) ================== */}
+        {/* ================== LOBBY VIEW (Full-width; Teams/Chat/Voice/Sets open as drawers) ================== */}
         {room.status === 'lobby' ? (
-          <div className="grid gap-5 lg:grid-cols-12">
-            <div className="space-y-5 lg:col-span-8">
+          <div className="space-y-5">
+            <div className="space-y-5">
               <div className="relative overflow-hidden rounded-3xl border border-[#dfb462]/28 bg-gradient-to-br from-[#0e1930]/95 via-[#091122]/95 to-[#060a14]/98 p-6 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:p-7">
                 {/* Subtle ambient top corner glows */}
                 <div className="pointer-events-none absolute -left-20 -top-20 h-60 w-60 rounded-full bg-[#dfb462]/10 blur-[90px]" />
@@ -929,8 +1024,14 @@ export function RoomPage() {
                       Choose Your Franchise
                     </h2>
                     <p className="mt-1 text-sm text-[#a6bad4]">
-                      Min <strong className="text-[#f6e2b3]">2 teams</strong>, max <strong className="text-[#f6e2b3]">10 teams</strong> to begin • Share room code{' '}
-                      <span className="rounded bg-[#dfb462]/15 px-1.5 py-0.5 font-mono font-bold text-[#f6e2b3]">{room.code}</span> with friends.
+                      Min <strong className="text-[#f6e2b3]">2 teams</strong>, max <strong className="text-[#f6e2b3]">10 teams</strong> to begin •{' '}
+                      <button
+                        type="button"
+                        onClick={copyInvite}
+                        className="font-bold text-[#f6e2b3] underline decoration-[#dfb462]/60 underline-offset-4 hover:text-white"
+                      >
+                        {copied ? '✓ Invite link copied!' : 'Copy invite link to share with friends'}
+                      </button>
                     </p>
                   </div>
                   {isAdmin && (
@@ -1164,24 +1265,6 @@ export function RoomPage() {
                 </div>
               </div>
             </div>
-
-            {/* Right Sidebar works in Lobby too (Chat + Voice!) */}
-            <div className="lg:col-span-4">
-              <RoomSidebar
-                room={room}
-                selfId={selfId}
-                isAdmin={isAdmin}
-                activeTab={activeTab === 'teams' ? 'chat' : activeTab}
-                setActiveTab={setActiveTab}
-                chatInput={chatInput}
-                setChatInput={setChatInput}
-                handleChatSubmit={handleChatSubmit}
-                chatEndRef={chatEndRef}
-                voice={voice}
-                voicePeerMap={voicePeerMap}
-                sendWs={sendWs}
-              />
-            </div>
           </div>
         ) : room.status === 'unsold_ready' ? (
           <UnsoldInterestPanel
@@ -1212,12 +1295,15 @@ export function RoomPage() {
             onOpenSquads={() => setShowSquads(true)}
           />
         ) : (
-          /* ================== LIVE / PAUSED AUCTION VIEW ================== */
-          <div className="grid gap-4 lg:grid-cols-12">
+          /* ================== LIVE / PAUSED AUCTION VIEW (Full-width Hero Stage!) ================== */
+          <div className="space-y-5">
             {/* Center Stage */}
-            <div className="space-y-4 lg:col-span-8">
-              {/* Active Player Spotlight Card */}
-              <div className="relative overflow-hidden rounded-3xl border border-[#dfb462]/30 bg-gradient-to-br from-[#0e172a] via-[#09101f] to-[#060a14] p-5 shadow-2xl sm:p-7">
+            <div className="space-y-5">
+              {/* Active Player Spotlight Card — Sweeter, Larger Broadcast Hero */}
+              <div className="relative overflow-hidden rounded-[2rem] border border-[#dfb462]/35 bg-gradient-to-br from-[#101c34] via-[#0a1222] to-[#060a14] p-6 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.92)] sm:p-8 lg:p-10">
+                {/* Ambient broadcast spotlight halos */}
+                <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#dfb462]/14 blur-[110px]" />
+                <div className="pointer-events-none absolute -bottom-24 -right-20 h-72 w-72 rounded-full bg-sky-500/12 blur-[110px]" />
                 {/* Live floating emoji reactions overlay */}
                 <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
                   {reactions.map((rx) => (
@@ -1332,17 +1418,17 @@ export function RoomPage() {
                       />
                     </div>
 
-                    {/* Player Details — Large crisp portrait & bold readable stats */}
-                    <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
-                      <div className="relative mx-auto h-60 w-48 shrink-0 overflow-hidden rounded-2xl border-2 border-[#dfb462]/55 bg-[#060a14] shadow-[0_24px_56px_-14px_rgba(0,0,0,0.9)] sm:mx-0 sm:h-64 sm:w-52">
+                    {/* Player Details — Extra-Large Broadcast Portrait & Sweet Stats */}
+                    <div className="relative mt-7 flex flex-col gap-7 sm:flex-row sm:items-center lg:gap-10">
+                      <div className="relative mx-auto h-72 w-56 shrink-0 overflow-hidden rounded-3xl border-2 border-[#dfb462]/65 bg-[#060a14] shadow-[0_28px_72px_-12px_rgba(223,180,98,0.32)] ring-4 ring-[#dfb462]/12 sm:mx-0 sm:h-80 sm:w-64 lg:h-[22rem] lg:w-[17.5rem]">
                         <PlayerPhoto
                           player={activePlayer}
                           badgeSize="lg"
                           className="h-full w-full object-cover object-top"
                         />
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#060a14]/85 to-transparent" />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#060a14]/90 to-transparent" />
                         <span
-                          className={`absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider shadow ${
+                          className={`absolute left-3 top-3 rounded-lg px-2.5 py-1 text-xs font-black uppercase tracking-wider shadow-lg ${
                             activePlayer.overseas
                               ? 'bg-[#1d4ed8]/95 text-white'
                               : 'bg-[#dfb462] text-[#060a14]'
@@ -1353,40 +1439,40 @@ export function RoomPage() {
                       </div>
 
                       <div className="flex-1 text-center sm:text-left">
-                        <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#ebd094] sm:text-sm">
+                        <div className="text-xs font-extrabold uppercase tracking-[0.24em] text-[#ebd094] sm:text-sm">
                           {PLAYER_ROLE_LABELS[activePlayer.role] || activePlayer.role} •{' '}
                           {activePlayer.country}
                         </div>
-                        <h2 className="mt-1.5 font-display text-4xl font-black tracking-tight text-white sm:text-5xl">
+                        <h2 className="mt-2 font-display text-4xl font-black tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.65)] sm:text-5xl lg:text-6xl">
                           {activePlayer.name}
                         </h2>
                         <PlayerProfilePills
                           player={activePlayer}
                           size="md"
-                          className="mt-2.5 justify-center sm:justify-start"
+                          className="mt-3 justify-center sm:justify-start"
                         />
-                        <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
-                          <span className="inline-flex items-center gap-2 rounded-xl border border-[#dfb462]/30 bg-[#060a14]/80 px-3.5 py-1.5 text-sm text-[#cbd5e1]">
+                        <div className="mt-4 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
+                          <span className="inline-flex items-center gap-2 rounded-xl border border-[#dfb462]/35 bg-[#060a14]/85 px-4 py-2 text-sm font-medium text-[#cbd5e1] shadow">
                             Base Price:{' '}
-                            <span className="font-mono font-extrabold text-[#f6e2b3]">
+                            <span className="font-mono text-base font-black text-[#f6e2b3]">
                               {formatInr(activeLot.basePrice)}
                             </span>
                           </span>
                           <span
-                            className={`rounded-xl border px-3 py-1.5 text-xs font-bold uppercase tracking-wider ${
+                            className={`rounded-xl border px-3.5 py-2 text-xs font-extrabold uppercase tracking-wider ${
                               activePlayer.overseas
-                                ? 'border-sky-400/35 bg-sky-500/15 text-sky-200'
-                                : 'border-[#dfb462]/35 bg-[#dfb462]/12 text-[#ebd094]'
+                                ? 'border-sky-400/40 bg-sky-500/15 text-sky-200'
+                                : 'border-[#dfb462]/40 bg-[#dfb462]/12 text-[#f6e2b3]'
                             }`}
                           >
-                            {activePlayer.overseas ? 'Overseas' : 'Indian'}
+                            {activePlayer.overseas ? 'Overseas Player' : 'Indian Player'}
                           </span>
                         </div>
 
                         {/* Real IPL Career Stats Strip (Cricsheet ball-by-ball) */}
                         {activePlayer.stats && activePlayer.stats.matches > 0 && (
-                          <div className="mt-4">
-                            <div className="grid grid-cols-5 gap-2">
+                          <div className="mt-5">
+                            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                               {activePlayer.role === 'pace_bowler' || activePlayer.role === 'spin_bowler' ? (
                                 <>
                                   <StatPill label="MAT" value={activePlayer.stats.matches} />
@@ -1413,7 +1499,7 @@ export function RoomPage() {
                                 </>
                               )}
                             </div>
-                            <div className="mt-2 text-[11px] text-[#7f97b8]">
+                            <div className="mt-2.5 text-xs text-[#7f97b8]">
                               Source: {activePlayer.stats.source || 'Cricsheet IPL'} • Updated {activePlayer.stats.updatedAt} • {activePlayer.stats.seasons} seasons
                             </div>
                           </div>
@@ -1421,40 +1507,40 @@ export function RoomPage() {
                       </div>
                     </div>
 
-                    {/* Current Highest Bid Box */}
+                    {/* Current Highest Bid Box — Elevated Broadcast Ticker */}
                     <div
                       key={flashKey}
-                      className={`mt-6 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#94b3e0]/16 bg-[#060a14]/80 p-5 sm:flex-row ${
+                      className={`relative mt-7 flex flex-col items-center justify-between gap-5 rounded-3xl border border-[#dfb462]/30 bg-gradient-to-r from-[#060a14]/95 via-[#0e1a32]/90 to-[#060a14]/95 p-6 shadow-[0_18px_48px_-16px_rgba(0,0,0,0.8)] sm:flex-row sm:px-8 ${
                         flashKey > 0 ? 'animate-bid-flash' : ''
                       }`}
                     >
                       <div className="text-center sm:text-left">
-                        <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8da3c4]">
+                        <div className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#8da3c4]">
                           {highestTeam ? 'Priority #1 Highest Bid' : 'Waiting for Opening Bid'}
                         </div>
-                        <div className="text-champagne mt-1 font-display text-4xl font-extrabold tabular-nums sm:text-5xl">
+                        <div className="text-champagne mt-1.5 font-display text-5xl font-black tabular-nums sm:text-6xl">
                           {formatInr(activeLot.currentBid || activeLot.basePrice)}
                         </div>
                       </div>
 
                       <div className="text-center sm:text-right">
-                        <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8da3c4]">
+                        <div className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#8da3c4]">
                           Holding Hammer
                         </div>
                         {highestTeam ? (
-                          <div className="mt-1.5 inline-flex items-center gap-2.5 rounded-xl border border-[#dfb462]/30 bg-[#111b30] px-3.5 py-2">
-                            <TeamLogo team={highestTeam} size="sm" />
+                          <div className="mt-2 inline-flex items-center gap-3 rounded-2xl border border-[#dfb462]/40 bg-[#111b30] px-4 py-2.5 shadow-lg">
+                            <TeamLogo team={highestTeam} size="md" />
                             <div className="text-left">
-                              <div className="font-display text-sm font-extrabold leading-tight text-white">
+                              <div className="font-display text-lg font-extrabold leading-tight text-white">
                                 {highestTeam.code}
                               </div>
-                              <div className="text-[11px] text-[#9fb2cc]">
+                              <div className="text-xs text-[#a6bad4]">
                                 {activeLot.highestBidderName}
                               </div>
                             </div>
                           </div>
                         ) : (
-                          <div className="mt-1.5 text-sm font-medium text-[#6f85a6]">
+                          <div className="mt-2 text-base font-semibold text-[#8da3c4]">
                             First bidder gets priority!
                           </div>
                         )}
@@ -1994,27 +2080,63 @@ export function RoomPage() {
                 </div>
               </div>
             </div>
-
-            {/* Right Tabbed Sidebar: Teams (11) | Chat | Voice | Sets */}
-            <div className="lg:col-span-4">
-              <RoomSidebar
-                room={room}
-                selfId={selfId}
-                isAdmin={isAdmin}
-                activeTab={activeTab}
-                setActiveTab={setActiveTab}
-                chatInput={chatInput}
-                setChatInput={setChatInput}
-                handleChatSubmit={handleChatSubmit}
-                chatEndRef={chatEndRef}
-                voice={voice}
-                voicePeerMap={voicePeerMap}
-                sendWs={sendWs}
-              />
-            </div>
           </div>
         )}
       </div>
+
+      {/* Collapsible Slide-Over Drawer (Teams / Chat / Voice / Sets) — opens ONLY on click! */}
+      {openPanel && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <button
+            type="button"
+            aria-label="Close drawer backdrop"
+            onClick={() => setOpenPanel(null)}
+            className="flex-1 bg-[#02050c]/60 backdrop-blur-[2px]"
+          />
+          <div
+            className={`relative z-10 flex h-full w-full flex-col border-l border-[#dfb462]/25 bg-[#080f1d]/98 shadow-[-24px_0_80px_rgba(0,0,0,0.85)] backdrop-blur-xl ${
+              openPanel === 'sets' ? 'sm:w-[520px]' : 'sm:w-[420px]'
+            }`}
+          >
+            <RoomSidebar
+              room={room}
+              selfId={selfId}
+              isAdmin={isAdmin}
+              activeTab={openPanel}
+              setActiveTab={setOpenPanel}
+              onClose={() => setOpenPanel(null)}
+              unreadChatCount={unreadChatCount}
+              chatInput={chatInput}
+              setChatInput={setChatInput}
+              handleChatSubmit={handleChatSubmit}
+              chatEndRef={chatEndRef}
+              voice={voice}
+              voicePeerMap={voicePeerMap}
+              sendWs={sendWs}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* WhatsApp-Style Floating Chat Emoji Button with Unread Message Badge */}
+      <button
+        type="button"
+        onClick={() => togglePanel('chat')}
+        aria-label={openPanel === 'chat' ? 'Close chat' : 'Open room chat'}
+        title={openPanel === 'chat' ? 'Close chat' : 'Open room chat'}
+        className={`fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full border-2 text-2xl shadow-[0_14px_38px_-6px_rgba(0,0,0,0.75)] transition-all duration-200 hover:scale-105 active:scale-95 ${
+          openPanel === 'chat'
+            ? 'border-white/30 bg-[#1e293b] text-white'
+            : 'border-emerald-300/60 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-[0_12px_36px_-8px_rgba(16,185,129,0.65)]'
+        }`}
+      >
+        <span>{openPanel === 'chat' ? '✕' : '💬'}</span>
+        {unreadChatCount > 0 && openPanel !== 'chat' && (
+          <span className="absolute -right-1 -top-1 flex h-6 min-w-[24px] items-center justify-center rounded-full border-2 border-[#060a14] bg-rose-500 px-1.5 text-[11px] font-black leading-none text-white shadow-lg">
+            {unreadChatCount > 99 ? '99+' : unreadChatCount}
+          </span>
+        )}
+      </button>
 
       {/* 5-4-3-2-1-GO! Dramatic Resume Countdown Overlay */}
       {room.status === 'countdown' && (
@@ -2318,6 +2440,8 @@ function RoomSidebar({
   isAdmin,
   activeTab,
   setActiveTab,
+  onClose,
+  unreadChatCount = 0,
   chatInput,
   setChatInput,
   handleChatSubmit,
@@ -2331,29 +2455,47 @@ function RoomSidebar({
   const [expandedPlayerId, setExpandedPlayerId] = useState(null);
 
   const tabs = [
-    { id: 'teams', label: 'Teams (10)' },
-    { id: 'chat', label: 'Chat' },
+    { id: 'teams', label: `Teams (${room.teams.length})` },
+    { id: 'chat', label: '💬 Chat', badge: unreadChatCount },
     { id: 'voice', label: `Voice (${room.voicePeers?.length || 0})` },
     { id: 'sets', label: 'Sets' },
   ];
 
   return (
-    <div className="flex h-[680px] flex-col overflow-hidden rounded-3xl border border-[#94b3e0]/15 bg-[#0b1221]/85 backdrop-blur-xl">
-      <div className="grid grid-cols-4 border-b border-[#94b3e0]/12 bg-[#060a14]/60 p-1.5">
-        {tabs.map((tab) => (
+    <div className="flex h-full flex-col overflow-hidden bg-[#0b1221]/95">
+      <div className="flex items-center gap-1.5 border-b border-[#94b3e0]/14 bg-[#060a14]/85 px-2.5 py-2.5">
+        <div className="grid flex-1 grid-cols-4 gap-1">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative inline-flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-bold transition ${
+                activeTab === tab.id
+                  ? 'bg-[#dfb462]/22 text-[#f6e2b3]'
+                  : 'text-[#8da3c4] hover:bg-white/[0.04] hover:text-white'
+              }`}
+            >
+              <span>{tab.label}</span>
+              {tab.badge > 0 && activeTab !== tab.id && (
+                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-black text-[#04110b]">
+                  {tab.badge > 9 ? '9+' : tab.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        {onClose && (
           <button
-            key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`rounded-xl py-2 text-[11px] font-bold transition ${
-              activeTab === tab.id
-                ? 'bg-[#dfb462]/20 text-[#f6e2b3]'
-                : 'text-[#8da3c4] hover:text-white'
-            }`}
+            onClick={onClose}
+            aria-label="Close panel"
+            title="Close panel"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#94b3e0]/20 bg-[#0b1221] text-sm font-black text-[#cbd5e1] transition hover:border-rose-400/50 hover:bg-rose-500/15 hover:text-rose-200"
           >
-            {tab.label}
+            ✕
           </button>
-        ))}
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-3.5">
@@ -2676,99 +2818,102 @@ function RoomSidebar({
                               onClick={() =>
                                 setExpandedPlayerId(isPlayerOpen ? null : p.id)
                               }
-                              className="flex w-full items-center justify-between gap-2.5 p-2.5 text-left"
+                              className="flex w-full items-center justify-between gap-3 p-3 text-left"
                             >
-                              <div className="flex min-w-0 items-center gap-3">
-                                <PlayerThumb player={p} size="lg" />
+                              <div className="flex min-w-0 items-center gap-3.5">
+                                <PlayerThumb player={p} size="xl" />
                                 <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5">
+                                  <div className="flex items-center gap-2">
                                     <span
-                                      className={`truncate text-sm font-extrabold ${
+                                      className={`truncate text-base font-extrabold ${
                                         p.status === 'sold' ? 'text-emerald-200 line-through' : 'text-white'
                                       }`}
                                     >
                                       {p.name}
                                     </span>
                                     <span
-                                      className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase ${
                                         p.overseas
-                                          ? 'bg-sky-500/20 text-sky-300'
-                                          : 'bg-[#dfb462]/18 text-[#ebd094]'
+                                          ? 'bg-sky-500/25 text-sky-200'
+                                          : 'bg-[#dfb462]/20 text-[#f6e2b3]'
                                       }`}
                                     >
                                       {p.overseas ? 'OS' : 'IN'}
                                     </span>
                                   </div>
-                                  <div className="mt-0.5 truncate text-[11px] font-medium text-[#9fb2cc]">
+                                  <div className="mt-1 truncate text-xs font-medium text-[#b6c3d8]">
                                     {(() => {
                                       const tags = getPlayerProfileTags(p);
                                       const styleTag =
                                         p.role === 'pace_bowler' || p.role === 'spin_bowler'
                                           ? tags.bowlingLabel || tags.handLabel
                                           : tags.handLabel;
-                                      return `${tags.positionLabel} • ${styleTag} • ${formatMiniStat(p)}`;
+                                      return `${tags.positionLabel} • ${styleTag}`;
                                     })()}
+                                  </div>
+                                  <div className="mt-0.5 truncate text-xs font-semibold text-[#8da3c4]">
+                                    {formatMiniStat(p)}
                                   </div>
                                 </div>
                               </div>
 
                               <div className="flex shrink-0 items-center gap-2 text-right">
                                 {p.status === 'live' ? (
-                                  <span className="rounded-md bg-[#dfb462] px-2 py-1 text-[10px] font-black uppercase text-[#060a14]">
+                                  <span className="rounded-lg bg-[#dfb462] px-2.5 py-1 text-[10px] font-black uppercase text-[#060a14]">
                                     LIVE
                                   </span>
                                 ) : p.status === 'sold' ? (
-                                  <span className="font-mono text-xs font-extrabold text-emerald-300">
+                                  <span className="font-mono text-sm font-black text-emerald-300">
                                     {formatInr(p.soldPrice || p.basePrice)}
                                   </span>
                                 ) : p.status === 'passed' || p.status === 'unsold' ? (
-                                  <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[9px] font-bold uppercase text-slate-300">
+                                  <span className="rounded-lg bg-slate-800 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-300">
                                     {p.status}
                                   </span>
                                 ) : (
-                                  <span className="font-mono text-xs font-extrabold text-[#ebd094]">
+                                  <span className="font-mono text-sm font-black text-[#f6e2b3]">
                                     {formatInr(p.basePrice)}
                                   </span>
                                 )}
-                                <span className="text-[10px] text-[#8da3c4]">
+                                <span className="text-xs text-[#8da3c4]">
                                   {isPlayerOpen ? '▴' : '▾'}
                                 </span>
                               </div>
                             </button>
 
-                            {/* Expanded Big-Photo + Full IPL Career Stats Dropdown */}
+                            {/* Expanded Extra-Large Photo + Full IPL Career Stats Dropdown */}
                             {isPlayerOpen && (
-                              <div className="border-t border-[#94b3e0]/12 bg-[#060a14]/90 p-3">
-                                <div className="flex items-start gap-3">
-                                  <div className="relative h-28 w-24 shrink-0 overflow-hidden rounded-xl border border-[#dfb462]/45 bg-[#0b1221] shadow-lg">
+                              <div className="border-t border-[#94b3e0]/14 bg-[#060a14]/92 p-4">
+                                <div className="flex items-start gap-4">
+                                  <div className="relative h-36 w-28 shrink-0 overflow-hidden rounded-2xl border-2 border-[#dfb462]/50 bg-[#0b1221] shadow-xl">
                                     <PlayerPhoto
                                       player={p}
-                                      badgeSize="md"
+                                      badgeSize="lg"
                                       className="h-full w-full object-cover object-top"
                                     />
                                   </div>
 
-                                  <div className="min-w-0 flex-1 space-y-1.5">
-                                    <div className="text-[11px] font-bold text-white">
+                                  <div className="min-w-0 flex-1 space-y-2">
+                                    <div className="text-sm font-extrabold text-white">
                                       {p.country} • {PLAYER_ROLE_LABELS[p.role] || p.role}
                                     </div>
-                                    <PlayerProfilePills player={p} size="sm" className="pt-0.5" />
-                                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                                      <span className="rounded-md border border-[#dfb462]/30 bg-[#dfb462]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#f6e2b3]">
+                                    <PlayerProfilePills player={p} size="md" className="pt-0.5" />
+                                    <div className="flex flex-wrap gap-2 pt-0.5">
+                                      <span className="rounded-lg border border-[#dfb462]/35 bg-[#dfb462]/12 px-2.5 py-1 font-mono text-xs font-black text-[#f6e2b3]">
                                         Base {formatInr(p.basePrice)}
                                       </span>
                                       <span
-                                        className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                        className={`rounded-lg px-2.5 py-1 text-xs font-bold uppercase ${
                                           p.overseas
-                                            ? 'bg-sky-500/20 text-sky-300'
-                                            : 'bg-[#111b30] text-[#ebd094]'
+                                            ? 'bg-sky-500/20 text-sky-200'
+                                            : 'bg-[#111b30] text-[#f6e2b3]'
                                         }`}
                                       >
                                         {p.overseas ? 'Overseas' : 'Indian'}
                                       </span>
                                     </div>
                                     {p.status === 'sold' && p.soldToTeamId && (
-                                      <div className="text-[10px] font-semibold text-emerald-300">
+                                      <div className="text-xs font-bold text-emerald-300">
                                         Sold for {formatInr(p.soldPrice)}
                                       </div>
                                     )}
@@ -2776,74 +2921,74 @@ function RoomSidebar({
                                 </div>
 
                                 {ps.matches > 0 && (
-                                  <div className="mt-3 grid grid-cols-5 gap-1.5">
+                                  <div className="mt-3.5 grid grid-cols-5 gap-2">
                                     {isBowler ? (
                                       <>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">MAT</div>
-                                          <div className="font-mono text-xs font-extrabold text-white">{ps.matches}</div>
+                                        <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">MAT</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.matches}</div>
                                         </div>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">WKTS</div>
-                                          <div className="font-mono text-xs font-extrabold text-[#ebd094]">{ps.wickets}</div>
+                                        <div className="rounded-xl border border-[#dfb462]/25 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">WKTS</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-[#f6e2b3]">{ps.wickets}</div>
                                         </div>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">ECON</div>
-                                          <div className="font-mono text-xs font-extrabold text-white">{ps.economy}</div>
+                                        <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">ECON</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.economy}</div>
                                         </div>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">AVG</div>
-                                          <div className="font-mono text-xs font-extrabold text-white">{ps.bowlingAverage || '-'}</div>
+                                        <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">AVG</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.bowlingAverage || '-'}</div>
                                         </div>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">BEST</div>
-                                          <div className="font-mono text-xs font-extrabold text-white">{ps.bestBowling || '-'}</div>
+                                        <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">BEST</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.bestBowling || '-'}</div>
                                         </div>
                                       </>
                                     ) : isAllRounder ? (
                                       <>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">MAT</div>
-                                          <div className="font-mono text-xs font-extrabold text-white">{ps.matches}</div>
+                                        <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">MAT</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.matches}</div>
                                         </div>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">RUNS</div>
-                                          <div className="font-mono text-xs font-extrabold text-[#ebd094]">{Number(ps.runs).toLocaleString('en-IN')}</div>
+                                        <div className="rounded-xl border border-[#dfb462]/25 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">RUNS</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-[#f6e2b3]">{Number(ps.runs).toLocaleString('en-IN')}</div>
                                         </div>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">SR</div>
-                                          <div className="font-mono text-xs font-extrabold text-white">{ps.strikeRate}</div>
+                                        <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">SR</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.strikeRate}</div>
                                         </div>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">WKTS</div>
-                                          <div className="font-mono text-xs font-extrabold text-[#ebd094]">{ps.wickets}</div>
+                                        <div className="rounded-xl border border-[#dfb462]/25 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">WKTS</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-[#f6e2b3]">{ps.wickets}</div>
                                         </div>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">ECON</div>
-                                          <div className="font-mono text-xs font-extrabold text-white">{ps.economy || '-'}</div>
+                                        <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">ECON</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.economy || '-'}</div>
                                         </div>
                                       </>
                                     ) : (
                                       <>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">MAT</div>
-                                          <div className="font-mono text-xs font-extrabold text-white">{ps.matches}</div>
+                                        <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">MAT</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.matches}</div>
                                         </div>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">RUNS</div>
-                                          <div className="font-mono text-xs font-extrabold text-[#ebd094]">{Number(ps.runs).toLocaleString('en-IN')}</div>
+                                        <div className="rounded-xl border border-[#dfb462]/25 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">RUNS</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-[#f6e2b3]">{Number(ps.runs).toLocaleString('en-IN')}</div>
                                         </div>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">AVG</div>
-                                          <div className="font-mono text-xs font-extrabold text-white">{ps.average}</div>
+                                        <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">AVG</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.average}</div>
                                         </div>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">SR</div>
-                                          <div className="font-mono text-xs font-extrabold text-white">{ps.strikeRate}</div>
+                                        <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">SR</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.strikeRate}</div>
                                         </div>
-                                        <div className="rounded-lg bg-[#0b1221] p-1.5 text-center">
-                                          <div className="text-[8px] font-bold text-[#7f97b8]">50/100</div>
-                                          <div className="font-mono text-xs font-extrabold text-white">{ps.fifties}/{ps.hundreds}</div>
+                                        <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
+                                          <div className="text-[9px] font-bold text-[#7f97b8]">50/100</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.fifties}/{ps.hundreds}</div>
                                         </div>
                                       </>
                                     )}
@@ -2856,7 +3001,7 @@ function RoomSidebar({
                                     onClick={() =>
                                       sendWs({ type: 'admin:nominate', playerId: p.id })
                                     }
-                                    className="mt-2.5 w-full rounded-lg bg-gradient-to-r from-[#f6e2b3] to-[#c8963e] py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0b1221] transition hover:brightness-105"
+                                    className="mt-3 w-full rounded-xl bg-gradient-to-r from-[#f6e2b3] to-[#c8963e] py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#0b1221] shadow-lg transition hover:brightness-105"
                                   >
                                     Open for Bidding →
                                   </button>
