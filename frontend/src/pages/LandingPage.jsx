@@ -2,29 +2,24 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 const LEGENDS = [
-  { rank: '01', name: 'Sachin', full: 'Sachin Tendulkar', title: 'Master Blaster', role: 'IND', photo: '/images/legends/sachin.jpg' },
-  { rank: '02', name: 'Dhoni', full: 'MS Dhoni', title: 'Captain Cool', role: 'IND', photo: '/images/legends/dhoni.jpg' },
-  { rank: '03', name: 'Kohli', full: 'Virat Kohli', title: 'The King', role: 'IND', photo: '/images/virat.jpg' },
-  { rank: '04', name: 'Ponting', full: 'Ricky Ponting', title: 'Punter', role: 'AUS', photo: '/images/legends/ponting.jpg' },
-  { rank: '05', name: 'Warne', full: 'Shane Warne', title: 'Spin King', role: 'AUS', photo: '/images/legends/warne.jpg' },
+  { rank: 'A', num: '1', name: 'Sachin', full: 'Sachin Tendulkar', title: 'Master Blaster', role: 'IND', suit: '♠', suitRed: false, photo: '/images/legends/sachin.jpg' },
+  { rank: '2', num: '2', name: 'Dhoni', full: 'MS Dhoni', title: 'Captain Cool', role: 'IND', suit: '♦', suitRed: true, photo: '/images/legends/dhoni.jpg' },
+  { rank: '3', num: '3', name: 'Kohli', full: 'Virat Kohli', title: 'The King', role: 'IND', suit: '♠', suitRed: false, photo: '/images/virat.jpg' },
+  { rank: '4', num: '4', name: 'Ponting', full: 'Ricky Ponting', title: 'Punter', role: 'AUS', suit: '♥', suitRed: true, photo: '/images/legends/ponting.jpg' },
+  { rank: '5', num: '5', name: 'Warne', full: 'Shane Warne', title: 'Spin King', role: 'AUS', suit: '♣', suitRed: false, photo: '/images/legends/warne.jpg' },
 ];
 
-/**
- * Returns the circular signed offset from `activeIdx` (-2, -1, 0, +1, +2)
- * so the 5 legends always form a balanced, symmetric fanned deck of cards!
- */
-function getDeckOffset(idx, activeIdx, total) {
-  let diff = idx - activeIdx;
-  if (diff > total / 2) diff -= total;
-  if (diff < -total / 2) diff += total;
-  return diff;
-}
+// Exact bottom-pivoted playing-card fan angles matching a hand-held deck (A -> 2 -> 3 -> 4 -> 5!)
+const FAN_ANGLES = [-22, -11, 0, 11, 22];
+const FAN_X = [-78, -38, 2, 42, 82];
+const FAN_Y = [10, 4, 0, 4, 12];
 
 export function LandingPage() {
-  const [activeIdx, setActiveIdx] = useState(2);
+  // Default front card is #5 (rightmost card completely visible on top — exact hand-fan layout!)
+  const [activeIdx, setActiveIdx] = useState(4);
   const [paused, setPaused] = useState(false);
 
-  // Smooth auto-shuffle across the 5-card deck every 7 seconds (pauses on hover)
+  // Smoothly cycle which card pops to the front every 7 seconds (pauses on hover)
   useEffect(() => {
     if (paused) return;
     const id = setInterval(() => {
@@ -37,7 +32,7 @@ export function LandingPage() {
     <section className="relative flex min-h-screen flex-1 flex-col justify-center overflow-hidden pt-[70px]">
       {/* Main Split Editorial Hero */}
       <div className="relative mx-auto grid w-full max-w-7xl flex-1 items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:py-10">
-        {/* LEFT — Warm Sunset Ember & Crimson Palette matched directly to the stadium sky & red ball! */}
+        {/* LEFT — Sunset Ember & Cherry Crimson Headline matched to the sunset sky & red leather ball */}
         <div className="text-center lg:col-span-5 lg:text-left">
           <div className="anim-rise anim-delay-1 inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.26em] text-orange-300">
             <span className="h-[1px] w-7 bg-gradient-to-r from-orange-400 to-rose-300" />
@@ -70,110 +65,112 @@ export function LandingPage() {
           </div>
         </div>
 
-        {/* RIGHT — Individual Fanned 3D Deck of 5 Legend Cards (NO outer container box!) */}
+        {/* RIGHT — Authentic Hand-Held Pivoted Playing-Card Fan (bottom-center pivot, crisp white borders, peeking corner indices!) */}
         <div
-          className="relative flex h-[360px] items-center justify-center sm:h-[420px] lg:col-span-7 lg:-mt-20 lg:h-[450px]"
+          className="relative flex h-[380px] items-end justify-center pb-8 sm:h-[430px] lg:col-span-7 lg:-mt-16 lg:h-[470px]"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
-          {LEGENDS.map((p, idx) => {
-            const offset = getDeckOffset(idx, activeIdx, LEGENDS.length);
-            const abs = Math.abs(offset);
-            const isActive = offset === 0;
+          <div className="relative h-[310px] w-[220px] sm:h-[355px] sm:w-[250px] lg:h-[385px] lg:w-[272px]">
+            {LEGENDS.map((p, idx) => {
+              const isActive = idx === activeIdx;
+              const angle = FAN_ANGLES[idx];
+              const tx = FAN_X[idx];
+              const ty = FAN_Y[idx];
 
-            // True hand-held fanned deck geometry
-            const translateX = offset * 102; // fanned horizontal spread
-            const translateY = abs === 0 ? -12 : abs === 1 ? 16 : 44; // subtle arc
-            const rotateDeg = offset * 7.5; // natural fan angle
-            const scale = isActive ? 1.05 : abs === 1 ? 0.9 : 0.78;
-            const zIndex = 30 - abs * 10;
+              // Natural left-to-right hand stacking (1..5), lifting the selected card cleanly forward!
+              const zIndex = isActive ? 40 : 10 + idx;
+              const liftY = isActive ? ty - 28 : ty;
+              const scale = isActive ? 1.06 : 1;
 
-            return (
-              <div
-                key={p.full}
-                className="anim-card-deal absolute"
-                style={{
-                  zIndex,
-                  animationDelay: `${120 + idx * 110}ms`,
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setActiveIdx(idx)}
-                  onFocus={() => setActiveIdx(idx)}
-                  className="group relative h-[285px] w-[198px] overflow-hidden rounded-[22px] border text-left transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[340px] sm:w-[235px] lg:h-[372px] lg:w-[258px]"
+              return (
+                <div
+                  key={p.full}
+                  className="anim-card-deal absolute inset-0"
                   style={{
-                    transform: `translate3d(${translateX}px, ${translateY}px, 0) rotate(${rotateDeg}deg) scale(${scale})`,
-                    borderColor: isActive ? 'rgba(251, 146, 60, 0.85)' : 'rgba(255, 237, 213, 0.22)',
-                    boxShadow: isActive
-                      ? '0 34px 72px -16px rgba(0, 0, 0, 0.9), 0 0 38px -8px rgba(249, 115, 22, 0.55)'
-                      : '0 24px 48px -18px rgba(0, 0, 0, 0.85)',
-                    backgroundColor: '#120d14',
+                    zIndex,
+                    transformOrigin: '50% 108%',
+                    animationDelay: `${100 + idx * 120}ms`,
                   }}
                 >
-                  <img
-                    src={p.photo}
-                    alt={p.full}
-                    className={`h-full w-full object-cover object-[center_18%] transition-all duration-700 ease-out ${
-                      isActive
-                        ? 'grayscale-0 brightness-[0.98] contrast-[1.06] saturate-[1.08]'
-                        : 'grayscale-[45%] brightness-[0.68] contrast-[1.08] group-hover:grayscale-0 group-hover:brightness-[0.88]'
-                    }`}
-                  />
-
-                  {/* Warm twilight bottom vignette blending straight into the sunset stadium */}
-                  <div
-                    className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
-                      isActive
-                        ? 'bg-gradient-to-t from-[#12090d]/95 via-[#12090d]/18 to-transparent'
-                        : 'bg-gradient-to-t from-[#0e0a10]/92 via-[#0e0a10]/38 to-[#0e0a10]/20'
-                    }`}
-                  />
-
-                  {/* Subtle top ember rim on the front active card */}
-                  {isActive && (
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#ffedd5] via-[#fb923c] to-[#dc2626]" />
-                  )}
-
-                  {/* Trading-card corner rank pill */}
-                  <span
-                    className={`pointer-events-none absolute left-3 top-3 rounded-lg border px-2 py-0.5 font-mono text-[10px] font-black tracking-[0.16em] backdrop-blur-md transition-colors ${
-                      isActive
-                        ? 'border-orange-300/60 bg-orange-500/25 text-orange-100'
-                        : 'border-white/15 bg-black/45 text-white/65'
-                    }`}
+                  <button
+                    type="button"
+                    onClick={() => setActiveIdx(idx)}
+                    onMouseEnter={() => setActiveIdx(idx)}
+                    onFocus={() => setActiveIdx(idx)}
+                    className="group relative h-full w-full overflow-hidden rounded-[18px] border-[3px] bg-[#161015] text-left transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style={{
+                      transformOrigin: '50% 108%',
+                      transform: `translate3d(${tx}px, ${liftY}px, 0) rotate(${angle}deg) scale(${scale})`,
+                      borderColor: isActive ? '#fff7ed' : '#f1e7dc',
+                      boxShadow: isActive
+                        ? '-8px 24px 48px -10px rgba(0, 0, 0, 0.92), 0 0 32px -4px rgba(249, 115, 22, 0.55)'
+                        : '-6px 14px 30px -8px rgba(0, 0, 0, 0.82)',
+                    }}
                   >
-                    #{p.rank}
-                  </span>
+                    {/* Inner playing-card photo frame */}
+                    <img
+                      src={p.photo}
+                      alt={p.full}
+                      className={`h-full w-full object-cover object-[center_18%] transition-all duration-500 ${
+                        isActive
+                          ? 'brightness-[1] contrast-[1.05] saturate-[1.08]'
+                          : 'brightness-[0.82] contrast-[1.06] saturate-[0.9] group-hover:brightness-[0.98]'
+                      }`}
+                    />
 
-                  {/* Card footer label */}
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-orange-300">
-                      <span>{p.role}</span>
-                      <span className="h-1 w-1 rounded-full bg-orange-400" />
-                      <span className="truncate">{p.title}</span>
-                    </div>
-                    <div className="mt-0.5 truncate font-display text-xl font-black text-[#fff7ed] drop-shadow sm:text-2xl">
-                      {isActive ? p.full : p.name}
+                    {/* Soft warm bottom scrim so name pops */}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#12090d]/95 via-[#12090d]/45 to-transparent" />
+
+                    {/* Classic Playing-Card Top-Left Index Badge (peeks out along every fanned card edge!) */}
+                    <div
+                      className="pointer-events-none absolute left-2 top-2 flex flex-col items-center rounded-lg bg-[#fff7ed] px-1.5 py-1 leading-none shadow-md"
+                      style={{ color: p.suitRed ? '#dc2626' : '#111827' }}
+                    >
+                      <span className="font-display text-base font-black leading-none">
+                        {p.rank}
+                      </span>
+                      <span className="mt-0.5 text-[11px] leading-none">{p.suit}</span>
                     </div>
 
-                    {/* Auto-cycle hairline progress on active card */}
-                    {isActive && (
-                      <div className="mt-2 h-[2px] w-full overflow-hidden rounded-full bg-white/15">
-                        <div
-                          key={`prog-${activeIdx}-${paused}`}
-                          className={`h-full w-full bg-gradient-to-r from-orange-300 to-red-500 ${
-                            paused ? 'opacity-90' : 'anim-progress'
-                          }`}
-                          style={{ animationDuration: '7000ms' }}
-                        />
+                    {/* Classic Playing-Card Bottom-Right Mini Index */}
+                    <div
+                      className="pointer-events-none absolute right-2 top-2 flex flex-col items-center rounded-lg bg-[#fff7ed]/90 px-1.5 py-0.5 leading-none opacity-85 shadow"
+                      style={{ color: p.suitRed ? '#dc2626' : '#111827' }}
+                    >
+                      <span className="font-display text-xs font-black leading-none">
+                        {p.rank}
+                      </span>
+                      <span className="text-[9px] leading-none">{p.suit}</span>
+                    </div>
+
+                    {/* Player Caption */}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3.5">
+                      <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-orange-300">
+                        <span>{p.role}</span>
+                        <span className="h-1 w-1 rounded-full bg-orange-400" />
+                        <span className="truncate">{p.title}</span>
                       </div>
-                    )}
-                  </div>
-                </button>
-              </div>
-            );
-          })}
+                      <div className="mt-0.5 truncate font-display text-xl font-black text-[#fff7ed] drop-shadow sm:text-2xl">
+                        {p.full}
+                      </div>
+                      {isActive && (
+                        <div className="mt-2 h-[2px] w-full overflow-hidden rounded-full bg-white/20">
+                          <div
+                            key={`prog-${activeIdx}-${paused}`}
+                            className={`h-full w-full bg-gradient-to-r from-orange-300 to-red-500 ${
+                              paused ? 'opacity-90' : 'anim-progress'
+                            }`}
+                            style={{ animationDuration: '7000ms' }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>
