@@ -431,11 +431,15 @@ export function RoomPage() {
   const [timeLeftSec, setTimeLeftSec] = useState(0);
   const [nextInSec, setNextInSec] = useState(0);
   const [countdownSec, setCountdownSec] = useState(0);
+  const [countdownMsLeft, setCountdownMsLeft] = useState(0);
+  const [showGoFlash, setShowGoFlash] = useState(false);
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
   const [showRenameModal, setShowRenameModal] = useState(false);
   const [renameValue, setRenameValue] = useState(getSavedDisplayName());
   const [showEndConfirm, setShowEndConfirm] = useState(false);
   const prevCountdownRef = useRef(0);
+  const prevRoomStatusRef = useRef(null);
+  const goFlashTimerRef = useRef(null);
 
   const [openPanel, setOpenPanel] = useState(null); // null | 'teams' | 'chat' | 'voice' | 'sets'
   const [unreadChatCount, setUnreadChatCount] = useState(0);
@@ -655,14 +659,23 @@ export function RoomPage() {
     };
   }, [joinedName, roomCode, selfId, navigate, showToast]);
 
-  // Smooth server-synced countdown timer (for active lot AND auto-next countdown!)
+  // Smooth server-synced countdown timer (for active lot, auto-next, AND 5-4-3-2-1-GO!)
   useEffect(() => {
     if (!room) {
       setTimeLeftSec(0);
       setNextInSec(0);
       setCountdownSec(0);
+      setCountdownMsLeft(0);
       return;
     }
+
+    // Trigger an energetic 850ms "GO!" explosion whenever status transitions countdown -> live!
+    if (prevRoomStatusRef.current === 'countdown' && room.status === 'live') {
+      setShowGoFlash(true);
+      if (goFlashTimerRef.current) clearTimeout(goFlashTimerRef.current);
+      goFlashTimerRef.current = setTimeout(() => setShowGoFlash(false), 850);
+    }
+    prevRoomStatusRef.current = room.status;
 
     const updateClock = () => {
       const serverNow = Date.now() + serverOffsetMs;
@@ -670,6 +683,7 @@ export function RoomPage() {
       if (room.status === 'countdown' && typeof room.countdownEndsAtMs === 'number') {
         const ms = Math.max(0, room.countdownEndsAtMs - serverNow);
         const secs = Math.ceil(ms / 1000);
+        setCountdownMsLeft(ms);
         setCountdownSec(secs);
         if (secs > 0 && secs !== prevCountdownRef.current && soundRef.current) {
           playWarningTick();
@@ -678,6 +692,7 @@ export function RoomPage() {
         return;
       } else {
         setCountdownSec(0);
+        setCountdownMsLeft(0);
         prevCountdownRef.current = 0;
       }
 
@@ -1052,6 +1067,77 @@ export function RoomPage() {
         {voice.error && (
           <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-2 text-xs text-rose-200">
             {voice.error}
+          </div>
+        )}
+
+        {/* Inline Paused / Offline Player Ready-Gate Banner (never covers player face or chat button!) */}
+        {room.status === 'paused' && (
+          <div className="overflow-hidden rounded-2xl border border-amber-400/50 bg-gradient-to-r from-[#1a1508]/95 via-[#0d1629]/95 to-[#0a1222]/95 p-4 shadow-[0_14px_40px_-14px_rgba(245,158,11,0.35)] backdrop-blur-xl">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-amber-300">
+                  {room.pauseReason === 'offline' ? '⚠️ Player Offline — Bidding Paused' : '⏸ Auction Paused'}
+                </div>
+                <div className="mt-0.5 text-sm font-bold text-white">
+                  {room.pauseReason === 'offline'
+                    ? 'Waiting for everyone to reconnect and click Ready to start the 5 → 4 → 3 → 2 → 1 → GO! countdown.'
+                    : 'Click Ready when set, or Admin can resume with a 5 → 4 → 3 → 2 → 1 → GO! countdown.'}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {myTeam && (() => {
+                  const isRdy = (room.resumeReadyIds || []).includes(selfId);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => sendWs({ type: 'resume:ready', ready: !isRdy })}
+                      className={`rounded-xl px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition ${
+                        isRdy
+                          ? 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                          : 'btn-sheen bg-gradient-to-r from-[#fde68a] to-[#f59e0b] text-[#070b12]'
+                      }`}
+                    >
+                      {isRdy ? '✓ Ready!' : "I'm Ready"}
+                    </button>
+                  );
+                })()}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => sendWs({ type: 'admin:resume' })}
+                    className="rounded-xl border border-sky-400/45 bg-sky-500/18 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-sky-200 transition hover:bg-sky-500/28"
+                  >
+                    Start 5-4-3-2-1-GO →
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2 border-t border-white/10 pt-2.5">
+              {participatingTeams.map((t) => {
+                const owner = room.participants.find((p) => p.id === t.ownerId);
+                const online = Boolean(owner?.online);
+                const ready = (room.resumeReadyIds || []).includes(t.ownerId);
+                return (
+                  <span
+                    key={t.id}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+                      !online
+                        ? 'border-rose-400/45 bg-rose-500/15 text-rose-200'
+                        : ready
+                        ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                        : 'border-white/15 bg-white/[0.05] text-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        !online ? 'bg-rose-400 animate-ping' : ready ? 'bg-emerald-400' : 'bg-amber-300'
+                      }`}
+                    />
+                    {t.code} • {!online ? 'Offline' : ready ? 'Ready ✓' : 'Waiting'}
+                  </span>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -2188,96 +2274,150 @@ export function RoomPage() {
         )}
       </button>
 
-      {/* 5-4-3-2-1-GO! Dramatic Resume Countdown Overlay */}
-      {room.status === 'countdown' && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#040812]/80 backdrop-blur-md">
-          <div className="text-center">
-            <div className="text-xs font-extrabold uppercase tracking-[0.35em] text-amber-300">
-              All Teams Ready • Bidding Resumes In
-            </div>
-            <div
-              key={countdownSec}
-              className="anim-sold-burst mt-3 font-display text-[130px] font-black leading-none text-white drop-shadow-[0_0_45px_rgba(251,191,36,0.65)] sm:text-[180px]"
-            >
-              {countdownSec > 0 ? Math.min(5, countdownSec) : 'GO!'}
-            </div>
-            <div className="mt-2 font-display text-2xl font-bold uppercase tracking-[0.25em] text-amber-300">
-              {countdownSec > 0 ? 'Get your paddles ready!' : 'Bidding is LIVE!'}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Epic Broadcast 5 → 4 → 3 → 2 → 1 → GO! Animated Resume Countdown */}
+      {(room.status === 'countdown' || showGoFlash) && (() => {
+        const isGo = room.status !== 'countdown' || countdownSec <= 0;
+        const displayNum = isGo ? 'GO!' : String(Math.min(5, Math.max(1, countdownSec)));
+        const palette = {
+          5: { color: '#38bdf8', label: 'Get Ready' },
+          4: { color: '#22d3ee', label: 'Eyes on the Hammer' },
+          3: { color: '#fbbf24', label: 'Hands on the Paddle' },
+          2: { color: '#f97316', label: 'Almost Live' },
+          1: { color: '#fb7185', label: 'Set…' },
+          'GO!': { color: '#10b981', label: 'Bidding is LIVE!' },
+        };
+        const activeTheme = palette[displayNum] || palette['GO!'];
+        const ringRadius = 112;
+        const ringCirc = 2 * Math.PI * ringRadius;
+        const progress = isGo ? 0 : Math.min(1, Math.max(0, countdownMsLeft / 5000));
+        const dashOffset = ringCirc * (1 - progress);
 
-      {/* Paused / Offline Player Ready-Gate Banner */}
-      {room.status === 'paused' && (
-        <div className="fixed bottom-5 left-1/2 z-[60] w-[94%] max-w-3xl -translate-x-1/2 overflow-hidden rounded-2xl border border-amber-400/50 bg-[#0a1222]/95 p-4 shadow-[0_24px_80px_-16px_rgba(0,0,0,0.9)] backdrop-blur-xl">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-amber-300">
-                {room.pauseReason === 'offline' ? '⚠️ Player Offline — Bidding Paused' : '⏸ Auction Paused'}
+        return (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#030710]/85 p-4 backdrop-blur-lg">
+            {/* Ambient radial glow tinted to the current countdown second */}
+            <div
+              className="pointer-events-none absolute h-[420px] w-[420px] rounded-full opacity-25 blur-[100px] transition-colors duration-300"
+              style={{ backgroundColor: activeTheme.color }}
+            />
+
+            <div className="relative flex flex-col items-center text-center">
+              <div
+                className="rounded-full border px-4 py-1 text-[11px] font-black uppercase tracking-[0.32em] transition-colors duration-300"
+                style={{
+                  borderColor: `${activeTheme.color}66`,
+                  backgroundColor: `${activeTheme.color}18`,
+                  color: activeTheme.color,
+                }}
+              >
+                {isGo ? 'Live Again!' : 'All Teams Ready • Resuming In'}
               </div>
-              <div className="mt-0.5 text-sm font-bold text-white">
-                {room.pauseReason === 'offline'
-                  ? 'Waiting for everyone to reconnect and click Ready to start 5-4-3-2-1-GO!'
-                  : 'Click Ready when set, or Admin can resume with a 5-4-3-2-1-GO! countdown.'}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {myTeam && (() => {
-                const isRdy = (room.resumeReadyIds || []).includes(selfId);
-                return (
-                  <button
-                    type="button"
-                    onClick={() => sendWs({ type: 'resume:ready', ready: !isRdy })}
-                    className={`rounded-xl px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition ${
-                      isRdy
-                        ? 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
-                        : 'btn-sheen bg-gradient-to-r from-[#fde68a] to-[#f59e0b] text-[#070b12]'
-                    }`}
-                  >
-                    {isRdy ? '✓ Ready!' : "I'm Ready"}
-                  </button>
-                );
-              })()}
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => sendWs({ type: 'admin:resume' })}
-                  className="rounded-xl border border-sky-400/40 bg-sky-500/15 px-4 py-2 text-xs font-bold uppercase tracking-wider text-sky-200 hover:bg-sky-500/25"
-                >
-                  Start 5s Go →
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2 border-t border-white/10 pt-2.5">
-            {participatingTeams.map((t) => {
-              const owner = room.participants.find((p) => p.id === t.ownerId);
-              const online = Boolean(owner?.online);
-              const ready = (room.resumeReadyIds || []).includes(t.ownerId);
-              return (
+
+              {/* Animated SVG Radial Ring + Shockwave Pulses + Spring Pop Number */}
+              <div className="relative mt-6 flex h-64 w-64 items-center justify-center sm:h-72 sm:w-72">
+                {/* Shockwave pulse ring 1 */}
                 <span
-                  key={t.id}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
-                    !online
-                      ? 'border-rose-400/45 bg-rose-500/15 text-rose-200'
-                      : ready
-                      ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
-                      : 'border-white/15 bg-white/[0.05] text-slate-300'
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      !online ? 'bg-rose-400 animate-ping' : ready ? 'bg-emerald-400' : 'bg-amber-300'
-                    }`}
+                  key={`p1-${displayNum}`}
+                  className="pointer-events-none absolute inset-4 rounded-full border-2"
+                  style={{
+                    borderColor: activeTheme.color,
+                    animation: 'cdRingPulse 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                  }}
+                />
+                {/* Shockwave pulse ring 2 */}
+                <span
+                  key={`p2-${displayNum}`}
+                  className="pointer-events-none absolute inset-10 rounded-full border"
+                  style={{
+                    borderColor: activeTheme.color,
+                    animation: 'cdRingPulse 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.14s forwards',
+                  }}
+                />
+
+                <svg viewBox="0 0 260 260" className="h-full w-full -rotate-90">
+                  <circle
+                    cx="130"
+                    cy="130"
+                    r={ringRadius}
+                    fill="rgba(6,10,20,0.65)"
+                    stroke="rgba(148,179,224,0.16)"
+                    strokeWidth="12"
                   />
-                  {t.code} • {!online ? 'Offline' : ready ? 'Ready ✓' : 'Waiting'}
-                </span>
-              );
-            })}
+                  <circle
+                    cx="130"
+                    cy="130"
+                    r={ringRadius}
+                    fill="none"
+                    stroke={activeTheme.color}
+                    strokeWidth="12"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCirc}
+                    strokeDashoffset={dashOffset}
+                    style={{
+                      filter: `drop-shadow(0 0 14px ${activeTheme.color})`,
+                      transition: 'stroke-dashoffset 180ms linear, stroke 250ms ease',
+                    }}
+                  />
+                </svg>
+
+                <div
+                  key={displayNum}
+                  className="absolute font-display font-black leading-none text-white select-none"
+                  style={{
+                    fontSize: isGo ? 'clamp(4.5rem, 16vw, 6.2rem)' : 'clamp(6rem, 22vw, 8.2rem)',
+                    color: isGo ? activeTheme.color : '#ffffff',
+                    textShadow: `0 0 42px ${activeTheme.color}bb, 0 8px 24px rgba(0,0,0,0.75)`,
+                    animation: 'cdPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both',
+                  }}
+                >
+                  {displayNum}
+                </div>
+              </div>
+
+              <div
+                className="mt-5 font-display text-2xl font-extrabold uppercase tracking-[0.26em] transition-colors duration-300 sm:text-3xl"
+                style={{ color: activeTheme.color }}
+              >
+                {activeTheme.label}
+              </div>
+
+              {/* 5-4-3-2-1 Step Progress Dots */}
+              <div className="mt-5 flex items-center gap-3">
+                {[5, 4, 3, 2, 1].map((n) => {
+                  const active = !isGo && countdownSec === n;
+                  const passed = isGo || countdownSec < n;
+                  return (
+                    <span
+                      key={n}
+                      className={`flex h-9 w-9 items-center justify-center rounded-full border font-mono text-sm font-black transition-all duration-300 ${
+                        active ? 'scale-115 text-[#060a14]' : passed ? 'text-white/90' : 'text-slate-500'
+                      }`}
+                      style={
+                        active
+                          ? {
+                              backgroundColor: activeTheme.color,
+                              borderColor: activeTheme.color,
+                              boxShadow: `0 0 20px ${activeTheme.color}`,
+                            }
+                          : passed
+                          ? {
+                              backgroundColor: `${activeTheme.color}26`,
+                              borderColor: `${activeTheme.color}66`,
+                            }
+                          : {
+                              backgroundColor: 'rgba(11,18,33,0.7)',
+                              borderColor: 'rgba(148,179,224,0.2)',
+                            }
+                      }
+                    >
+                      {n}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Custom Sweet-Alert Confirmation Modal for Ending Auction */}
       {showEndConfirm && (
