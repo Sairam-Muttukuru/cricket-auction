@@ -13,8 +13,8 @@ run_worker_first = ["/api/*", "/ws/*"]
 # Cloudflare D1 (SQLite)
 [[d1_databases]]
 binding = "DB"
-database_name = "cricket-auction-db"
-database_id = "78821dfd-a179-4941-b656-97fc27b95b62"
+database_name = "cricket_auction_arena_db"
+database_id = "bc088621-35c5-4fb6-b5af-09c948a8b3f1"
 migrations_dir = "database/migrations"
 
 # SQLite-backed Durable Objects (available on Cloudflare Workers Free tier)
