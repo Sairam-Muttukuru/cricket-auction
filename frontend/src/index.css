@@ -6,11 +6,11 @@
   --color-navy-950: #060a14;
   --color-navy-900: #0b1221;
   --color-navy-800: #111b30;
-  --color-gold-200: #bae6fd;
-  --color-gold-300: #7dd3fc;
-  --color-gold-400: #38bdf8;
-  --color-gold-500: #0ea5e9;
-  --color-gold-600: #0284c7;
+  --color-gold-200: #fed7aa;
+  --color-gold-300: #fdba74;
+  --color-gold-400: #fb923c;
+  --color-gold-500: #f97316;
+  --color-gold-600: #dc2626;
 }
 
 @layer base {
@@ -34,20 +34,20 @@
   }
 }
 
-/* Royal midnight stadium atmosphere — Electric Broadcast Cyan accent */
+/* Sunset twilight stadium atmosphere — Ember & Cherry Crimson */
 .arena-grid {
-  background-color: #050a14;
+  background-color: #090b12;
   background-image:
-    radial-gradient(ellipse 90% 60% at 72% 40%, rgba(14, 116, 185, 0.24), transparent 65%),
-    radial-gradient(ellipse 65% 50% at 18% 12%, rgba(56, 189, 248, 0.12), transparent 60%),
-    linear-gradient(to right, rgba(148, 179, 224, 0.032) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 179, 224, 0.032) 1px, transparent 1px);
+    radial-gradient(ellipse 85% 58% at 74% 38%, rgba(234, 88, 12, 0.16), transparent 65%),
+    radial-gradient(ellipse 65% 48% at 18% 12%, rgba(220, 38, 38, 0.13), transparent 60%),
+    linear-gradient(to right, rgba(255, 237, 213, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 237, 213, 0.025) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
 }
 
-/* Electric broadcast cyan-ice gradient text */
+/* Sunset ember & warm ivory gradient text */
 .text-champagne {
-  background: linear-gradient(125deg, #e0f2fe 0%, #7dd3fc 44%, #0ea5e9 100%);
+  background: linear-gradient(125deg, #fff7ed 0%, #fb923c 48%, #dc2626 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -535,14 +535,14 @@
   animation: cardDealIn 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Subtle bid flash in electric cyan */
+/* Subtle bid flash in sunset ember */
 @keyframes bidFlash {
   0% {
-    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55);
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.55);
     transform: scale(1.015);
   }
   100% {
-    box-shadow: 0 0 0 20px rgba(56, 189, 248, 0);
+    box-shadow: 0 0 0 20px rgba(249, 115, 22, 0);
     transform: scale(1);
   }
 }

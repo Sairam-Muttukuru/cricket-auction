@@ -38,7 +38,7 @@ function PlayerBadgeRow({ player, index, isSub = false }) {
     <div
       className={`flex items-center justify-between gap-2.5 rounded-xl border p-2.5 transition ${
         isSub
-          ? 'border-sky-400/25 bg-sky-500/[0.07]'
+          ? 'border-orange-400/25 bg-orange-500/[0.07]'
           : 'border-white/[0.09] bg-[#060a14]/78 hover:border-amber-400/35'
       }`}
     >
@@ -55,24 +55,24 @@ function PlayerBadgeRow({ player, index, isSub = false }) {
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="truncate text-sm font-bold text-white">{player.name}</span>
             {player.isCaptain && (
-              <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black text-[#04111f]">
+              <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black text-[#fff7ed]">
                 C
               </span>
             )}
             {player.isViceCaptain && (
-              <span className="rounded bg-sky-400 px-1.5 py-0.5 text-[9px] font-black text-[#04111f]">
+              <span className="rounded bg-orange-400 px-1.5 py-0.5 text-[9px] font-black text-[#fff7ed]">
                 VC
               </span>
             )}
             {player.isWicketkeeper && (
-              <span className="rounded bg-emerald-400 px-1.5 py-0.5 text-[9px] font-black text-[#04111f]">
+              <span className="rounded bg-emerald-400 px-1.5 py-0.5 text-[9px] font-black text-[#fff7ed]">
                 WK
               </span>
             )}
             <span
               className={`rounded px-1 py-0.5 text-[8px] font-bold uppercase ${
                 player.overseas
-                  ? 'bg-sky-500/20 text-sky-300'
+                  ? 'bg-orange-500/20 text-orange-300'
                   : 'bg-amber-400/15 text-amber-200'
               }`}
             >
@@ -127,7 +127,7 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
 
   if (!champion) return null;
 
-  const champAccent = champion.color || '#38bdf8';
+  const champAccent = champion.color || '#fb923c';
   const gridColsClass =
     rankings.length <= 2
       ? 'sm:grid-cols-2'
@@ -145,7 +145,7 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
               Official Final Results • Room {room.code}
             </span>
             {room.rankingMeta?.source === 'gemini-ai' ? (
-              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-sky-200">
+              <span className="rounded-full border border-orange-400/40 bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-orange-200">
                 ✦ Ranked by Gemini AI
               </span>
             ) : (
@@ -167,7 +167,7 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
           <button
             type="button"
             onClick={copyPrompt}
-            className="btn-sheen rounded-xl bg-gradient-to-r from-[#bae6fd] via-[#fbbf24] to-[#f59e0b] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#070b12] shadow-lg transition hover:scale-[1.02]"
+            className="btn-sheen rounded-xl bg-gradient-to-r from-[#fed7aa] via-[#fbbf24] to-[#f59e0b] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#070b12] shadow-lg transition hover:scale-[1.02]"
           >
             {copiedPrompt ? '✓ Prompt Copied!' : '📋 Copy AI Prompt'}
           </button>
@@ -257,7 +257,7 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
 
         {/* Champion 5-Stat Broadcast Bar */}
         <div className="relative grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-5">
-          <ScoreMeter label="Batting" weight="32%" score={champion.scores.batting} barColor="bg-gradient-to-r from-[#bae6fd] to-[#f59e0b]" />
+          <ScoreMeter label="Batting" weight="32%" score={champion.scores.batting} barColor="bg-gradient-to-r from-[#fed7aa] to-[#f59e0b]" />
           <ScoreMeter label="Bowling" weight="30%" score={champion.scores.bowling} barColor="bg-gradient-to-r from-sky-300 to-blue-500" />
           <ScoreMeter label="All-Round" weight="14%" score={champion.scores.allRound} barColor="bg-gradient-to-r from-emerald-300 to-emerald-500" />
           <ScoreMeter label="Balance" weight="12%" score={champion.scores.balance} barColor="bg-gradient-to-r from-violet-300 to-indigo-500" />
@@ -288,7 +288,7 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
               >
                 <div
                   className="absolute inset-x-0 top-0 h-1"
-                  style={{ backgroundColor: r.color || '#38bdf8' }}
+                  style={{ backgroundColor: r.color || '#fb923c' }}
                 />
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-lg bg-white/[0.06] px-2.5 py-0.5 font-display text-sm font-extrabold tracking-wide text-amber-300">
@@ -322,7 +322,7 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
                   </div>
                   <div className="rounded-lg bg-[#060a14]/80 py-1.5">
                     <div className="text-[9px] font-bold uppercase text-slate-500">BOWL</div>
-                    <div className="font-display text-lg font-extrabold leading-none text-sky-200">{r.scores.bowling}</div>
+                    <div className="font-display text-lg font-extrabold leading-none text-orange-200">{r.scores.bowling}</div>
                   </div>
                   <div className="rounded-lg bg-[#060a14]/80 py-1.5">
                     <div className="text-[9px] font-bold uppercase text-slate-500">SUBS</div>
@@ -353,7 +353,7 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
               className="scroll-mt-20 overflow-hidden rounded-3xl border border-white/[0.14] bg-[#0a1222]/95 shadow-2xl"
               style={
                 team.rank === 1
-                  ? { borderColor: `${team.color || '#38bdf8'}77` }
+                  ? { borderColor: `${team.color || '#fb923c'}77` }
                   : undefined
               }
             >
@@ -361,7 +361,7 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
               <div
                 className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.1] px-6 py-5"
                 style={{
-                  background: `linear-gradient(120deg, ${team.color || '#38bdf8'}30 0%, rgba(10,18,34,0.96) 58%)`,
+                  background: `linear-gradient(120deg, ${team.color || '#fb923c'}30 0%, rgba(10,18,34,0.96) 58%)`,
                 }}
               >
                 <div className="flex items-center gap-4">
@@ -418,7 +418,7 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
               <div className="space-y-5 p-6">
                 {/* 5 Score Breakdown Bars */}
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                  <ScoreMeter label="Batting" weight="32%" score={team.scores.batting} barColor="bg-gradient-to-r from-[#bae6fd] to-[#f59e0b]" />
+                  <ScoreMeter label="Batting" weight="32%" score={team.scores.batting} barColor="bg-gradient-to-r from-[#fed7aa] to-[#f59e0b]" />
                   <ScoreMeter label="Bowling" weight="30%" score={team.scores.bowling} barColor="bg-gradient-to-r from-sky-300 to-blue-500" />
                   <ScoreMeter label="All-Round" weight="14%" score={team.scores.allRound} barColor="bg-gradient-to-r from-emerald-300 to-emerald-500" />
                   <ScoreMeter label="Balance" weight="12%" score={team.scores.balance} barColor="bg-gradient-to-r from-violet-300 to-indigo-500" />
@@ -427,10 +427,10 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
 
                 {/* Gemini AI Verdict & MVP Row */}
                 {(team.verdict || team.mvp) && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-400/25 bg-sky-500/[0.07] px-4 py-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-400/25 bg-orange-500/[0.07] px-4 py-3 text-sm">
                     {team.verdict && (
                       <p className="flex-1 text-slate-100">
-                        <span className="mr-2 text-xs font-extrabold uppercase tracking-wider text-sky-300">
+                        <span className="mr-2 text-xs font-extrabold uppercase tracking-wider text-orange-300">
                           ✦ AI Verdict:
                         </span>
                         {team.verdict}
@@ -489,7 +489,7 @@ export function RankingsPanel({ room, rankings = [], onOpenSquads }) {
                 {/* Substitutes Bench Grid with Real Portraits */}
                 {team.substitutes.length > 0 && (
                   <div>
-                    <h4 className="mb-3 font-display text-xl font-extrabold uppercase tracking-wide text-sky-300">
+                    <h4 className="mb-3 font-display text-xl font-extrabold uppercase tracking-wide text-orange-300">
                       Substitutes Bench ({team.substitutes.length})
                     </h4>
                     <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">

@@ -9,8 +9,8 @@ const POSE_LIST = [
 ];
 
 const POSE_META = {
-  idle: { badge: 'ON STAGE', badgeCls: 'border-sky-400/40 bg-sky-500/18 text-sky-200', ring: '#38bdf8' },
-  bidding: { badge: 'LIVE CALL', badgeCls: 'border-cyan-300/50 bg-cyan-500/20 text-cyan-100', ring: '#38bdf8' },
+  idle: { badge: 'ON STAGE', badgeCls: 'border-orange-400/40 bg-orange-500/18 text-orange-200', ring: '#fb923c' },
+  bidding: { badge: 'LIVE CALL', badgeCls: 'border-cyan-300/50 bg-cyan-500/20 text-cyan-100', ring: '#fb923c' },
   urgent: { badge: 'FINAL CALL', badgeCls: 'border-rose-400/55 bg-rose-500/20 text-rose-200', ring: '#fb7185' },
   sold: { badge: 'SOLD!', badgeCls: 'border-emerald-400/55 bg-emerald-500/20 text-emerald-200', ring: '#10b981' },
 };
@@ -375,15 +375,15 @@ export function LiveAuctioneer({
                 key={item.key}
                 className={`relative rounded-2xl border px-3.5 py-2.5 transition-all duration-300 ${
                   isLatest
-                    ? 'rounded-tl-sm border-sky-400/35 bg-[#0f1d36] shadow-lg'
+                    ? 'rounded-tl-sm border-orange-400/35 bg-[#0f1d36] shadow-lg'
                     : 'rounded-tl-sm border-white/[0.06] bg-white/[0.03] opacity-55'
                 }`}
                 style={isLatest ? { borderLeftWidth: '3px', borderLeftColor: accent } : undefined}
               >
                 {isLatest && (
-                  <div className="mb-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                  <div className="mb-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-orange-300">
                     <span>Auctioneer</span>
-                    <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-orange-400" />
                   </div>
                 )}
                 <p

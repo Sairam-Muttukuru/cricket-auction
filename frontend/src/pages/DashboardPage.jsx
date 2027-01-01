@@ -117,7 +117,7 @@ export function DashboardPage() {
         {/* Header */}
         <div className="flex flex-col justify-between gap-4 border-b border-[#94b3e0]/12 pb-6 sm:flex-row sm:items-end">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#38bdf8]/25 bg-[#38bdf8]/[0.07] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7dd3fc]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#fb923c]/25 bg-[#fb923c]/[0.07] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#fdba74]">
               No Login Needed • Live WebSockets
             </span>
             <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-[#f8fafc] sm:text-4xl">
@@ -153,10 +153,10 @@ export function DashboardPage() {
         </div>
 
         {/* Display Name Bar */}
-        <div className="mt-6 rounded-2xl border border-[#38bdf8]/25 bg-[#0b1221]/80 p-5 backdrop-blur-md">
+        <div className="mt-6 rounded-2xl border border-[#fb923c]/25 bg-[#0b1221]/80 p-5 backdrop-blur-md">
           <label
             htmlFor="displayName"
-            className="block text-xs font-semibold uppercase tracking-[0.18em] text-[#7dd3fc]"
+            className="block text-xs font-semibold uppercase tracking-[0.18em] text-[#fdba74]"
           >
             Your Display Name (Shown at the Auction Table)
           </label>
@@ -167,7 +167,7 @@ export function DashboardPage() {
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="e.g. Arjun, Rohit, Karthik..."
-            className="mt-2 w-full max-w-md rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-4 py-3 text-sm font-medium text-white placeholder-[#5c7291] focus:border-[#38bdf8] focus:outline-none focus:ring-1 focus:ring-[#38bdf8]"
+            className="mt-2 w-full max-w-md rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-4 py-3 text-sm font-medium text-white placeholder-[#5c7291] focus:border-[#fb923c] focus:outline-none focus:ring-1 focus:ring-[#fb923c]"
           />
         </div>
 
@@ -186,14 +186,14 @@ export function DashboardPage() {
           >
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#7dd3fc]">
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fdba74]">
                   Become Room Admin
                 </span>
                 <h2 className="mt-1 font-display text-xl font-bold text-white">
                   Create Private Auction Room
                 </h2>
               </div>
-              <span className="rounded-xl border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-3 py-1 text-xs font-bold text-[#7dd3fc]">
+              <span className="rounded-xl border border-[#fb923c]/30 bg-[#fb923c]/10 px-3 py-1 text-xs font-bold text-[#fdba74]">
                 10 Teams • T20
               </span>
             </div>
@@ -206,7 +206,7 @@ export function DashboardPage() {
                   maxLength={50}
                   value={roomName}
                   onChange={(e) => setRoomName(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-4 py-2.5 text-sm text-white focus:border-[#38bdf8] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-4 py-2.5 text-sm text-white focus:border-[#fb923c] focus:outline-none"
                 />
               </div>
 
@@ -216,7 +216,7 @@ export function DashboardPage() {
                   <select
                     value={purseCr}
                     onChange={(e) => setPurseCr(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2.5 text-sm text-white focus:border-[#38bdf8] focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2.5 text-sm text-white focus:border-[#fb923c] focus:outline-none"
                   >
                     <option value={80}>₹80 Cr</option>
                     <option value={100}>₹100 Cr</option>
@@ -230,7 +230,7 @@ export function DashboardPage() {
                   <select
                     value={timerSec}
                     onChange={(e) => setTimerSec(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2.5 text-sm text-white focus:border-[#38bdf8] focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2.5 text-sm text-white focus:border-[#fb923c] focus:outline-none"
                   >
                     <option value={12}>12s (Fast)</option>
                     <option value={15}>15s</option>
@@ -244,7 +244,7 @@ export function DashboardPage() {
                   <select
                     value={incrementLakhs}
                     onChange={(e) => setIncrementLakhs(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2.5 text-sm text-white focus:border-[#38bdf8] focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2.5 text-sm text-white focus:border-[#fb923c] focus:outline-none"
                   >
                     <option value={10}>₹10 L</option>
                     <option value={20}>₹20 L</option>
@@ -261,7 +261,7 @@ export function DashboardPage() {
                   <select
                     value={minSquadSize}
                     onChange={(e) => setMinSquadSize(Math.min(maxSquadSize, Number(e.target.value)))}
-                    className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2.5 text-sm text-white focus:border-[#38bdf8] focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2.5 text-sm text-white focus:border-[#fb923c] focus:outline-none"
                   >
                     {[8, 10, 11, 12, 13, 14, 15]
                       .filter((n) => n <= maxSquadSize)
@@ -287,7 +287,7 @@ export function DashboardPage() {
                         }}
                         className={`rounded-xl border py-2 text-xs font-extrabold transition ${
                           maxSquadSize === size
-                            ? 'border-[#38bdf8] bg-[#38bdf8]/20 text-[#e0f2fe]'
+                            ? 'border-[#fb923c] bg-[#fb923c]/20 text-[#fff7ed]'
                             : 'border-[#94b3e0]/20 bg-[#060a14] text-[#9fb2cc] hover:text-white'
                         }`}
                       >
@@ -302,7 +302,7 @@ export function DashboardPage() {
                   <select
                     value={maxOverseasInSquad}
                     onChange={(e) => setMaxOverseasInSquad(Number(e.target.value))}
-                    className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2.5 text-sm text-white focus:border-[#38bdf8] focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2.5 text-sm text-white focus:border-[#fb923c] focus:outline-none"
                   >
                     <option value={4}>4 OS</option>
                     <option value={6}>6 OS</option>
@@ -315,7 +315,7 @@ export function DashboardPage() {
                   <select
                     value={maxSubstitutes}
                     onChange={(e) => setMaxSubstitutes(Number(e.target.value))}
-                    className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2.5 text-sm text-white focus:border-[#38bdf8] focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2.5 text-sm text-white focus:border-[#fb923c] focus:outline-none"
                   >
                     <option value={0}>0 Subs</option>
                     <option value={2}>2 Subs</option>
@@ -325,14 +325,14 @@ export function DashboardPage() {
                 </div>
               </div>
               <p className="text-[11px] text-[#8da3c4]">
-                Min <strong className="text-[#7dd3fc]">2 teams</strong>, max <strong className="text-[#7dd3fc]">10 teams</strong> to start • Any team short of min players at the end is <strong className="text-emerald-300">smartly auto-filled</strong> from unsold players based on missing roles (Indian quota → WK → Opener/Middle Order → Bowlers).
+                Min <strong className="text-[#fdba74]">2 teams</strong>, max <strong className="text-[#fdba74]">10 teams</strong> to start • Any team short of min players at the end is <strong className="text-emerald-300">smartly auto-filled</strong> from unsold players based on missing roles (Indian quota → WK → Opener/Middle Order → Bowlers).
               </p>
             </div>
 
             <button
               type="submit"
               disabled={creating}
-              className="btn-sheen mt-6 w-full rounded-xl bg-gradient-to-r from-[#e0f2fe] via-[#38bdf8] to-[#0284c7] px-6 py-3.5 text-sm font-extrabold uppercase tracking-[0.1em] text-[#04111f] shadow-[0_12px_32px_-10px_rgba(56,189,248,0.5)] transition hover:scale-[1.01] disabled:opacity-60"
+              className="btn-sheen mt-6 w-full rounded-xl bg-gradient-to-r from-[#fb923c] via-[#f97316] to-[#dc2626] px-6 py-3.5 text-sm font-extrabold uppercase tracking-[0.1em] text-[#fff7ed] shadow-[0_12px_32px_-10px_rgba(249,115,22,0.5)] transition hover:scale-[1.01] disabled:opacity-60"
             >
               {creating ? 'Creating Room...' : 'Create Room & Get Invite Code →'}
             </button>
@@ -365,7 +365,7 @@ export function DashboardPage() {
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                   placeholder="e.g. K9X4P2"
-                  className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-4 py-3 text-center font-mono text-xl font-extrabold tracking-[0.28em] text-[#7dd3fc] uppercase placeholder-[#465b78] focus:border-[#38bdf8] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-4 py-3 text-center font-mono text-xl font-extrabold tracking-[0.28em] text-[#fdba74] uppercase placeholder-[#465b78] focus:border-[#fb923c] focus:outline-none"
                 />
               </div>
             </div>
@@ -374,14 +374,14 @@ export function DashboardPage() {
               <button
                 type="submit"
                 disabled={joining}
-                className="w-full rounded-xl border border-[#38bdf8]/40 bg-[#38bdf8]/12 px-6 py-3.5 text-sm font-extrabold uppercase tracking-[0.1em] text-[#7dd3fc] transition hover:bg-[#38bdf8]/20 disabled:opacity-60"
+                className="w-full rounded-xl border border-[#fb923c]/40 bg-[#fb923c]/12 px-6 py-3.5 text-sm font-extrabold uppercase tracking-[0.1em] text-[#fdba74] transition hover:bg-[#fb923c]/20 disabled:opacity-60"
               >
                 {joining ? 'Joining...' : 'Join Auction Room'}
               </button>
 
               <Link
                 to="/arena"
-                className="block text-center text-xs font-medium text-[#8da3c4] transition hover:text-[#7dd3fc]"
+                className="block text-center text-xs font-medium text-[#8da3c4] transition hover:text-[#fdba74]"
               >
                 Or practice solo against AI tables →
               </Link>
@@ -393,14 +393,14 @@ export function DashboardPage() {
         <div className="mt-8 rounded-3xl border border-[#94b3e0]/16 bg-[#0b1221]/75 p-6 backdrop-blur-md">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#7dd3fc]">
+              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fdba74]">
                 Official Franchise Lineup
               </span>
               <h3 className="mt-0.5 font-display text-lg font-bold text-white">
                 All 10 Selectable T20 Teams Inside Every Room
               </h3>
             </div>
-            <span className="rounded-full border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-3 py-1 text-[11px] font-semibold text-[#7dd3fc]">
+            <span className="rounded-full border border-[#fb923c]/30 bg-[#fb923c]/10 px-3 py-1 text-[11px] font-semibold text-[#fdba74]">
               1 Team Per Friend
             </span>
           </div>
@@ -409,11 +409,11 @@ export function DashboardPage() {
             {IPL_TEAMS.map((t) => (
               <div
                 key={t.id}
-                className="group relative flex flex-col items-center overflow-hidden rounded-3xl border border-[#94b3e0]/16 bg-gradient-to-b from-[#0b1529]/90 to-[#060b16]/90 px-3 pb-4 pt-5 text-center transition-all duration-300 hover:-translate-y-1 hover:border-[#38bdf8]/45"
+                className="group relative flex flex-col items-center overflow-hidden rounded-3xl border border-[#94b3e0]/16 bg-gradient-to-b from-[#0b1529]/90 to-[#060b16]/90 px-3 pb-4 pt-5 text-center transition-all duration-300 hover:-translate-y-1 hover:border-[#fb923c]/45"
               >
                 <div
                   className="absolute inset-x-0 top-0 h-1.5"
-                  style={{ backgroundColor: t.color || '#38bdf8' }}
+                  style={{ backgroundColor: t.color || '#fb923c' }}
                 />
                 <TeamLogo
                   team={t}

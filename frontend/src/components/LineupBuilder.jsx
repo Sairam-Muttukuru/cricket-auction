@@ -179,17 +179,17 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="rounded-3xl border border-[#38bdf8]/35 bg-gradient-to-br from-[#0e192f]/95 via-[#09101f]/95 to-[#060a14]/95 p-6 shadow-2xl">
+      <div className="rounded-3xl border border-[#fb923c]/35 bg-gradient-to-br from-[#0e192f]/95 via-[#09101f]/95 to-[#060a14]/95 p-6 shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#38bdf8]/35 bg-[#38bdf8]/12 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[#e0f2fe]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#fb923c]/35 bg-[#fb923c]/12 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[#fff7ed]">
               Drag &amp; Drop Lineup Builder
             </span>
             <h2 className="mt-2 font-display text-2xl font-extrabold text-white sm:text-3xl">
               {myTeam ? `Build ${myTeam.code}'s Playing XI & ${maxSubs} Substitutes` : 'Teams are selecting their Playing XI'}
             </h2>
             <p className="mt-1 text-sm text-[#b6c3d8]">
-              Drag players into <strong className="text-white">Playing XI (1–11)</strong> and <strong className="text-white">{maxSubs} Substitutes</strong>. Assign <strong className="text-[#e0f2fe]">C</strong> (Captain), <strong className="text-sky-300">VC</strong> (Vice-Captain), and <strong className="text-emerald-300">WK</strong> (Wicketkeeper).
+              Drag players into <strong className="text-white">Playing XI (1–11)</strong> and <strong className="text-white">{maxSubs} Substitutes</strong>. Assign <strong className="text-[#fff7ed]">C</strong> (Captain), <strong className="text-orange-300">VC</strong> (Vice-Captain), and <strong className="text-emerald-300">WK</strong> (Wicketkeeper).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -198,7 +198,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                 <button
                   type="button"
                   onClick={autoPickBestXi}
-                  className="rounded-xl border border-[#94b3e0]/25 bg-[#111b30] px-4 py-3 text-xs font-bold text-[#e2e8f0] hover:border-[#38bdf8]/45"
+                  className="rounded-xl border border-[#94b3e0]/25 bg-[#111b30] px-4 py-3 text-xs font-bold text-[#e2e8f0] hover:border-[#fb923c]/45"
                 >
                   ⚡ Auto-Fill Best XI
                 </button>
@@ -208,7 +208,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                   onClick={handleSubmit}
                   className={`rounded-xl px-6 py-3 text-sm font-extrabold uppercase tracking-wider shadow-lg transition ${
                     canSubmit
-                      ? 'btn-sheen bg-gradient-to-r from-[#e0f2fe] via-[#38bdf8] to-[#0284c7] text-[#04111f] hover:scale-[1.02]'
+                      ? 'btn-sheen bg-gradient-to-r from-[#fb923c] via-[#f97316] to-[#dc2626] text-[#fff7ed] hover:scale-[1.02]'
                       : 'cursor-not-allowed border border-[#94b3e0]/20 bg-[#111b30] text-[#6f85a6]'
                   }`}
                 >
@@ -325,7 +325,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                       key={p.id}
                       draggable
                       onDragStart={(e) => onDragStart(e, p.id, 'pool')}
-                      className="cursor-grab rounded-xl border border-[#94b3e0]/18 bg-[#060a14]/90 p-3 transition hover:border-[#38bdf8]/55 active:cursor-grabbing"
+                      className="cursor-grab rounded-xl border border-[#94b3e0]/18 bg-[#060a14]/90 p-3 transition hover:border-[#fb923c]/55 active:cursor-grabbing"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
@@ -335,7 +335,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <span className="truncate text-sm font-extrabold text-white">{p.name}</span>
-                              <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black ${p.overseas ? 'bg-sky-500/20 text-sky-300' : 'bg-[#38bdf8]/18 text-[#7dd3fc]'}`}>
+                              <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black ${p.overseas ? 'bg-orange-500/20 text-orange-300' : 'bg-[#fb923c]/18 text-[#fdba74]'}`}>
                                 {p.overseas ? 'OS' : 'IN'}
                               </span>
                             </div>
@@ -352,7 +352,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                             type="button"
                             disabled={xiIds.length >= 11}
                             onClick={() => addToXi(p.id)}
-                            className="rounded-lg bg-[#38bdf8]/22 px-3 py-1.5 text-[11px] font-extrabold text-[#e0f2fe] hover:bg-[#38bdf8]/32 disabled:opacity-30"
+                            className="rounded-lg bg-[#fb923c]/22 px-3 py-1.5 text-[11px] font-extrabold text-[#fff7ed] hover:bg-[#fb923c]/32 disabled:opacity-30"
                           >
                             + XI
                           </button>
@@ -360,7 +360,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                             type="button"
                             disabled={subIds.length >= maxSubs}
                             onClick={() => addToSub(p.id)}
-                            className="rounded-lg bg-sky-500/18 px-3 py-1.5 text-[11px] font-extrabold text-sky-200 hover:bg-sky-500/28 disabled:opacity-30"
+                            className="rounded-lg bg-orange-500/18 px-3 py-1.5 text-[11px] font-extrabold text-orange-200 hover:bg-orange-500/28 disabled:opacity-30"
                           >
                             + Sub
                           </button>
@@ -377,10 +377,10 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
           <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => onDropXi(e, null)}
-            className="rounded-2xl border border-[#38bdf8]/38 bg-[#0b1221]/92 p-4 lg:col-span-5"
+            className="rounded-2xl border border-[#fb923c]/38 bg-[#0b1221]/92 p-4 lg:col-span-5"
           >
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold uppercase tracking-[0.16em] text-[#e0f2fe]">
+              <h3 className="text-sm font-extrabold uppercase tracking-[0.16em] text-[#fff7ed]">
                 Playing XI ({xiIds.length}/11)
               </h3>
               <span className="text-[11px] text-[#9fb2cc]">Tap C / VC / WK • Drag to reorder</span>
@@ -402,12 +402,12 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                     onDragStart={(e) => p && onDragStart(e, p.id, 'xi', idx)}
                     className={`flex min-h-[62px] items-center justify-between gap-2.5 rounded-xl border px-3 py-2 transition ${
                       p
-                        ? 'cursor-grab border-[#38bdf8]/30 bg-[#060a14]/92 active:cursor-grabbing'
+                        ? 'cursor-grab border-[#fb923c]/30 bg-[#060a14]/92 active:cursor-grabbing'
                         : 'border-dashed border-[#94b3e0]/22 bg-[#060a14]/45'
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#111b30] font-mono text-xs font-black text-[#7dd3fc]">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#111b30] font-mono text-xs font-black text-[#fdba74]">
                         {idx + 1}
                       </span>
                       {p ? (
@@ -420,7 +420,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                               <span className="truncate text-sm font-extrabold text-white sm:text-[15px]">
                                 {p.name}
                               </span>
-                              <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black ${p.overseas ? 'bg-sky-500/20 text-sky-300' : 'bg-[#38bdf8]/18 text-[#7dd3fc]'}`}>
+                              <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black ${p.overseas ? 'bg-orange-500/20 text-orange-300' : 'bg-[#fb923c]/18 text-[#fdba74]'}`}>
                                 {p.overseas ? 'OS' : 'IN'}
                               </span>
                             </div>
@@ -446,7 +446,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                           title="Assign Captain"
                           className={`rounded-lg px-2 py-1 text-[11px] font-black transition ${
                             captainId === p.id
-                              ? 'bg-[#38bdf8] text-[#04111f] shadow-md'
+                              ? 'bg-[#fb923c] text-[#fff7ed] shadow-md'
                               : 'border border-[#94b3e0]/25 bg-[#111b30] text-[#cbd5e1] hover:text-white'
                           }`}
                         >
@@ -461,7 +461,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                           title="Assign Vice-Captain"
                           className={`rounded-lg px-2 py-1 text-[11px] font-black transition ${
                             viceCaptainId === p.id
-                              ? 'bg-sky-400 text-[#04111f] shadow-md'
+                              ? 'bg-orange-400 text-[#fff7ed] shadow-md'
                               : 'border border-[#94b3e0]/25 bg-[#111b30] text-[#cbd5e1] hover:text-white'
                           }`}
                         >
@@ -473,7 +473,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                           title="Assign Wicketkeeper"
                           className={`rounded-lg px-2 py-1 text-[11px] font-black transition ${
                             wkId === p.id
-                              ? 'bg-emerald-400 text-[#04111f] shadow-md'
+                              ? 'bg-emerald-400 text-[#fff7ed] shadow-md'
                               : 'border border-[#94b3e0]/25 bg-[#111b30] text-[#cbd5e1] hover:text-white'
                           }`}
                         >
@@ -499,10 +499,10 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
           <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={onDropSub}
-            className="rounded-2xl border border-sky-400/35 bg-[#0b1221]/92 p-4 lg:col-span-3"
+            className="rounded-2xl border border-orange-400/35 bg-[#0b1221]/92 p-4 lg:col-span-3"
           >
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold uppercase tracking-[0.16em] text-sky-200">
+              <h3 className="text-sm font-extrabold uppercase tracking-[0.16em] text-orange-200">
                 Substitutes ({subIds.length}/{maxSubs})
               </h3>
             </div>
@@ -518,14 +518,14 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                     onDragStart={(e) => p && onDragStart(e, p.id, 'sub', idx)}
                     className={`flex min-h-[68px] items-center justify-between gap-2.5 rounded-xl border p-2.5 transition ${
                       p
-                        ? 'cursor-grab border-sky-400/40 bg-[#060a14]/92'
-                        : 'border-dashed border-sky-400/25 bg-[#060a14]/45'
+                        ? 'cursor-grab border-orange-400/40 bg-[#060a14]/92'
+                        : 'border-dashed border-orange-400/25 bg-[#060a14]/45'
                     }`}
                   >
                     {p ? (
                       <>
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg border border-sky-400/25 bg-[#111b30]">
+                          <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg border border-orange-400/25 bg-[#111b30]">
                             <PlayerPhoto player={p} badgeSize="sm" className="h-full w-full object-cover object-top" />
                           </div>
                           <div className="min-w-0">
@@ -554,8 +554,8 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
                 );
               })}
             </div>
-            <p className="mt-4 rounded-xl border border-sky-400/15 bg-sky-500/[0.06] p-3 text-xs leading-relaxed text-[#9fb2cc]">
-              Bench depth counts for <strong className="text-sky-200">12%</strong> of your final Power Ranking! Drag backups from Squad Pool.
+            <p className="mt-4 rounded-xl border border-orange-400/15 bg-orange-500/[0.06] p-3 text-xs leading-relaxed text-[#9fb2cc]">
+              Bench depth counts for <strong className="text-orange-200">12%</strong> of your final Power Ranking! Drag backups from Squad Pool.
             </p>
           </div>
         </div>
@@ -563,7 +563,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
 
       {/* Prominent Bottom Submit Team Bar */}
       {myTeam && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#38bdf8]/30 bg-[#0b1221]/95 px-5 py-4 shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#fb923c]/30 bg-[#0b1221]/95 px-5 py-4 shadow-xl">
           <div className="text-sm text-[#cbd5e1]">
             {isAlreadySubmitted ? (
               <span className="font-bold text-emerald-300">
@@ -571,7 +571,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
               </span>
             ) : canSubmit ? (
               <span className="font-semibold text-white">
-                Ready to lock in <strong className="text-[#e0f2fe]">{myTeam.code}</strong> ({xiIds.length} XI • {subIds.length} Subs)?
+                Ready to lock in <strong className="text-[#fff7ed]">{myTeam.code}</strong> ({xiIds.length} XI • {subIds.length} Subs)?
               </span>
             ) : (
               <span className="text-amber-200">
@@ -585,7 +585,7 @@ export function LineupBuilder({ room, myTeam, isAdmin, sendWs }) {
             onClick={handleSubmit}
             className={`rounded-xl px-7 py-3.5 text-sm font-extrabold uppercase tracking-wider shadow-lg transition ${
               canSubmit
-                ? 'btn-sheen bg-gradient-to-r from-[#e0f2fe] via-[#38bdf8] to-[#0284c7] text-[#04111f] hover:scale-[1.02]'
+                ? 'btn-sheen bg-gradient-to-r from-[#fb923c] via-[#f97316] to-[#dc2626] text-[#fff7ed] hover:scale-[1.02]'
                 : 'cursor-not-allowed border border-[#94b3e0]/20 bg-[#111b30] text-[#6f85a6]'
             }`}
           >

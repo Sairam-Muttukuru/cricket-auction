@@ -70,10 +70,10 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="rounded-3xl border border-[#38bdf8]/35 bg-gradient-to-br from-[#0e192f]/95 via-[#09101f]/95 to-[#060a14]/95 p-6 shadow-2xl">
+      <div className="rounded-3xl border border-[#fb923c]/35 bg-gradient-to-br from-[#0e192f]/95 via-[#09101f]/95 to-[#060a14]/95 p-6 shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#38bdf8]/35 bg-[#38bdf8]/12 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#e0f2fe]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#fb923c]/35 bg-[#fb923c]/12 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#fff7ed]">
               Unsold Re-Auction Interest Round
             </span>
             <h2 className="mt-2 font-display text-2xl font-black text-white sm:text-3xl">
@@ -94,7 +94,7 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
                   isReady
                     ? 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30'
                     : canReady
-                    ? 'btn-sheen bg-gradient-to-r from-[#e0f2fe] via-[#38bdf8] to-[#0284c7] text-[#04111f] hover:scale-[1.02]'
+                    ? 'btn-sheen bg-gradient-to-r from-[#fb923c] via-[#f97316] to-[#dc2626] text-[#fff7ed] hover:scale-[1.02]'
                     : 'cursor-not-allowed border border-[#94b3e0]/20 bg-[#111b30] text-[#6f85a6]'
                 }`}
               >
@@ -110,7 +110,7 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
                 type="button"
                 disabled={totalUniqueShortlisted === 0}
                 onClick={() => sendWs({ type: 'admin:start_unsold_round' })}
-                className="rounded-xl border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#e0f2fe] hover:bg-[#38bdf8]/25 disabled:cursor-not-allowed disabled:opacity-35"
+                className="rounded-xl border border-[#fb923c]/40 bg-[#fb923c]/15 px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#fff7ed] hover:bg-[#fb923c]/25 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 Force Start ({totalUniqueShortlisted})
               </button>
@@ -119,7 +119,7 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
               <button
                 type="button"
                 onClick={() => sendWs({ type: 'admin:start_lineup' })}
-                className="rounded-xl border border-sky-400/35 bg-sky-500/15 px-4 py-3 text-xs font-bold uppercase tracking-wider text-sky-200 hover:bg-sky-500/25"
+                className="rounded-xl border border-orange-400/35 bg-orange-500/15 px-4 py-3 text-xs font-bold uppercase tracking-wider text-orange-200 hover:bg-orange-500/25"
               >
                 Skip to XI Builder →
               </button>
@@ -173,8 +173,8 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
               onClick={() => setRoleFilter(key)}
               className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === key
-                  ? 'bg-[#38bdf8] text-[#04111f]'
-                  : 'border border-[#94b3e0]/20 bg-[#0b1221] text-[#b6c3d8] hover:border-[#38bdf8]/40'
+                  ? 'bg-[#fb923c] text-[#fff7ed]'
+                  : 'border border-[#94b3e0]/20 bg-[#0b1221] text-[#b6c3d8] hover:border-[#fb923c]/40'
               }`}
             >
               {label}
@@ -186,7 +186,7 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search unsold player..."
-          className="w-full max-w-xs rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3.5 py-2 text-xs text-white placeholder-[#6f85a6] focus:border-[#38bdf8] focus:outline-none"
+          className="w-full max-w-xs rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3.5 py-2 text-xs text-white placeholder-[#6f85a6] focus:border-[#fb923c] focus:outline-none"
         />
       </div>
 
@@ -204,8 +204,8 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
               disabled={!myTeam}
               className={`group flex flex-col rounded-2xl border p-3 text-left transition ${
                 picked
-                  ? 'border-[#38bdf8] bg-[#38bdf8]/14 shadow-[0_0_24px_-10px_rgba(56,189,248,0.5)]'
-                  : 'border-[#94b3e0]/14 bg-[#0b1221]/85 hover:border-[#38bdf8]/45'
+                  ? 'border-[#fb923c] bg-[#fb923c]/14 shadow-[0_0_24px_-10px_rgba(249,115,22,0.5)]'
+                  : 'border-[#94b3e0]/14 bg-[#0b1221]/85 hover:border-[#fb923c]/45'
               }`}
             >
               <div className="flex items-start gap-3">
@@ -218,7 +218,7 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-black ${
                         picked
-                          ? 'bg-[#38bdf8] text-[#04111f]'
+                          ? 'bg-[#fb923c] text-[#fff7ed]'
                           : 'border border-[#94b3e0]/25 bg-[#060a14] text-transparent'
                       }`}
                     >
@@ -226,14 +226,14 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
                     </span>
                   </div>
                   <div className="mt-1 flex flex-wrap gap-1">
-                    <span className="rounded bg-[#38bdf8]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#e0f2fe]">
+                    <span className="rounded bg-[#fb923c]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#fff7ed]">
                       {tags.positionLabel}
                     </span>
                     <span className="rounded bg-[#111b30] px-1.5 py-0.5 text-[9px] font-semibold text-[#dce7f7]">
                       {tags.handLabel}
                     </span>
                     {tags.bowlingLabel && (
-                      <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-sky-200">
+                      <span className="rounded bg-orange-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-orange-200">
                         {tags.bowlingLabel}
                       </span>
                     )}
@@ -244,8 +244,8 @@ export function UnsoldInterestPanel({ room, myTeam, isAdmin, sendWs }) {
                 </div>
               </div>
               <div className="mt-2.5 flex items-center justify-between border-t border-[#94b3e0]/10 pt-2 text-[10px]">
-                <span className="font-mono font-bold text-[#7dd3fc]">Base {formatInr(p.basePrice)}</span>
-                <span className={p.overseas ? 'font-bold text-sky-300' : 'font-bold text-[#7dd3fc]'}>
+                <span className="font-mono font-bold text-[#fdba74]">Base {formatInr(p.basePrice)}</span>
+                <span className={p.overseas ? 'font-bold text-orange-300' : 'font-bold text-[#fdba74]'}>
                   {p.overseas ? 'OS' : 'IN'}
                   {count > 0 ? ` • ${count} interested` : ''}
                 </span>

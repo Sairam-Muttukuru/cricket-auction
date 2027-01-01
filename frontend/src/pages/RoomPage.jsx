@@ -57,7 +57,7 @@ function PlayerProfilePills({ player, size = 'sm', className = '' }) {
   return (
     <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
       <span
-        className={`inline-flex items-center rounded-lg border border-[#38bdf8]/35 bg-[#38bdf8]/12 font-bold tracking-wide text-[#e0f2fe] ${pad}`}
+        className={`inline-flex items-center rounded-lg border border-[#fb923c]/35 bg-[#fb923c]/12 font-bold tracking-wide text-[#fff7ed] ${pad}`}
       >
         {positionLabel}
       </span>
@@ -68,7 +68,7 @@ function PlayerProfilePills({ player, size = 'sm', className = '' }) {
       </span>
       {bowlingLabel && (
         <span
-          className={`inline-flex items-center rounded-lg border border-sky-400/25 bg-sky-500/12 font-semibold text-sky-200 ${pad}`}
+          className={`inline-flex items-center rounded-lg border border-orange-400/25 bg-orange-500/12 font-semibold text-orange-200 ${pad}`}
         >
           {bowlingLabel}
         </span>
@@ -110,7 +110,7 @@ const CONFETTI_SEEDS = Array.from({ length: 24 }, (_, i) => ({
 }));
 
 function SoldCelebrationCard({ result, player, team, config, nextInSec, isAdmin, onNextNow, unsoldCount, onReauction }) {
-  const accent = result.teamColor || team?.color || '#38bdf8';
+  const accent = result.teamColor || team?.color || '#fb923c';
   const needs = team ? getTeamNeeds(team, config) : null;
 
   return (
@@ -130,7 +130,7 @@ function SoldCelebrationCard({ result, player, team, config, nextInSec, isAdmin,
             className={`anim-confetti absolute top-4 ${c.size}`}
             style={{
               left: `${c.left}%`,
-              backgroundColor: c.id % 3 === 0 ? '#ffffff' : c.id % 3 === 1 ? accent : '#7dd3fc',
+              backgroundColor: c.id % 3 === 0 ? '#ffffff' : c.id % 3 === 1 ? accent : '#fdba74',
               '--cf-x': `${c.x}px`,
               '--cf-y': `${c.y}px`,
               '--cf-rot': `${c.rot}deg`,
@@ -253,10 +253,10 @@ function SoldCelebrationCard({ result, player, team, config, nextInSec, isAdmin,
                 ✓ Min squad met ({needs.squadCount})
               </span>
             )}
-            <span className="rounded-lg border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-2.5 py-0.5 text-[#e0f2fe]">
+            <span className="rounded-lg border border-[#fb923c]/30 bg-[#fb923c]/10 px-2.5 py-0.5 text-[#fff7ed]">
               {needs.indianNeeded > 0 ? `Need ≥${needs.indianNeeded} Indian` : `IN ${needs.indianCount} ✓`}
             </span>
-            <span className="rounded-lg border border-sky-400/30 bg-sky-500/12 px-2.5 py-0.5 text-sky-200">
+            <span className="rounded-lg border border-orange-400/30 bg-orange-500/12 px-2.5 py-0.5 text-orange-200">
               {needs.overseasSlotsLeft > 0 ? `Up to ${needs.overseasSlotsLeft} Overseas left` : `OS cap full (${needs.overseasCount})`}
             </span>
           </div>
@@ -285,7 +285,7 @@ function SoldCelebrationCard({ result, player, team, config, nextInSec, isAdmin,
             <button
               type="button"
               onClick={onReauction}
-              className="rounded-xl border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-4 py-2 text-xs font-bold text-[#e0f2fe]"
+              className="rounded-xl border border-[#fb923c]/40 bg-[#fb923c]/15 px-4 py-2 text-xs font-bold text-[#fff7ed]"
             >
               Re-Auction Unsold ({unsoldCount})
             </button>
@@ -364,7 +364,7 @@ function StatPill({ label, value, highlight = false }) {
     <div
       className={`rounded-2xl border px-3 py-3 text-center transition sm:px-3.5 sm:py-3.5 ${
         highlight
-          ? 'border-[#38bdf8]/40 bg-gradient-to-b from-[#38bdf8]/15 to-[#060a14]/85 shadow-[0_8px_24px_-12px_rgba(56,189,248,0.45)]'
+          ? 'border-[#fb923c]/40 bg-gradient-to-b from-[#fb923c]/15 to-[#060a14]/85 shadow-[0_8px_24px_-12px_rgba(249,115,22,0.45)]'
           : 'border-[#94b3e0]/18 bg-[#060a14]/80'
       }`}
     >
@@ -373,7 +373,7 @@ function StatPill({ label, value, highlight = false }) {
       </div>
       <div
         className={`mt-1.5 font-mono text-base font-black tabular-nums sm:text-xl ${
-          highlight ? 'text-[#e0f2fe]' : 'text-white'
+          highlight ? 'text-[#fff7ed]' : 'text-white'
         }`}
       >
         {value}
@@ -752,9 +752,9 @@ export function RoomPage() {
             saveDisplayName(clean);
             setJoinedName(clean);
           }}
-          className="w-full max-w-md rounded-3xl border border-[#38bdf8]/30 bg-[#0b1221]/90 p-7 shadow-2xl backdrop-blur-xl"
+          className="w-full max-w-md rounded-3xl border border-[#fb923c]/30 bg-[#0b1221]/90 p-7 shadow-2xl backdrop-blur-xl"
         >
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#7dd3fc]">
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fdba74]">
             Join Room • {roomCode}
           </span>
           <h1 className="mt-2 font-display text-2xl font-extrabold text-white">
@@ -771,11 +771,11 @@ export function RoomPage() {
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
             placeholder="Your display name"
-            className="mt-5 w-full rounded-xl border border-[#94b3e0]/25 bg-[#060a14] px-4 py-3 text-sm text-white focus:border-[#38bdf8] focus:outline-none"
+            className="mt-5 w-full rounded-xl border border-[#94b3e0]/25 bg-[#060a14] px-4 py-3 text-sm text-white focus:border-[#fb923c] focus:outline-none"
           />
           <button
             type="submit"
-            className="btn-sheen mt-4 w-full rounded-xl bg-gradient-to-r from-[#e0f2fe] via-[#38bdf8] to-[#0284c7] py-3 text-sm font-extrabold uppercase tracking-[0.1em] text-[#04111f]"
+            className="btn-sheen mt-4 w-full rounded-xl bg-gradient-to-r from-[#fb923c] via-[#f97316] to-[#dc2626] py-3 text-sm font-extrabold uppercase tracking-[0.1em] text-[#fff7ed]"
           >
             Enter Room {roomCode} →
           </button>
@@ -787,7 +787,7 @@ export function RoomPage() {
   if (!room) {
     return (
       <div className="arena-grid flex flex-1 flex-col items-center justify-center gap-3 px-4 py-20 text-center">
-        <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#94b3e0]/20 border-t-[#38bdf8]" />
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#94b3e0]/20 border-t-[#fb923c]" />
         <p className="text-sm font-medium text-[#cbd5e1]">
           {wsStatus === 'closed'
             ? `Could not connect to room ${roomCode}. Check the room code or backend server.`
@@ -796,7 +796,7 @@ export function RoomPage() {
         <button
           type="button"
           onClick={() => navigate('/dashboard')}
-          className="mt-2 text-xs text-[#7dd3fc] hover:underline"
+          className="mt-2 text-xs text-[#fdba74] hover:underline"
         >
           ← Back to Room Hub
         </button>
@@ -913,7 +913,7 @@ export function RoomPage() {
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-extrabold transition ${
                 copied
                   ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
-                  : 'border-[#38bdf8]/40 bg-[#38bdf8]/12 text-[#e0f2fe] hover:bg-[#38bdf8]/22'
+                  : 'border-[#fb923c]/40 bg-[#fb923c]/12 text-[#fff7ed] hover:bg-[#fb923c]/22'
               }`}
             >
               <span>{copied ? '✓' : '🔗'}</span>
@@ -944,14 +944,14 @@ export function RoomPage() {
                 setShowRenameModal(true);
               }}
               title="Change your display name"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#94b3e0]/20 bg-[#060a14] px-2.5 py-1 text-[11px] font-semibold text-[#e2e8f0] transition hover:border-[#38bdf8]/45 hover:text-[#e0f2fe]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#94b3e0]/20 bg-[#060a14] px-2.5 py-1 text-[11px] font-semibold text-[#e2e8f0] transition hover:border-[#fb923c]/45 hover:text-[#fff7ed]"
             >
               <span>✏️</span>
               <span className="max-w-[110px] truncate">{joinedName}</span>
             </button>
 
             {isAdmin && (
-              <span className="rounded-lg border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#e0f2fe]">
+              <span className="rounded-lg border border-[#fb923c]/40 bg-[#fb923c]/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#fff7ed]">
                 👑 Admin
               </span>
             )}
@@ -964,8 +964,8 @@ export function RoomPage() {
               onClick={() => togglePanel('teams')}
               className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
                 openPanel === 'teams'
-                  ? 'border-[#38bdf8]/55 bg-[#38bdf8]/20 text-[#e0f2fe]'
-                  : 'border-[#94b3e0]/20 bg-[#060a14] text-[#cbd5e1] hover:border-[#38bdf8]/40 hover:text-white'
+                  ? 'border-[#fb923c]/55 bg-[#fb923c]/20 text-[#fff7ed]'
+                  : 'border-[#94b3e0]/20 bg-[#060a14] text-[#cbd5e1] hover:border-[#fb923c]/40 hover:text-white'
               }`}
             >
               Teams ({room.teams.length})
@@ -976,8 +976,8 @@ export function RoomPage() {
               onClick={() => togglePanel('sets')}
               className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
                 openPanel === 'sets'
-                  ? 'border-[#38bdf8]/55 bg-[#38bdf8]/20 text-[#e0f2fe]'
-                  : 'border-[#94b3e0]/20 bg-[#060a14] text-[#cbd5e1] hover:border-[#38bdf8]/40 hover:text-white'
+                  ? 'border-[#fb923c]/55 bg-[#fb923c]/20 text-[#fff7ed]'
+                  : 'border-[#94b3e0]/20 bg-[#060a14] text-[#cbd5e1] hover:border-[#fb923c]/40 hover:text-white'
               }`}
             >
               📋 Sets
@@ -988,8 +988,8 @@ export function RoomPage() {
               onClick={() => togglePanel('voice')}
               className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
                 openPanel === 'voice'
-                  ? 'border-[#38bdf8]/55 bg-[#38bdf8]/20 text-[#e0f2fe]'
-                  : 'border-[#94b3e0]/20 bg-[#060a14] text-[#cbd5e1] hover:border-[#38bdf8]/40 hover:text-white'
+                  ? 'border-[#fb923c]/55 bg-[#fb923c]/20 text-[#fff7ed]'
+                  : 'border-[#94b3e0]/20 bg-[#060a14] text-[#cbd5e1] hover:border-[#fb923c]/40 hover:text-white'
               }`}
             >
               🎧 Voice ({room.voicePeers?.length || 0})
@@ -1049,7 +1049,7 @@ export function RoomPage() {
             <button
               type="button"
               onClick={() => setShowSquads(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#38bdf8]/35 bg-[#111b30] px-3.5 py-1.5 text-xs font-bold text-[#e0f2fe] transition hover:border-[#38bdf8]/60 hover:bg-[#182644]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#fb923c]/35 bg-[#111b30] px-3.5 py-1.5 text-xs font-bold text-[#fff7ed] transition hover:border-[#fb923c]/60 hover:bg-[#182644]"
             >
               All Franchises
             </button>
@@ -1061,7 +1061,7 @@ export function RoomPage() {
           <div
             className={`rounded-xl border px-4 py-2.5 text-sm font-semibold backdrop-blur ${
               toast.type === 'success'
-                ? 'border-[#38bdf8]/45 bg-[#38bdf8]/15 text-[#e0f2fe]'
+                ? 'border-[#fb923c]/45 bg-[#fb923c]/15 text-[#fff7ed]'
                 : toast.type === 'error'
                 ? 'border-rose-500/45 bg-rose-500/15 text-rose-200'
                 : toast.type === 'warn'
@@ -1082,7 +1082,7 @@ export function RoomPage() {
 
         {/* Inline Paused / Offline Player Ready-Gate Banner (never covers player face or chat button!) */}
         {room.status === 'paused' && (
-          <div className="overflow-hidden rounded-2xl border border-amber-400/50 bg-gradient-to-r from-[#1a1508]/95 via-[#0d1629]/95 to-[#0a1222]/95 p-4 shadow-[0_14px_40px_-14px_rgba(56,189,248,0.35)] backdrop-blur-xl">
+          <div className="overflow-hidden rounded-2xl border border-amber-400/50 bg-gradient-to-r from-[#1a1508]/95 via-[#0d1629]/95 to-[#0a1222]/95 p-4 shadow-[0_14px_40px_-14px_rgba(249,115,22,0.35)] backdrop-blur-xl">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-amber-300">
@@ -1104,7 +1104,7 @@ export function RoomPage() {
                       className={`rounded-xl px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition ${
                         isRdy
                           ? 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
-                          : 'btn-sheen bg-gradient-to-r from-[#bae6fd] to-[#f59e0b] text-[#070b12]'
+                          : 'btn-sheen bg-gradient-to-r from-[#fed7aa] to-[#f59e0b] text-[#070b12]'
                       }`}
                     >
                       {isRdy ? '✓ Ready!' : "I'm Ready"}
@@ -1115,7 +1115,7 @@ export function RoomPage() {
                   <button
                     type="button"
                     onClick={() => sendWs({ type: 'admin:resume' })}
-                    className="rounded-xl border border-sky-400/45 bg-sky-500/18 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-sky-200 transition hover:bg-sky-500/28"
+                    className="rounded-xl border border-orange-400/45 bg-orange-500/18 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-orange-200 transition hover:bg-orange-500/28"
                   >
                     Resume Auction →
                   </button>
@@ -1155,14 +1155,14 @@ export function RoomPage() {
         {room.status === 'lobby' ? (
           <div className="space-y-5">
             <div className="space-y-5">
-              <div className="relative overflow-hidden rounded-3xl border border-[#38bdf8]/28 bg-gradient-to-br from-[#0e1930]/95 via-[#091122]/95 to-[#060a14]/98 p-6 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:p-7">
+              <div className="relative overflow-hidden rounded-3xl border border-[#fb923c]/28 bg-gradient-to-br from-[#0e1930]/95 via-[#091122]/95 to-[#060a14]/98 p-6 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:p-7">
                 {/* Subtle ambient top corner glows */}
-                <div className="pointer-events-none absolute -left-20 -top-20 h-60 w-60 rounded-full bg-[#38bdf8]/10 blur-[90px]" />
-                <div className="pointer-events-none absolute -right-20 -top-16 h-56 w-56 rounded-full bg-sky-500/10 blur-[90px]" />
+                <div className="pointer-events-none absolute -left-20 -top-20 h-60 w-60 rounded-full bg-[#fb923c]/10 blur-[90px]" />
+                <div className="pointer-events-none absolute -right-20 -top-16 h-56 w-56 rounded-full bg-orange-500/10 blur-[90px]" />
 
                 <div className="relative flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <div className="inline-flex items-center gap-2 rounded-full border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.22em] text-[#e0f2fe]">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[#fb923c]/30 bg-[#fb923c]/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.22em] text-[#fff7ed]">
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
                       IPL Draft Lobby • {participatingTeams.length}/10 Claimed
                     </div>
@@ -1170,11 +1170,11 @@ export function RoomPage() {
                       Choose Your Franchise
                     </h2>
                     <p className="mt-1 text-sm text-[#a6bad4]">
-                      Min <strong className="text-[#e0f2fe]">2 teams</strong>, max <strong className="text-[#e0f2fe]">10 teams</strong> to begin •{' '}
+                      Min <strong className="text-[#fff7ed]">2 teams</strong>, max <strong className="text-[#fff7ed]">10 teams</strong> to begin •{' '}
                       <button
                         type="button"
                         onClick={copyInvite}
-                        className="font-bold text-[#e0f2fe] underline decoration-[#38bdf8]/60 underline-offset-4 hover:text-white"
+                        className="font-bold text-[#fff7ed] underline decoration-[#fb923c]/60 underline-offset-4 hover:text-white"
                       >
                         {copied ? '✓ Invite link copied!' : 'Copy invite link to share with friends'}
                       </button>
@@ -1185,7 +1185,7 @@ export function RoomPage() {
                       type="button"
                       disabled={participatingTeams.length < 2}
                       onClick={() => sendWs({ type: 'admin:start' })}
-                      className="btn-sheen rounded-xl bg-gradient-to-r from-[#e0f2fe] via-[#38bdf8] to-[#0284c7] px-6 py-3.5 text-sm font-extrabold uppercase tracking-wider text-[#04111f] shadow-[0_12px_32px_-8px_rgba(56,189,248,0.5)] transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="btn-sheen rounded-xl bg-gradient-to-r from-[#fb923c] via-[#f97316] to-[#dc2626] px-6 py-3.5 text-sm font-extrabold uppercase tracking-wider text-[#fff7ed] shadow-[0_12px_32px_-8px_rgba(249,115,22,0.5)] transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {participatingTeams.length < 2
                         ? `Need ${2 - participatingTeams.length} More Team`
@@ -1197,7 +1197,7 @@ export function RoomPage() {
                 {/* T20 Squad Rules Summary / Admin Live Config */}
                 <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-[#060a14]/75 px-4 py-3">
                   <div className="flex flex-wrap items-center gap-3 text-xs">
-                    <span className="font-bold uppercase tracking-wider text-[#7dd3fc]">
+                    <span className="font-bold uppercase tracking-wider text-[#fdba74]">
                       T20 Rules:
                     </span>
                     <span className="rounded-lg border border-[#94b3e0]/15 bg-[#111b30] px-2.5 py-1 font-semibold text-white">
@@ -1209,7 +1209,7 @@ export function RoomPage() {
                     <span className="rounded-lg border border-[#94b3e0]/15 bg-[#111b30] px-2.5 py-1 font-semibold text-white">
                       Subs: {room.config.maxSubstitutes ?? 4}
                     </span>
-                    <span className="rounded-lg border border-[#94b3e0]/15 bg-[#111b30] px-2.5 py-1 font-semibold text-[#7dd3fc]">
+                    <span className="rounded-lg border border-[#94b3e0]/15 bg-[#111b30] px-2.5 py-1 font-semibold text-[#fdba74]">
                       Purse: {formatInr(room.config.startingPurse)}
                     </span>
                   </div>
@@ -1225,7 +1225,7 @@ export function RoomPage() {
                             rules: { minSquadSize: Number(e.target.value) },
                           })
                         }
-                        className="rounded-lg border border-[#94b3e0]/20 bg-[#0b1221] px-2 py-1 text-xs font-semibold text-white focus:border-[#38bdf8] focus:outline-none"
+                        className="rounded-lg border border-[#94b3e0]/20 bg-[#0b1221] px-2 py-1 text-xs font-semibold text-white focus:border-[#fb923c] focus:outline-none"
                       >
                         {[8, 10, 11, 12, 13, 14, 15]
                           .filter((n) => n <= room.config.maxSquadSize)
@@ -1250,7 +1250,7 @@ export function RoomPage() {
                           }
                           className={`rounded-lg border px-2.5 py-1 font-bold transition ${
                             room.config.maxSquadSize === size
-                              ? 'border-[#38bdf8] bg-[#38bdf8]/20 text-[#e0f2fe]'
+                              ? 'border-[#fb923c] bg-[#fb923c]/20 text-[#fff7ed]'
                               : 'border-[#94b3e0]/20 bg-[#0b1221] text-[#9fb2cc] hover:text-white'
                           }`}
                         >
@@ -1265,7 +1265,7 @@ export function RoomPage() {
                             rules: { maxOverseasInSquad: Number(e.target.value) },
                           })
                         }
-                        className="rounded-lg border border-[#94b3e0]/20 bg-[#0b1221] px-2 py-1 text-xs font-semibold text-white focus:border-[#38bdf8] focus:outline-none"
+                        className="rounded-lg border border-[#94b3e0]/20 bg-[#0b1221] px-2 py-1 text-xs font-semibold text-white focus:border-[#fb923c] focus:outline-none"
                       >
                         <option value={4}>4 Foreign</option>
                         <option value={6}>6 Foreign</option>
@@ -1279,7 +1279,7 @@ export function RoomPage() {
                             rules: { maxSubstitutes: Number(e.target.value) },
                           })
                         }
-                        className="rounded-lg border border-[#94b3e0]/20 bg-[#0b1221] px-2 py-1 text-xs font-semibold text-white focus:border-[#38bdf8] focus:outline-none"
+                        className="rounded-lg border border-[#94b3e0]/20 bg-[#0b1221] px-2 py-1 text-xs font-semibold text-white focus:border-[#fb923c] focus:outline-none"
                       >
                         <option value={0}>0 Subs</option>
                         <option value={2}>2 Subs</option>
@@ -1295,7 +1295,7 @@ export function RoomPage() {
                   {room.teams.map((t) => {
                     const isMine = t.ownerId === selfId;
                     const takenByOther = t.ownerId && !isMine;
-                    const teamColor = t.color || '#38bdf8';
+                    const teamColor = t.color || '#fb923c';
                     return (
                       <button
                         key={t.id}
@@ -1307,7 +1307,7 @@ export function RoomPage() {
                             ? 'scale-[1.02] bg-[#0e192f] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.9)]'
                             : takenByOther
                             ? 'cursor-not-allowed border-white/[0.08] bg-[#060a14]/65 opacity-60'
-                            : 'border-white/[0.14] bg-gradient-to-b from-[#0b1529]/95 to-[#060b16]/95 hover:-translate-y-1.5 hover:border-[#38bdf8]/40 hover:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.85)]'
+                            : 'border-white/[0.14] bg-gradient-to-b from-[#0b1529]/95 to-[#060b16]/95 hover:-translate-y-1.5 hover:border-[#fb923c]/40 hover:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.85)]'
                         }`}
                         style={
                           isMine
@@ -1347,7 +1347,7 @@ export function RoomPage() {
                         <div className="relative mt-3.5 w-full">
                           {isMine ? (
                             <span
-                              className="inline-flex w-full items-center justify-center rounded-xl px-2 py-2 text-[11px] font-black uppercase tracking-wider text-[#04111f] shadow-md"
+                              className="inline-flex w-full items-center justify-center rounded-xl px-2 py-2 text-[11px] font-black uppercase tracking-wider text-[#fff7ed] shadow-md"
                               style={{ backgroundColor: teamColor }}
                             >
                               ✓ Your Team
@@ -1357,7 +1357,7 @@ export function RoomPage() {
                               {t.ownerName}
                             </span>
                           ) : (
-                            <span className="inline-flex w-full items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] px-2 py-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-100 transition group-hover:border-[#38bdf8]/60 group-hover:bg-[#38bdf8]/18 group-hover:text-[#e0f2fe]">
+                            <span className="inline-flex w-full items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] px-2 py-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-100 transition group-hover:border-[#fb923c]/60 group-hover:bg-[#fb923c]/18 group-hover:text-[#fff7ed]">
                               Claim Team
                             </span>
                           )}
@@ -1446,10 +1446,10 @@ export function RoomPage() {
             {/* Left/Main Bidding Arena (8 cols) */}
             <div className="space-y-5 lg:col-span-8">
               {/* Active Player Spotlight Card — Sweeter, Larger Broadcast Hero */}
-              <div className="relative overflow-hidden rounded-[2rem] border border-[#38bdf8]/35 bg-gradient-to-br from-[#101c34] via-[#0a1222] to-[#060a14] p-6 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.92)] sm:p-8 lg:p-10">
+              <div className="relative overflow-hidden rounded-[2rem] border border-[#fb923c]/35 bg-gradient-to-br from-[#101c34] via-[#0a1222] to-[#060a14] p-6 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.92)] sm:p-8 lg:p-10">
                 {/* Ambient broadcast spotlight halos */}
-                <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#38bdf8]/14 blur-[110px]" />
-                <div className="pointer-events-none absolute -bottom-24 -right-20 h-72 w-72 rounded-full bg-sky-500/12 blur-[110px]" />
+                <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#fb923c]/14 blur-[110px]" />
+                <div className="pointer-events-none absolute -bottom-24 -right-20 h-72 w-72 rounded-full bg-orange-500/12 blur-[110px]" />
                 {/* Live floating emoji reactions overlay */}
                 <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
                   {reactions.map((rx) => (
@@ -1475,7 +1475,7 @@ export function RoomPage() {
                 </div>
                 {room.status === 'completed' ? (
                   <div className="py-16 text-center">
-                    <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#7dd3fc]">
+                    <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#fdba74]">
                       T20 Auction Complete
                     </div>
                     <h2 className="mt-3 font-display text-3xl font-extrabold text-white">
@@ -1488,7 +1488,7 @@ export function RoomPage() {
                       <button
                         type="button"
                         onClick={() => setShowSquads(true)}
-                        className="rounded-xl bg-gradient-to-r from-[#e0f2fe] via-[#38bdf8] to-[#0284c7] px-6 py-3 text-sm font-extrabold uppercase tracking-wider text-[#04111f]"
+                        className="rounded-xl bg-gradient-to-r from-[#fb923c] via-[#f97316] to-[#dc2626] px-6 py-3 text-sm font-extrabold uppercase tracking-wider text-[#fff7ed]"
                       >
                         View All 11 Squads
                       </button>
@@ -1506,7 +1506,7 @@ export function RoomPage() {
                     {/* Top row: Set + Status + Countdown */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#94b3e0]/12 pb-4">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full border border-[#38bdf8]/35 bg-[#38bdf8]/12 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#7dd3fc]">
+                        <span className="rounded-full border border-[#fb923c]/35 bg-[#fb923c]/12 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#fdba74]">
                           {currentSet?.name} • Round {room.round}
                         </span>
                         {room.status === 'paused' && (
@@ -1519,7 +1519,7 @@ export function RoomPage() {
                             <button
                               type="button"
                               onClick={() => sendWs({ type: 'admin:pass_player' })}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#94b3e0]/25 bg-[#111b30] px-2.5 py-1 text-[10px] font-bold text-[#e2e8f0] transition hover:border-[#38bdf8]/50 hover:text-[#e0f2fe]"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#94b3e0]/25 bg-[#111b30] px-2.5 py-1 text-[10px] font-bold text-[#e2e8f0] transition hover:border-[#fb923c]/50 hover:text-[#fff7ed]"
                             >
                               <Icon name="skip" />
                               Skip Player
@@ -1527,7 +1527,7 @@ export function RoomPage() {
                             <button
                               type="button"
                               onClick={() => sendWs({ type: 'admin:pass_set', setId: room.currentSetId })}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-2.5 py-1 text-[10px] font-bold text-[#e0f2fe] transition hover:bg-[#38bdf8]/20"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#fb923c]/30 bg-[#fb923c]/10 px-2.5 py-1 text-[10px] font-bold text-[#fff7ed] transition hover:bg-[#fb923c]/20"
                             >
                               <Icon name="fastforward" />
                               Skip Set
@@ -1544,7 +1544,7 @@ export function RoomPage() {
                           className={`min-w-[3.6rem] rounded-xl border px-3 py-1.5 text-center font-mono text-xl font-black tabular-nums ${
                             isUrgent
                               ? 'border-rose-500/60 bg-rose-500/20 text-rose-200 animate-pulse'
-                              : 'border-[#38bdf8]/40 bg-[#38bdf8]/10 text-[#e0f2fe]'
+                              : 'border-[#fb923c]/40 bg-[#fb923c]/10 text-[#fff7ed]'
                           }`}
                         >
                           {timeLeftSec}s
@@ -1558,7 +1558,7 @@ export function RoomPage() {
                         className={`h-full transition-all duration-200 ${
                           isUrgent
                             ? 'bg-rose-500'
-                            : 'bg-gradient-to-r from-[#e0f2fe] via-[#38bdf8] to-[#0284c7]'
+                            : 'bg-gradient-to-r from-[#fb923c] via-[#f97316] to-[#dc2626]'
                         }`}
                         style={{ width: `${timerPct}%` }}
                       />
@@ -1566,7 +1566,7 @@ export function RoomPage() {
 
                     {/* Player Details — Crisp symmetrical card inside Left 8-col Arena */}
                     <div className="relative mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
-                      <div className="relative mx-auto h-64 w-52 shrink-0 overflow-hidden rounded-3xl border-2 border-sky-400/55 bg-[#060a14] shadow-[0_24px_64px_-12px_rgba(56,189,248,0.28)] ring-4 ring-sky-400/10 sm:mx-0 sm:h-72 sm:w-56">
+                      <div className="relative mx-auto h-64 w-52 shrink-0 overflow-hidden rounded-3xl border-2 border-orange-400/55 bg-[#060a14] shadow-[0_24px_64px_-12px_rgba(249,115,22,0.28)] ring-4 ring-orange-400/10 sm:mx-0 sm:h-72 sm:w-56">
                         <PlayerPhoto
                           player={activePlayer}
                           badgeSize="lg"
@@ -1577,7 +1577,7 @@ export function RoomPage() {
                           className={`absolute left-3 top-3 rounded-lg px-2.5 py-1 text-xs font-black uppercase tracking-wider shadow-lg ${
                             activePlayer.overseas
                               ? 'bg-indigo-600/95 text-white'
-                              : 'bg-sky-400 text-[#04111f]'
+                              : 'bg-orange-400 text-[#fff7ed]'
                           }`}
                         >
                           {activePlayer.overseas ? 'OS' : 'IN'}
@@ -1585,7 +1585,7 @@ export function RoomPage() {
                       </div>
 
                       <div className="flex-1 text-center sm:text-left">
-                        <div className="text-xs font-extrabold uppercase tracking-[0.24em] text-sky-300">
+                        <div className="text-xs font-extrabold uppercase tracking-[0.24em] text-orange-300">
                           {PLAYER_ROLE_LABELS[activePlayer.role] || activePlayer.role} •{' '}
                           {activePlayer.country}
                         </div>
@@ -1598,9 +1598,9 @@ export function RoomPage() {
                           className="mt-2.5 justify-center sm:justify-start"
                         />
                         <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
-                          <span className="inline-flex items-center gap-2 rounded-xl border border-sky-400/35 bg-[#060a14]/85 px-3.5 py-1.5 text-sm font-medium text-slate-200 shadow">
+                          <span className="inline-flex items-center gap-2 rounded-xl border border-orange-400/35 bg-[#060a14]/85 px-3.5 py-1.5 text-sm font-medium text-slate-200 shadow">
                             Base Price:{' '}
-                            <span className="font-mono text-base font-black text-sky-200">
+                            <span className="font-mono text-base font-black text-orange-200">
                               {formatInr(activeLot.basePrice)}
                             </span>
                           </span>
@@ -1608,7 +1608,7 @@ export function RoomPage() {
                             className={`rounded-xl border px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider ${
                               activePlayer.overseas
                                 ? 'border-indigo-400/40 bg-indigo-500/15 text-indigo-200'
-                                : 'border-sky-400/40 bg-sky-500/12 text-sky-200'
+                                : 'border-orange-400/40 bg-orange-500/12 text-orange-200'
                             }`}
                           >
                             {activePlayer.overseas ? 'Overseas Player' : 'Indian Player'}
@@ -1656,7 +1656,7 @@ export function RoomPage() {
                     {/* Current Highest Bid Box — Elevated Broadcast Ticker */}
                     <div
                       key={flashKey}
-                      className={`relative mt-7 flex flex-col items-center justify-between gap-5 rounded-3xl border border-[#38bdf8]/30 bg-gradient-to-r from-[#060a14]/95 via-[#0e1a32]/90 to-[#060a14]/95 p-6 shadow-[0_18px_48px_-16px_rgba(0,0,0,0.8)] sm:flex-row sm:px-8 ${
+                      className={`relative mt-7 flex flex-col items-center justify-between gap-5 rounded-3xl border border-[#fb923c]/30 bg-gradient-to-r from-[#060a14]/95 via-[#0e1a32]/90 to-[#060a14]/95 p-6 shadow-[0_18px_48px_-16px_rgba(0,0,0,0.8)] sm:flex-row sm:px-8 ${
                         flashKey > 0 ? 'animate-bid-flash' : ''
                       }`}
                     >
@@ -1674,7 +1674,7 @@ export function RoomPage() {
                           Holding Hammer
                         </div>
                         {highestTeam ? (
-                          <div className="mt-2 inline-flex items-center gap-3 rounded-2xl border border-[#38bdf8]/40 bg-[#111b30] px-4 py-2.5 shadow-lg">
+                          <div className="mt-2 inline-flex items-center gap-3 rounded-2xl border border-[#fb923c]/40 bg-[#111b30] px-4 py-2.5 shadow-lg">
                             <TeamLogo team={highestTeam} size="md" />
                             <div className="text-left">
                               <div className="font-display text-lg font-extrabold leading-tight text-white">
@@ -1701,7 +1701,7 @@ export function RoomPage() {
                             type="button"
                             disabled={!canBid(minNextBid)}
                             onClick={() => sendWs({ type: 'bid:submit', amount: minNextBid })}
-                            className="btn-sheen rounded-xl bg-gradient-to-r from-[#e0f2fe] via-[#38bdf8] to-[#0284c7] px-6 py-3.5 text-sm font-extrabold uppercase tracking-[0.08em] text-[#04111f] shadow-lg transition hover:scale-[1.02] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                            className="btn-sheen rounded-xl bg-gradient-to-r from-[#fb923c] via-[#f97316] to-[#dc2626] px-6 py-3.5 text-sm font-extrabold uppercase tracking-[0.08em] text-[#fff7ed] shadow-lg transition hover:scale-[1.02] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             {activeLot.highestTeamId === myTeam.id
                               ? `You Lead (${myTeam.code})`
@@ -1711,7 +1711,7 @@ export function RoomPage() {
                             type="button"
                             disabled={!canBid(jump50Amount)}
                             onClick={() => sendWs({ type: 'bid:submit', amount: jump50Amount })}
-                            className="rounded-xl border border-[#38bdf8]/40 bg-[#38bdf8]/10 px-4 py-3.5 text-xs font-bold uppercase text-[#7dd3fc] transition hover:bg-[#38bdf8]/20 disabled:opacity-35"
+                            className="rounded-xl border border-[#fb923c]/40 bg-[#fb923c]/10 px-4 py-3.5 text-xs font-bold uppercase text-[#fdba74] transition hover:bg-[#fb923c]/20 disabled:opacity-35"
                           >
                             +₹50 L
                           </button>
@@ -1719,13 +1719,13 @@ export function RoomPage() {
                             type="button"
                             disabled={!canBid(jump1CrAmount)}
                             onClick={() => sendWs({ type: 'bid:submit', amount: jump1CrAmount })}
-                            className="rounded-xl border border-[#94b3e0]/25 bg-[#111b30] px-4 py-3.5 text-xs font-bold uppercase text-white transition hover:border-[#38bdf8]/50 disabled:opacity-35"
+                            className="rounded-xl border border-[#94b3e0]/25 bg-[#111b30] px-4 py-3.5 text-xs font-bold uppercase text-white transition hover:border-[#fb923c]/50 disabled:opacity-35"
                           >
                             +₹1 Cr
                           </button>
                         </div>
                       ) : (
-                        <div className="text-sm text-[#7dd3fc]">
+                        <div className="text-sm text-[#fdba74]">
                           Claim one of the 11 teams in the Teams tab to bid!
                         </div>
                       )}
@@ -1735,7 +1735,7 @@ export function RoomPage() {
                           <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8da3c4]">
                             {myTeam.code} • {myTeamNeeds.squadCount}/{room.config.minSquadSize}–{room.config.maxSquadSize}
                           </div>
-                          <div className="font-mono text-base font-extrabold text-[#7dd3fc]">
+                          <div className="font-mono text-base font-extrabold text-[#fdba74]">
                             {formatInr(myRemainingPurse)}
                           </div>
                           <div className="text-[10px] text-[#9fb2cc]">
@@ -1763,7 +1763,7 @@ export function RoomPage() {
                             key={emoji}
                             type="button"
                             onClick={() => sendWs({ type: 'reaction:send', emoji })}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#94b3e0]/15 bg-[#060a14]/75 text-base transition hover:-translate-y-0.5 hover:scale-110 hover:border-[#38bdf8]/45 hover:bg-[#111b30] active:scale-95"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#94b3e0]/15 bg-[#060a14]/75 text-base transition hover:-translate-y-0.5 hover:scale-110 hover:border-[#fb923c]/45 hover:bg-[#111b30] active:scale-95"
                             title={`Send ${emoji}`}
                           >
                             {emoji}
@@ -1786,7 +1786,7 @@ export function RoomPage() {
                   />
                 ) : (
                   <div className="py-12 text-center">
-                    <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#7dd3fc]">
+                    <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#fdba74]">
                       {room.lastResult?.type === 'set_passed'
                         ? `PASSED ${room.lastResult.setName.toUpperCase()}`
                         : room.lastResult?.type === 'passed'
@@ -1804,7 +1804,7 @@ export function RoomPage() {
                     </h2>
                     {nextInSec > 0 && (
                       <div className="mx-auto mt-4 h-1.5 w-48 overflow-hidden rounded-full bg-[#94b3e0]/15">
-                        <div className="anim-progress h-full w-full bg-gradient-to-r from-[#e0f2fe] to-[#0284c7]" />
+                        <div className="anim-progress h-full w-full bg-gradient-to-r from-[#f97316] to-[#dc2626]" />
                       </div>
                     )}
                     {isAdmin && (
@@ -1812,7 +1812,7 @@ export function RoomPage() {
                         <button
                           type="button"
                           onClick={() => sendWs({ type: 'admin:next' })}
-                          className="btn-sheen inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#e0f2fe] via-[#38bdf8] to-[#0284c7] px-6 py-3 text-sm font-extrabold uppercase tracking-wider text-[#04111f]"
+                          className="btn-sheen inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#fb923c] via-[#f97316] to-[#dc2626] px-6 py-3 text-sm font-extrabold uppercase tracking-wider text-[#fff7ed]"
                         >
                           <Icon name="play" />
                           {upcomingCount > 0 ? 'Open Next Now' : 'Finish Auction'}
@@ -1821,7 +1821,7 @@ export function RoomPage() {
                           <button
                             type="button"
                             onClick={() => sendWs({ type: 'admin:open_unsold_round' })}
-                            className="inline-flex items-center gap-2 rounded-xl border border-[#38bdf8]/40 bg-[#38bdf8]/12 px-5 py-3 text-sm font-bold text-[#e0f2fe] hover:bg-[#38bdf8]/20"
+                            className="inline-flex items-center gap-2 rounded-xl border border-[#fb923c]/40 bg-[#fb923c]/12 px-5 py-3 text-sm font-bold text-[#fff7ed] hover:bg-[#fb923c]/20"
                           >
                             <Icon name="refresh" />
                             Unsold Interest Round ({unsoldOrPassedCount})
@@ -1830,7 +1830,7 @@ export function RoomPage() {
                         <button
                           type="button"
                           onClick={() => sendWs({ type: 'admin:start_lineup' })}
-                          className="inline-flex items-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/15 px-5 py-3 text-sm font-bold text-sky-200 hover:bg-sky-500/25"
+                          className="inline-flex items-center gap-2 rounded-xl border border-orange-400/40 bg-orange-500/15 px-5 py-3 text-sm font-bold text-orange-200 hover:bg-orange-500/25"
                         >
                           <Icon name="sparkles" />
                           Proceed to XI &amp; Subs →
@@ -1843,11 +1843,11 @@ export function RoomPage() {
 
               {/* Professional Broadcast Admin Control Console */}
               {isAdmin && room.status !== 'completed' && (
-                <div className="overflow-hidden rounded-2xl border border-[#38bdf8]/28 bg-gradient-to-b from-[#0e172a]/95 to-[#080e1c]/95 shadow-xl backdrop-blur-xl">
+                <div className="overflow-hidden rounded-2xl border border-[#fb923c]/28 bg-gradient-to-b from-[#0e172a]/95 to-[#080e1c]/95 shadow-xl backdrop-blur-xl">
                   <div className="flex items-center justify-between border-b border-[#94b3e0]/12 bg-[#060a14]/55 px-5 py-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-[#38bdf8]" />
-                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#7dd3fc]">
+                      <span className="h-2 w-2 rounded-full bg-[#fb923c]" />
+                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#fdba74]">
                         Auctioneer Console
                       </span>
                     </div>
@@ -1867,7 +1867,7 @@ export function RoomPage() {
                           type="button"
                           disabled={!activeLot}
                           onClick={() => sendWs({ type: 'admin:force_sold' })}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#38bdf8]/45 bg-gradient-to-b from-[#38bdf8]/25 to-[#0284c7]/15 px-3 py-2.5 text-[11px] font-bold text-[#e0f2fe] transition hover:from-[#38bdf8]/35 hover:to-[#0284c7]/25 disabled:cursor-not-allowed disabled:opacity-30"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#fb923c]/45 bg-gradient-to-b from-[#fb923c]/25 to-[#dc2626]/15 px-3 py-2.5 text-[11px] font-bold text-[#fff7ed] transition hover:from-[#fb923c]/35 hover:to-[#dc2626]/25 disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Icon name="gavel" />
                           Force Sold
@@ -1876,7 +1876,7 @@ export function RoomPage() {
                           type="button"
                           disabled={!activeLot}
                           onClick={() => sendWs({ type: 'admin:pass_player' })}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/22 bg-[#111b30] px-3 py-2.5 text-[11px] font-semibold text-[#e2e8f0] transition hover:border-[#38bdf8]/40 hover:bg-[#16233d] disabled:cursor-not-allowed disabled:opacity-30"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/22 bg-[#111b30] px-3 py-2.5 text-[11px] font-semibold text-[#e2e8f0] transition hover:border-[#fb923c]/40 hover:bg-[#16233d] disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Icon name="skip" />
                           Skip Player Bid
@@ -1903,7 +1903,7 @@ export function RoomPage() {
                           <button
                             type="button"
                             onClick={() => sendWs({ type: 'admin:pause' })}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/22 bg-[#111b30] px-3 py-2.5 text-[11px] font-semibold text-white transition hover:border-[#38bdf8]/45 hover:bg-[#16233d]"
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/22 bg-[#111b30] px-3 py-2.5 text-[11px] font-semibold text-white transition hover:border-[#fb923c]/45 hover:bg-[#16233d]"
                           >
                             <Icon name="pause" />
                             Pause
@@ -1922,7 +1922,7 @@ export function RoomPage() {
                           type="button"
                           disabled={Boolean(activeLot)}
                           onClick={() => sendWs({ type: 'admin:next' })}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#38bdf8]/35 bg-[#38bdf8]/12 px-3 py-2.5 text-[11px] font-bold text-[#e0f2fe] transition hover:bg-[#38bdf8]/22 disabled:cursor-not-allowed disabled:opacity-30"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#fb923c]/35 bg-[#fb923c]/12 px-3 py-2.5 text-[11px] font-bold text-[#fff7ed] transition hover:bg-[#fb923c]/22 disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Icon name="play" />
                           Next Now
@@ -1930,7 +1930,7 @@ export function RoomPage() {
                         <button
                           type="button"
                           onClick={() => sendWs({ type: 'admin:pass_set', setId: room.currentSetId })}
-                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/20 bg-[#0b1221] px-3 py-2 text-[11px] font-semibold text-[#7dd3fc] transition hover:border-[#38bdf8]/45 hover:bg-[#38bdf8]/10"
+                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/20 bg-[#0b1221] px-3 py-2 text-[11px] font-semibold text-[#fdba74] transition hover:border-[#fb923c]/45 hover:bg-[#fb923c]/10"
                         >
                           <Icon name="fastforward" />
                           Skip Whole {currentSet?.shortName} Set
@@ -1949,7 +1949,7 @@ export function RoomPage() {
                           disabled={Boolean(activeLot) || unsoldOrPassedCount === 0}
                           onClick={() => sendWs({ type: 'admin:open_unsold_round' })}
                           title="All teams pick ≥7 interested unsold players & click Ready"
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#38bdf8]/35 bg-[#38bdf8]/12 px-2.5 py-2.5 text-[11px] font-bold text-[#e0f2fe] transition hover:bg-[#38bdf8]/20 disabled:cursor-not-allowed disabled:opacity-30"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#fb923c]/35 bg-[#fb923c]/12 px-2.5 py-2.5 text-[11px] font-bold text-[#fff7ed] transition hover:bg-[#fb923c]/20 disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Icon name="refresh" />
                           Unsold Round ({unsoldOrPassedCount})
@@ -1959,7 +1959,7 @@ export function RoomPage() {
                           disabled={Boolean(activeLot) || unsoldOrPassedCount === 0}
                           onClick={() => sendWs({ type: 'admin:auto_fill' })}
                           title="Smartly fills teams below minimum from unsold/passed players"
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-500/12 px-2.5 py-2.5 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-30"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-orange-400/30 bg-orange-500/12 px-2.5 py-2.5 text-[11px] font-semibold text-orange-200 transition hover:bg-orange-500/20 disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Icon name="sparkles" />
                           Auto-Fill
@@ -2008,7 +2008,7 @@ export function RoomPage() {
                         key={b.seq}
                         className={`flex items-center justify-between rounded-xl border px-3.5 py-2 text-xs ${
                           idx === 0
-                            ? 'border-[#38bdf8]/50 bg-[#38bdf8]/12'
+                            ? 'border-[#fb923c]/50 bg-[#fb923c]/12'
                             : 'border-[#94b3e0]/10 bg-[#060a14]/60'
                         }`}
                       >
@@ -2020,12 +2020,12 @@ export function RoomPage() {
                           <span className="font-bold text-white">{b.teamCode}</span>
                           <span className="text-[#9fb2cc]">{b.bidderName}</span>
                           {idx === 0 && (
-                            <span className="rounded bg-[#38bdf8]/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-[#e0f2fe]">
+                            <span className="rounded bg-[#fb923c]/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-[#fff7ed]">
                               Priority #1
                             </span>
                           )}
                         </div>
-                        <span className="font-mono text-sm font-extrabold text-[#7dd3fc] tabular-nums">
+                        <span className="font-mono text-sm font-extrabold text-[#fdba74] tabular-nums">
                           {formatInr(b.amount)}
                         </span>
                       </div>
@@ -2048,7 +2048,7 @@ export function RoomPage() {
                   <button
                     type="button"
                     onClick={() => setShowSquads(true)}
-                    className="rounded-lg border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-3 py-1 text-[11px] font-bold text-[#7dd3fc] hover:bg-[#38bdf8]/20"
+                    className="rounded-lg border border-[#fb923c]/30 bg-[#fb923c]/10 px-3 py-1 text-[11px] font-bold text-[#fdba74] hover:bg-[#fb923c]/20"
                   >
                     View All Rosters
                   </button>
@@ -2065,9 +2065,9 @@ export function RoomPage() {
                         key={t.id}
                         className={`rounded-2xl border p-3.5 transition ${
                           isLead
-                            ? 'border-[#38bdf8]/65 bg-[#38bdf8]/12 shadow-[0_0_24px_-10px_rgba(56,189,248,0.45)]'
+                            ? 'border-[#fb923c]/65 bg-[#fb923c]/12 shadow-[0_0_24px_-10px_rgba(249,115,22,0.45)]'
                             : t.ownerId === selfId
-                            ? 'border-[#38bdf8]/30 bg-[#111b30]/85'
+                            ? 'border-[#fb923c]/30 bg-[#111b30]/85'
                             : 'border-[#94b3e0]/14 bg-[#060a14]/75'
                         }`}
                       >
@@ -2087,7 +2087,7 @@ export function RoomPage() {
                                   {t.ownerName}
                                 </span>
                                 {isLead && (
-                                  <span className="rounded bg-[#38bdf8]/25 px-1.5 py-0.5 text-[9px] font-black uppercase text-[#e0f2fe]">
+                                  <span className="rounded bg-[#fb923c]/25 px-1.5 py-0.5 text-[9px] font-black uppercase text-[#fff7ed]">
                                     #1
                                   </span>
                                 )}
@@ -2098,7 +2098,7 @@ export function RoomPage() {
                             </div>
                           </div>
                           <div className="text-right">
-                            <div className="font-mono text-sm font-extrabold text-[#7dd3fc] tabular-nums">
+                            <div className="font-mono text-sm font-extrabold text-[#fdba74] tabular-nums">
                               {formatInr(remaining)}
                             </div>
                             <div className="text-[10px] text-[#6f85a6]">
@@ -2116,7 +2116,7 @@ export function RoomPage() {
                           ) : (
                             <>
                               {needs.totalNeeded > 0 && (
-                                <span className="rounded-md border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-2 py-0.5 text-[10px] font-bold text-[#e0f2fe]">
+                                <span className="rounded-md border border-[#fb923c]/30 bg-[#fb923c]/10 px-2 py-0.5 text-[10px] font-bold text-[#fff7ed]">
                                   Need {needs.totalNeeded} more
                                 </span>
                               )}
@@ -2133,7 +2133,7 @@ export function RoomPage() {
                           {needs.missingRoles.slice(0, 3).map((mr) => (
                             <span
                               key={mr.role}
-                              className="rounded-md border border-sky-400/20 bg-sky-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-sky-200"
+                              className="rounded-md border border-orange-400/20 bg-orange-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-orange-200"
                             >
                               +{mr.count} {mr.label}
                             </span>
@@ -2161,8 +2161,8 @@ export function RoomPage() {
                                           <span
                                             className={`shrink-0 rounded px-1 py-0.5 text-[8px] font-bold uppercase ${
                                               p.overseas
-                                                ? 'bg-sky-500/20 text-sky-300'
-                                                : 'bg-[#38bdf8]/15 text-[#7dd3fc]'
+                                                ? 'bg-orange-500/20 text-orange-300'
+                                                : 'bg-[#fb923c]/15 text-[#fdba74]'
                                             }`}
                                           >
                                             {p.overseas ? 'OS' : 'IN'}
@@ -2170,7 +2170,7 @@ export function RoomPage() {
                                           {p.autoAssigned && (
                                             <span
                                               title={p.assignReason}
-                                              className="shrink-0 rounded bg-sky-500/25 px-1 py-0.5 text-[8px] font-bold uppercase text-sky-200"
+                                              className="shrink-0 rounded bg-orange-500/25 px-1 py-0.5 text-[8px] font-bold uppercase text-orange-200"
                                             >
                                               AUTO
                                             </span>
@@ -2182,7 +2182,7 @@ export function RoomPage() {
                                         </div>
                                       </div>
                                     </div>
-                                    <span className="shrink-0 font-mono text-xs font-extrabold text-[#7dd3fc] tabular-nums">
+                                    <span className="shrink-0 font-mono text-xs font-extrabold text-[#fdba74] tabular-nums">
                                       {formatInr(p.price)}
                                     </span>
                                   </div>
@@ -2202,7 +2202,7 @@ export function RoomPage() {
                                       <PlayerPhoto player={fullP} badgeSize="sm" className="h-full w-full object-cover object-top" />
                                     </span>
                                     <span className="max-w-[90px] truncate">{p.name}</span>
-                                    <span className="font-mono text-[#7dd3fc]">
+                                    <span className="font-mono text-[#fdba74]">
                                       {formatInr(p.price)}
                                     </span>
                                   </span>
@@ -2253,7 +2253,7 @@ export function RoomPage() {
             className="flex-1 bg-[#02050c]/60 backdrop-blur-[2px]"
           />
           <div
-            className={`relative z-10 flex h-full w-full flex-col border-l border-[#38bdf8]/25 bg-[#080f1d]/98 shadow-[-24px_0_80px_rgba(0,0,0,0.85)] backdrop-blur-xl ${
+            className={`relative z-10 flex h-full w-full flex-col border-l border-[#fb923c]/25 bg-[#080f1d]/98 shadow-[-24px_0_80px_rgba(0,0,0,0.85)] backdrop-blur-xl ${
               openPanel === 'sets' ? 'sm:w-[520px]' : 'sm:w-[420px]'
             }`}
           >
@@ -2302,7 +2302,7 @@ export function RoomPage() {
         const isGo = room.status !== 'countdown' || countdownSec <= 0;
         const clampedSec = isGo ? 0 : Math.min(5, Math.max(1, countdownSec));
         const displayNum = isGo ? 'GO!' : String(clampedSec);
-        const accent = isGo ? '#10b981' : '#38bdf8';
+        const accent = isGo ? '#10b981' : '#fb923c';
 
         return (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#040812]/84 p-4 backdrop-blur-lg">
@@ -2318,7 +2318,7 @@ export function RoomPage() {
                 style={{
                   borderColor: `${accent}55`,
                   backgroundColor: `${accent}14`,
-                  color: isGo ? '#6ee7b7' : '#e0f2fe',
+                  color: isGo ? '#6ee7b7' : '#fff7ed',
                 }}
               >
                 {isGo ? 'Bidding Resumed' : 'Resuming Auction In'}
@@ -2345,7 +2345,7 @@ export function RoomPage() {
                   className="relative font-display font-black leading-none select-none"
                   style={{
                     fontSize: isGo ? 'clamp(4rem, 15vw, 5.4rem)' : 'clamp(5.8rem, 20vw, 7.6rem)',
-                    color: isGo ? '#34d399' : '#e0f2fe',
+                    color: isGo ? '#34d399' : '#fff7ed',
                     textShadow: `0 0 36px ${accent}88, 0 6px 20px rgba(0,0,0,0.7)`,
                     animation: 'cdPop 0.52s cubic-bezier(0.22, 1, 0.36, 1) both',
                   }}
@@ -2456,7 +2456,7 @@ export function RoomPage() {
               </button>
               <button
                 type="submit"
-                className="flex-1 rounded-xl bg-gradient-to-r from-[#bae6fd] to-[#f59e0b] py-2.5 text-xs font-extrabold uppercase text-[#070b12]"
+                className="flex-1 rounded-xl bg-gradient-to-r from-[#fed7aa] to-[#f59e0b] py-2.5 text-xs font-extrabold uppercase text-[#070b12]"
               >
                 Save Name
               </button>
@@ -2468,7 +2468,7 @@ export function RoomPage() {
       {/* Franchise Rosters Modal */}
       {showSquads && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-[#38bdf8]/35 bg-[#0b1221] shadow-2xl">
+          <div className="flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-[#fb923c]/35 bg-[#0b1221] shadow-2xl">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#94b3e0]/15 bg-[#070d1a] px-6 py-4">
               <div>
                 <h2 className="font-display text-2xl font-extrabold text-white">
@@ -2483,7 +2483,7 @@ export function RoomPage() {
                 <button
                   type="button"
                   onClick={() => downloadSquadsCsv(room)}
-                  className="rounded-xl bg-gradient-to-r from-[#e0f2fe] to-[#0284c7] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#04111f] transition hover:brightness-105"
+                  className="rounded-xl bg-gradient-to-r from-[#f97316] to-[#dc2626] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#fff7ed] transition hover:brightness-105"
                 >
                   Download Report
                 </button>
@@ -2517,7 +2517,7 @@ export function RoomPage() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-mono text-sm font-extrabold text-[#7dd3fc]">
+                        <div className="font-mono text-sm font-extrabold text-[#fdba74]">
                           {formatInr(t.initialPurse - t.spentAmount)}
                         </div>
                         <div className="text-[10px] text-[#7f97b8]">Purse left</div>
@@ -2529,7 +2529,7 @@ export function RoomPage() {
                         Squad <strong className="text-white">{needs.squadCount}</strong>/{room.config.minSquadSize}–{room.config.maxSquadSize}
                       </span>
                       <span>
-                        IN <strong className="text-[#7dd3fc]">{needs.indianCount}</strong> • OS <strong className="text-sky-300">{needs.overseasCount}</strong>
+                        IN <strong className="text-[#fdba74]">{needs.indianCount}</strong> • OS <strong className="text-orange-300">{needs.overseasCount}</strong>
                       </span>
                     </div>
 
@@ -2556,8 +2556,8 @@ export function RoomPage() {
                                     <span
                                       className={`shrink-0 rounded px-1 text-[8px] font-bold uppercase ${
                                         p.overseas
-                                          ? 'bg-sky-500/20 text-sky-300'
-                                          : 'bg-[#38bdf8]/15 text-[#7dd3fc]'
+                                          ? 'bg-orange-500/20 text-orange-300'
+                                          : 'bg-[#fb923c]/15 text-[#fdba74]'
                                       }`}
                                     >
                                       {p.overseas ? 'OS' : 'IN'}
@@ -2566,7 +2566,7 @@ export function RoomPage() {
                                   <PlayerProfilePills player={fullP} size="xs" className="mt-1" />
                                 </div>
                               </div>
-                              <span className="shrink-0 font-mono text-xs font-bold text-[#7dd3fc]">
+                              <span className="shrink-0 font-mono text-xs font-bold text-[#fdba74]">
                                 {formatInr(p.price)}
                               </span>
                             </div>
@@ -2623,7 +2623,7 @@ function RoomSidebar({
               onClick={() => setActiveTab(tab.id)}
               className={`relative inline-flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-bold transition ${
                 activeTab === tab.id
-                  ? 'bg-[#38bdf8]/22 text-[#e0f2fe]'
+                  ? 'bg-[#fb923c]/22 text-[#fff7ed]'
                   : 'text-[#8da3c4] hover:bg-white/[0.04] hover:text-white'
               }`}
             >
@@ -2664,12 +2664,12 @@ function RoomSidebar({
                   key={t.id}
                   className={`overflow-hidden rounded-xl border transition ${
                     isLead
-                      ? 'border-[#38bdf8]/65 bg-[#38bdf8]/14'
+                      ? 'border-[#fb923c]/65 bg-[#fb923c]/14'
                       : isMine
-                      ? 'border-[#38bdf8]/40 bg-[#111b30]'
+                      ? 'border-[#fb923c]/40 bg-[#111b30]'
                       : isClaimed
                       ? 'border-[#94b3e0]/20 bg-[#0b1221]/80'
-                      : 'border-[#94b3e0]/12 bg-[#060a14]/60 hover:border-[#38bdf8]/40'
+                      : 'border-[#94b3e0]/12 bg-[#060a14]/60 hover:border-[#fb923c]/40'
                   }`}
                 >
                   <button
@@ -2704,7 +2704,7 @@ function RoomSidebar({
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-[#7dd3fc] tabular-nums">
+                      <span className="font-mono font-bold text-[#fdba74] tabular-nums">
                         {formatInr(t.initialPurse - t.spentAmount)}
                       </span>
                       {isClaimed && (
@@ -2719,7 +2719,7 @@ function RoomSidebar({
                   {isClaimed && isExpanded && (
                     <div className="border-t border-[#94b3e0]/12 bg-[#060a14]/85 p-2.5">
                       <div className="mb-2 flex items-center justify-between text-[10px] text-[#8da3c4]">
-                        <span className="font-bold uppercase tracking-wider text-[#7dd3fc]">
+                        <span className="font-bold uppercase tracking-wider text-[#fdba74]">
                           Selected Players ({t.squad.length})
                         </span>
                         <span>
@@ -2750,8 +2750,8 @@ function RoomSidebar({
                                       <span
                                         className={`shrink-0 rounded px-1 text-[8px] font-bold uppercase ${
                                           p.overseas
-                                            ? 'bg-sky-500/20 text-sky-300'
-                                            : 'bg-[#38bdf8]/15 text-[#7dd3fc]'
+                                            ? 'bg-orange-500/20 text-orange-300'
+                                            : 'bg-[#fb923c]/15 text-[#fdba74]'
                                         }`}
                                       >
                                         {p.overseas ? 'OS' : 'IN'}
@@ -2763,7 +2763,7 @@ function RoomSidebar({
                                     </div>
                                   </div>
                                 </div>
-                                <span className="shrink-0 font-mono text-[11px] font-bold text-[#7dd3fc]">
+                                <span className="shrink-0 font-mono text-[11px] font-bold text-[#fdba74]">
                                   {formatInr(p.price)}
                                 </span>
                               </div>
@@ -2811,11 +2811,11 @@ function RoomSidebar({
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="Send a message..."
-                className="flex-1 rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2 text-xs text-white focus:border-[#38bdf8] focus:outline-none"
+                className="flex-1 rounded-xl border border-[#94b3e0]/20 bg-[#060a14] px-3 py-2 text-xs text-white focus:border-[#fb923c] focus:outline-none"
               />
               <button
                 type="submit"
-                className="rounded-xl bg-[#38bdf8] px-3.5 py-2 text-xs font-extrabold text-[#04111f]"
+                className="rounded-xl bg-[#fb923c] px-3.5 py-2 text-xs font-extrabold text-[#fff7ed]"
               >
                 Send
               </button>
@@ -2825,7 +2825,7 @@ function RoomSidebar({
 
         {activeTab === 'voice' && (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[#38bdf8]/25 bg-[#060a14]/80 p-4 text-center">
+            <div className="rounded-2xl border border-[#fb923c]/25 bg-[#060a14]/80 p-4 text-center">
               <div className="text-sm font-bold text-white">Live Room Voice Chat</div>
               <p className="mt-1 text-xs text-[#9fb2cc]">
                 Direct peer-to-peer audio via WebRTC — talk with your friends live while bidding!
@@ -2856,7 +2856,7 @@ function RoomSidebar({
                   <button
                     type="button"
                     onClick={voice.joinVoice}
-                    className="btn-sheen rounded-xl bg-gradient-to-r from-[#e0f2fe] to-[#0284c7] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#04111f]"
+                    className="btn-sheen rounded-xl bg-gradient-to-r from-[#f97316] to-[#dc2626] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#fff7ed]"
                   >
                     🎧 Join Voice Channel
                   </button>
@@ -2929,7 +2929,7 @@ function RoomSidebar({
                       <button
                         type="button"
                         onClick={() => sendWs({ type: 'admin:pass_set', setId: s.id })}
-                        className="rounded-lg border border-[#38bdf8]/35 bg-[#38bdf8]/12 px-2.5 py-1 text-[10px] font-bold text-[#e0f2fe] hover:bg-[#38bdf8]/22"
+                        className="rounded-lg border border-[#fb923c]/35 bg-[#fb923c]/12 px-2.5 py-1 text-[10px] font-bold text-[#fff7ed] hover:bg-[#fb923c]/22"
                       >
                         Skip Set
                       </button>
@@ -2939,7 +2939,7 @@ function RoomSidebar({
                   {isOpen && (
                     <div className="max-h-96 space-y-2 overflow-y-auto border-t border-[#94b3e0]/10 p-2.5">
                       {Boolean(room.currentLot) && isAdmin && (
-                        <div className="rounded-lg border border-[#38bdf8]/20 bg-[#38bdf8]/[0.07] px-2.5 py-1.5 text-[10px] font-medium text-[#7dd3fc]">
+                        <div className="rounded-lg border border-[#fb923c]/20 bg-[#fb923c]/[0.07] px-2.5 py-1.5 text-[10px] font-medium text-[#fdba74]">
                           Active bid in progress — finish or pass the current player before opening another.
                         </div>
                       )}
@@ -2955,12 +2955,12 @@ function RoomSidebar({
                             key={p.id}
                             className={`overflow-hidden rounded-xl border transition ${
                               p.status === 'live'
-                                ? 'border-[#38bdf8]/65 bg-[#38bdf8]/14 shadow-md'
+                                ? 'border-[#fb923c]/65 bg-[#fb923c]/14 shadow-md'
                                 : p.status === 'sold'
                                 ? 'border-emerald-500/20 bg-emerald-500/[0.06] opacity-85'
                                 : isPlayerOpen
-                                ? 'border-[#38bdf8]/50 bg-[#121e36]'
-                                : 'border-[#94b3e0]/14 bg-[#0b1221]/90 hover:border-[#38bdf8]/40'
+                                ? 'border-[#fb923c]/50 bg-[#121e36]'
+                                : 'border-[#94b3e0]/14 bg-[#0b1221]/90 hover:border-[#fb923c]/40'
                             }`}
                           >
                             {/* Clickable player row toggles big-photo stats dropdown! */}
@@ -2985,8 +2985,8 @@ function RoomSidebar({
                                     <span
                                       className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase ${
                                         p.overseas
-                                          ? 'bg-sky-500/25 text-sky-200'
-                                          : 'bg-[#38bdf8]/20 text-[#e0f2fe]'
+                                          ? 'bg-orange-500/25 text-orange-200'
+                                          : 'bg-[#fb923c]/20 text-[#fff7ed]'
                                       }`}
                                     >
                                       {p.overseas ? 'OS' : 'IN'}
@@ -3010,7 +3010,7 @@ function RoomSidebar({
 
                               <div className="flex shrink-0 items-center gap-2 text-right">
                                 {p.status === 'live' ? (
-                                  <span className="rounded-lg bg-[#38bdf8] px-2.5 py-1 text-[10px] font-black uppercase text-[#04111f]">
+                                  <span className="rounded-lg bg-[#fb923c] px-2.5 py-1 text-[10px] font-black uppercase text-[#fff7ed]">
                                     LIVE
                                   </span>
                                 ) : p.status === 'sold' ? (
@@ -3022,7 +3022,7 @@ function RoomSidebar({
                                     {p.status}
                                   </span>
                                 ) : (
-                                  <span className="font-mono text-sm font-black text-[#e0f2fe]">
+                                  <span className="font-mono text-sm font-black text-[#fff7ed]">
                                     {formatInr(p.basePrice)}
                                   </span>
                                 )}
@@ -3036,7 +3036,7 @@ function RoomSidebar({
                             {isPlayerOpen && (
                               <div className="border-t border-[#94b3e0]/14 bg-[#060a14]/92 p-4">
                                 <div className="flex items-start gap-4">
-                                  <div className="relative h-36 w-28 shrink-0 overflow-hidden rounded-2xl border-2 border-[#38bdf8]/50 bg-[#0b1221] shadow-xl">
+                                  <div className="relative h-36 w-28 shrink-0 overflow-hidden rounded-2xl border-2 border-[#fb923c]/50 bg-[#0b1221] shadow-xl">
                                     <PlayerPhoto
                                       player={p}
                                       badgeSize="lg"
@@ -3050,14 +3050,14 @@ function RoomSidebar({
                                     </div>
                                     <PlayerProfilePills player={p} size="md" className="pt-0.5" />
                                     <div className="flex flex-wrap gap-2 pt-0.5">
-                                      <span className="rounded-lg border border-[#38bdf8]/35 bg-[#38bdf8]/12 px-2.5 py-1 font-mono text-xs font-black text-[#e0f2fe]">
+                                      <span className="rounded-lg border border-[#fb923c]/35 bg-[#fb923c]/12 px-2.5 py-1 font-mono text-xs font-black text-[#fff7ed]">
                                         Base {formatInr(p.basePrice)}
                                       </span>
                                       <span
                                         className={`rounded-lg px-2.5 py-1 text-xs font-bold uppercase ${
                                           p.overseas
-                                            ? 'bg-sky-500/20 text-sky-200'
-                                            : 'bg-[#111b30] text-[#e0f2fe]'
+                                            ? 'bg-orange-500/20 text-orange-200'
+                                            : 'bg-[#111b30] text-[#fff7ed]'
                                         }`}
                                       >
                                         {p.overseas ? 'Overseas' : 'Indian'}
@@ -3079,9 +3079,9 @@ function RoomSidebar({
                                           <div className="text-[9px] font-bold text-[#7f97b8]">MAT</div>
                                           <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.matches}</div>
                                         </div>
-                                        <div className="rounded-xl border border-[#38bdf8]/25 bg-[#0b1221] p-2.5 text-center">
+                                        <div className="rounded-xl border border-[#fb923c]/25 bg-[#0b1221] p-2.5 text-center">
                                           <div className="text-[9px] font-bold text-[#7f97b8]">WKTS</div>
-                                          <div className="mt-0.5 font-mono text-sm font-black text-[#e0f2fe]">{ps.wickets}</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-[#fff7ed]">{ps.wickets}</div>
                                         </div>
                                         <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
                                           <div className="text-[9px] font-bold text-[#7f97b8]">ECON</div>
@@ -3102,17 +3102,17 @@ function RoomSidebar({
                                           <div className="text-[9px] font-bold text-[#7f97b8]">MAT</div>
                                           <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.matches}</div>
                                         </div>
-                                        <div className="rounded-xl border border-[#38bdf8]/25 bg-[#0b1221] p-2.5 text-center">
+                                        <div className="rounded-xl border border-[#fb923c]/25 bg-[#0b1221] p-2.5 text-center">
                                           <div className="text-[9px] font-bold text-[#7f97b8]">RUNS</div>
-                                          <div className="mt-0.5 font-mono text-sm font-black text-[#e0f2fe]">{Number(ps.runs).toLocaleString('en-IN')}</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-[#fff7ed]">{Number(ps.runs).toLocaleString('en-IN')}</div>
                                         </div>
                                         <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
                                           <div className="text-[9px] font-bold text-[#7f97b8]">SR</div>
                                           <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.strikeRate}</div>
                                         </div>
-                                        <div className="rounded-xl border border-[#38bdf8]/25 bg-[#0b1221] p-2.5 text-center">
+                                        <div className="rounded-xl border border-[#fb923c]/25 bg-[#0b1221] p-2.5 text-center">
                                           <div className="text-[9px] font-bold text-[#7f97b8]">WKTS</div>
-                                          <div className="mt-0.5 font-mono text-sm font-black text-[#e0f2fe]">{ps.wickets}</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-[#fff7ed]">{ps.wickets}</div>
                                         </div>
                                         <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
                                           <div className="text-[9px] font-bold text-[#7f97b8]">ECON</div>
@@ -3125,9 +3125,9 @@ function RoomSidebar({
                                           <div className="text-[9px] font-bold text-[#7f97b8]">MAT</div>
                                           <div className="mt-0.5 font-mono text-sm font-black text-white">{ps.matches}</div>
                                         </div>
-                                        <div className="rounded-xl border border-[#38bdf8]/25 bg-[#0b1221] p-2.5 text-center">
+                                        <div className="rounded-xl border border-[#fb923c]/25 bg-[#0b1221] p-2.5 text-center">
                                           <div className="text-[9px] font-bold text-[#7f97b8]">RUNS</div>
-                                          <div className="mt-0.5 font-mono text-sm font-black text-[#e0f2fe]">{Number(ps.runs).toLocaleString('en-IN')}</div>
+                                          <div className="mt-0.5 font-mono text-sm font-black text-[#fff7ed]">{Number(ps.runs).toLocaleString('en-IN')}</div>
                                         </div>
                                         <div className="rounded-xl border border-[#94b3e0]/12 bg-[#0b1221] p-2.5 text-center">
                                           <div className="text-[9px] font-bold text-[#7f97b8]">AVG</div>
@@ -3152,7 +3152,7 @@ function RoomSidebar({
                                     onClick={() =>
                                       sendWs({ type: 'admin:nominate', playerId: p.id })
                                     }
-                                    className="mt-3 w-full rounded-xl bg-gradient-to-r from-[#e0f2fe] to-[#0284c7] py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#04111f] shadow-lg transition hover:brightness-105"
+                                    className="mt-3 w-full rounded-xl bg-gradient-to-r from-[#f97316] to-[#dc2626] py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#fff7ed] shadow-lg transition hover:brightness-105"
                                   >
                                     Open for Bidding →
                                   </button>
