@@ -354,18 +354,18 @@ function Icon({ name }) {
 function StatPill({ label, value, highlight = false }) {
   return (
     <div
-      className={`rounded-2xl border px-3 py-3 text-center transition sm:px-3.5 sm:py-3.5 ${
+      className={`rounded-xl border px-2.5 py-2 text-center transition ${
         highlight
-          ? 'border-[#fb923c]/40 bg-gradient-to-b from-[#fb923c]/15 to-[#060a14]/85 shadow-[0_8px_24px_-12px_rgba(249,115,22,0.45)]'
-          : 'border-[#94b3e0]/18 bg-[#060a14]/80'
+          ? 'border-[#fb923c]/45 bg-gradient-to-b from-[#fb923c]/16 to-[#090b12]/90 shadow-[0_6px_18px_-10px_rgba(249,115,22,0.5)]'
+          : 'border-white/[0.1] bg-[#060912]/85'
       }`}
     >
-      <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8da3c4] sm:text-[11px]">
+      <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-400">
         {label}
       </div>
       <div
-        className={`mt-1.5 font-mono text-base font-black tabular-nums sm:text-xl ${
-          highlight ? 'text-[#fff7ed]' : 'text-white'
+        className={`mt-0.5 font-mono text-sm font-black tabular-nums sm:text-base ${
+          highlight ? 'text-[#fed7aa]' : 'text-white'
         }`}
       >
         {value}
@@ -863,10 +863,10 @@ export function RoomPage() {
   const upcomingCount = room.players.filter((p) => p.status === 'upcoming').length;
 
   return (
-    <div className="arena-grid flex-1 px-3 py-4 sm:px-5 sm:py-5">
-      <div className="mx-auto max-w-[1440px] space-y-4">
-        {/* Top Live Room Control Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#94b3e0]/15 bg-[#0b1221]/85 px-4 py-3 backdrop-blur-xl">
+    <div className="arena-grid flex-1 px-3 py-3 sm:px-5 sm:py-3.5">
+      <div className="mx-auto max-w-[1440px] space-y-3">
+        {/* Slim Top Live Room Control Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.1] bg-[#0b101d]/88 px-3.5 py-2 backdrop-blur-xl">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
               <span
@@ -1416,15 +1416,26 @@ export function RoomPage() {
             onOpenSquads={() => setShowSquads(true)}
           />
         ) : (
-          /* ================== LIVE / PAUSED AUCTION VIEW (Balanced 12-Col Broadcast Stage!) ================== */
-          <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+          /* ================== LIVE / PAUSED AUCTION VIEW (Balanced Above-the-Fold 12-Col Broadcast Stage!) ================== */
+          <div className="grid gap-4 lg:grid-cols-12 lg:items-start">
             {/* Left/Main Bidding Arena (8 cols) */}
-            <div className="space-y-5 lg:col-span-8">
-              {/* Active Player Spotlight Card — Sweeter, Larger Broadcast Hero */}
-              <div className="relative overflow-hidden rounded-[2rem] border border-[#fb923c]/35 bg-gradient-to-br from-[#101c34] via-[#0a1222] to-[#060a14] p-6 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.92)] sm:p-8 lg:p-10">
-                {/* Ambient broadcast spotlight halos */}
-                <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#fb923c]/14 blur-[110px]" />
-                <div className="pointer-events-none absolute -bottom-24 -right-20 h-72 w-72 rounded-full bg-orange-500/12 blur-[110px]" />
+            <div className="space-y-4 lg:col-span-8">
+              {/* Active Player Spotlight Card — Crisp Broadcast Hero fitting 100% ABOVE the fold! */}
+              <div
+                className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-[#10182b] via-[#0b1120] to-[#070a13] p-4 shadow-[0_26px_70px_-24px_rgba(0,0,0,0.92)] transition-colors duration-300 sm:p-5"
+                style={{
+                  borderColor: highestTeam ? `${highestTeam.color}70` : 'rgba(251,146,60,0.34)',
+                  boxShadow: highestTeam
+                    ? `0 24px 64px -22px ${highestTeam.color}42`
+                    : '0 24px 64px -22px rgba(249,115,22,0.18)',
+                }}
+              >
+                {/* Ambient spotlight halos */}
+                <div
+                  className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full opacity-18 blur-[100px] transition-colors duration-500"
+                  style={{ backgroundColor: highestTeam?.color || '#f97316' }}
+                />
+                <div className="pointer-events-none absolute -bottom-24 -right-20 h-60 w-60 rounded-full bg-red-600/10 blur-[100px]" />
                 {/* Live floating emoji reactions overlay */}
                 <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
                   {reactions.map((rx) => (
@@ -1539,17 +1550,17 @@ export function RoomPage() {
                       />
                     </div>
 
-                    {/* Player Details — Crisp symmetrical card inside Left 8-col Arena */}
-                    <div className="relative mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
-                      <div className="relative mx-auto h-64 w-52 shrink-0 overflow-hidden rounded-3xl border-2 border-orange-400/55 bg-[#060a14] shadow-[0_24px_64px_-12px_rgba(249,115,22,0.28)] ring-4 ring-orange-400/10 sm:mx-0 sm:h-72 sm:w-56">
+                    {/* Player Details — Balanced Above-the-Fold Broadcast Layout */}
+                    <div className="relative mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+                      <div className="relative mx-auto h-52 w-44 shrink-0 overflow-hidden rounded-2xl border-2 border-orange-400/55 bg-[#060912] shadow-[0_20px_50px_-12px_rgba(249,115,22,0.28)] sm:mx-0 sm:h-56 sm:w-48">
                         <PlayerPhoto
                           player={activePlayer}
                           badgeSize="lg"
                           className="h-full w-full object-cover object-top"
                         />
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#060a14]/90 to-transparent" />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#060912]/90 to-transparent" />
                         <span
-                          className={`absolute left-3 top-3 rounded-lg px-2.5 py-1 text-xs font-black uppercase tracking-wider shadow-lg ${
+                          className={`absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-lg ${
                             activePlayer.overseas
                               ? 'bg-indigo-600/95 text-white'
                               : 'bg-orange-400 text-[#fff7ed]'
@@ -1559,41 +1570,41 @@ export function RoomPage() {
                         </span>
                       </div>
 
-                      <div className="flex-1 text-center sm:text-left">
-                        <div className="text-xs font-extrabold uppercase tracking-[0.24em] text-orange-300">
+                      <div className="min-w-0 flex-1 text-center sm:text-left">
+                        <div className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-orange-300">
                           {PLAYER_ROLE_LABELS[activePlayer.role] || activePlayer.role} •{' '}
                           {activePlayer.country}
                         </div>
-                        <h2 className="mt-1.5 font-display text-4xl font-black tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.65)] sm:text-5xl">
+                        <h2 className="mt-1 font-display text-3xl font-black tracking-tight text-[#fff7ed] sm:text-4xl lg:text-[44px] lg:leading-none">
                           {activePlayer.name}
                         </h2>
                         <PlayerProfilePills
                           player={activePlayer}
-                          size="md"
-                          className="mt-2.5 justify-center sm:justify-start"
+                          size="sm"
+                          className="mt-2 justify-center sm:justify-start"
                         />
-                        <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
-                          <span className="inline-flex items-center gap-2 rounded-xl border border-orange-400/35 bg-[#060a14]/85 px-3.5 py-1.5 text-sm font-medium text-slate-200 shadow">
-                            Base Price:{' '}
-                            <span className="font-mono text-base font-black text-orange-200">
+                        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-orange-400/35 bg-[#060912]/85 px-3 py-1 text-xs font-medium text-slate-200">
+                            Base:{' '}
+                            <span className="font-mono text-sm font-black text-orange-200">
                               {formatInr(activeLot.basePrice)}
                             </span>
                           </span>
                           <span
-                            className={`rounded-xl border px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider ${
+                            className={`rounded-lg border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider ${
                               activePlayer.overseas
                                 ? 'border-indigo-400/40 bg-indigo-500/15 text-indigo-200'
-                                : 'border-orange-400/40 bg-orange-500/12 text-orange-200'
+                                : 'border-orange-400/35 bg-orange-500/12 text-orange-200'
                             }`}
                           >
-                            {activePlayer.overseas ? 'Overseas Player' : 'Indian Player'}
+                            {activePlayer.overseas ? 'Overseas' : 'Indian'}
                           </span>
                         </div>
 
                         {/* Real IPL Career Stats Strip */}
                         {activePlayer.stats && activePlayer.stats.matches > 0 && (
-                          <div className="mt-4">
-                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                          <div className="mt-3">
+                            <div className="grid grid-cols-5 gap-1.5">
                               {activePlayer.role === 'pace_bowler' || activePlayer.role === 'spin_bowler' ? (
                                 <>
                                   <StatPill label="MAT" value={activePlayer.stats.matches} />
@@ -1628,40 +1639,46 @@ export function RoomPage() {
                       </div>
                     </div>
 
-                    {/* Current Highest Bid Box — Elevated Broadcast Ticker */}
+                    {/* Current Highest Bid Box — Crisp Compact Broadcast Scoreboard */}
                     <div
                       key={flashKey}
-                      className={`relative mt-7 flex flex-col items-center justify-between gap-5 rounded-3xl border border-[#fb923c]/30 bg-gradient-to-r from-[#060a14]/95 via-[#0e1a32]/90 to-[#060a14]/95 p-6 shadow-[0_18px_48px_-16px_rgba(0,0,0,0.8)] sm:flex-row sm:px-8 ${
+                      className={`relative mt-4 flex flex-col items-center justify-between gap-3 rounded-2xl border bg-gradient-to-r from-[#060912]/95 via-[#10182b]/92 to-[#060912]/95 px-5 py-3.5 shadow-xl sm:flex-row ${
                         flashKey > 0 ? 'animate-bid-flash' : ''
                       }`}
+                      style={{
+                        borderColor: highestTeam ? `${highestTeam.color}70` : 'rgba(251,146,60,0.3)',
+                      }}
                     >
                       <div className="text-center sm:text-left">
-                        <div className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#8da3c4]">
+                        <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-slate-400">
                           {highestTeam ? 'Priority #1 Highest Bid' : 'Waiting for Opening Bid'}
                         </div>
-                        <div className="text-champagne mt-1.5 font-display text-5xl font-black tabular-nums sm:text-6xl">
+                        <div className="text-champagne mt-0.5 font-display text-4xl font-black leading-none tabular-nums sm:text-5xl">
                           {formatInr(activeLot.currentBid || activeLot.basePrice)}
                         </div>
                       </div>
 
                       <div className="text-center sm:text-right">
-                        <div className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#8da3c4]">
+                        <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-slate-400">
                           Holding Hammer
                         </div>
                         {highestTeam ? (
-                          <div className="mt-2 inline-flex items-center gap-3 rounded-2xl border border-[#fb923c]/40 bg-[#111b30] px-4 py-2.5 shadow-lg">
-                            <TeamLogo team={highestTeam} size="md" />
+                          <div
+                            className="mt-1 inline-flex items-center gap-2.5 rounded-xl border bg-[#0d1424] px-3 py-1.5 shadow-lg"
+                            style={{ borderColor: `${highestTeam.color}66` }}
+                          >
+                            <TeamLogo team={highestTeam} size="sm" />
                             <div className="text-left">
-                              <div className="font-display text-lg font-extrabold leading-tight text-white">
+                              <div className="font-display text-base font-extrabold leading-tight text-white">
                                 {highestTeam.code}
                               </div>
-                              <div className="text-xs text-[#a6bad4]">
+                              <div className="text-[11px] text-slate-300">
                                 {activeLot.highestBidderName}
                               </div>
                             </div>
                           </div>
                         ) : (
-                          <div className="mt-2 text-base font-semibold text-[#8da3c4]">
+                          <div className="mt-1 text-sm font-semibold text-slate-400">
                             First bidder gets priority!
                           </div>
                         )}
@@ -1669,7 +1686,7 @@ export function RoomPage() {
                     </div>
 
                     {/* Bidder Controls */}
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
                       {myTeam ? (
                         <div className="flex flex-wrap items-center gap-2.5">
                           <button
