@@ -273,6 +273,45 @@ export function playBidSound(isUser = false) {
   osc.stop(now + 0.2);
 }
 
+export function playRaceBeep(isGo = false) {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = isGo ? 'sawtooth' : 'square';
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(isGo ? 2800 : 1400, now);
+
+  if (isGo) {
+    // High bright racing-game GREEN LAUNCH tone!
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.08);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+    gain.gain.setValueAtTime(0.12, now + 0.35);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.64);
+  } else {
+    // Crisp F1 / arcade racing RED LIGHT beep
+    osc.frequency.setValueAtTime(440, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.01);
+    gain.gain.setValueAtTime(0.09, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.24);
+  }
+}
+
 export function playWarningTick() {
   const ctx = getCtx();
   if (!ctx) return;

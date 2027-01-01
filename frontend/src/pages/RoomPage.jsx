@@ -18,6 +18,7 @@ import { useVoiceChat } from '../hooks/useVoiceChat.js';
 import {
   getTeamAnthemMeta,
   playBidSound,
+  playRaceBeep,
   playTeamAnthem,
   playUnsoldSound,
   playWarningTick,
@@ -431,7 +432,6 @@ export function RoomPage() {
   const [timeLeftSec, setTimeLeftSec] = useState(0);
   const [nextInSec, setNextInSec] = useState(0);
   const [countdownSec, setCountdownSec] = useState(0);
-  const [countdownMsLeft, setCountdownMsLeft] = useState(0);
   const [showGoFlash, setShowGoFlash] = useState(false);
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
   const [showRenameModal, setShowRenameModal] = useState(false);
@@ -665,15 +665,15 @@ export function RoomPage() {
       setTimeLeftSec(0);
       setNextInSec(0);
       setCountdownSec(0);
-      setCountdownMsLeft(0);
       return;
     }
 
-    // Trigger an energetic 850ms "GO!" explosion whenever status transitions countdown -> live!
+    // Trigger an energetic 950ms "GO!" green launch explosion whenever countdown -> live!
     if (prevRoomStatusRef.current === 'countdown' && room.status === 'live') {
       setShowGoFlash(true);
+      if (soundRef.current) playRaceBeep(true);
       if (goFlashTimerRef.current) clearTimeout(goFlashTimerRef.current);
-      goFlashTimerRef.current = setTimeout(() => setShowGoFlash(false), 850);
+      goFlashTimerRef.current = setTimeout(() => setShowGoFlash(false), 950);
     }
     prevRoomStatusRef.current = room.status;
 
@@ -683,16 +683,14 @@ export function RoomPage() {
       if (room.status === 'countdown' && typeof room.countdownEndsAtMs === 'number') {
         const ms = Math.max(0, room.countdownEndsAtMs - serverNow);
         const secs = Math.ceil(ms / 1000);
-        setCountdownMsLeft(ms);
         setCountdownSec(secs);
         if (secs > 0 && secs !== prevCountdownRef.current && soundRef.current) {
-          playWarningTick();
+          playRaceBeep(false);
         }
         prevCountdownRef.current = secs;
         return;
       } else {
         setCountdownSec(0);
-        setCountdownMsLeft(0);
         prevCountdownRef.current = 0;
       }
 
@@ -2274,145 +2272,122 @@ export function RoomPage() {
         )}
       </button>
 
-      {/* Epic Broadcast 5 → 4 → 3 → 2 → 1 → GO! Animated Resume Countdown */}
+      {/* F1 / Racing Game Starting-Lights Gantry Countdown (5 → 4 → 3 → 2 → 1 → GO!) */}
       {(room.status === 'countdown' || showGoFlash) && (() => {
         const isGo = room.status !== 'countdown' || countdownSec <= 0;
-        const displayNum = isGo ? 'GO!' : String(Math.min(5, Math.max(1, countdownSec)));
-        const palette = {
-          5: { color: '#38bdf8', label: 'Get Ready' },
-          4: { color: '#22d3ee', label: 'Eyes on the Hammer' },
-          3: { color: '#fbbf24', label: 'Hands on the Paddle' },
-          2: { color: '#f97316', label: 'Almost Live' },
-          1: { color: '#fb7185', label: 'Set…' },
-          'GO!': { color: '#10b981', label: 'Bidding is LIVE!' },
-        };
-        const activeTheme = palette[displayNum] || palette['GO!'];
-        const ringRadius = 112;
-        const ringCirc = 2 * Math.PI * ringRadius;
-        const progress = isGo ? 0 : Math.min(1, Math.max(0, countdownMsLeft / 5000));
-        const dashOffset = ringCirc * (1 - progress);
+        const clampedSec = isGo ? 0 : Math.min(5, Math.max(1, countdownSec));
+        const litCount = isGo ? 5 : 6 - clampedSec; // 5s->1 light, 4s->2, 3s->3, 2s->4, 1s->5 lights!
+        const displayNum = isGo ? 'GO!' : String(clampedSec);
+        const accent = isGo ? '#22c55e' : '#ef4444';
+        const subText = isGo
+          ? 'GREEN FLAG • BIDDING IS LIVE!'
+          : clampedSec === 1
+          ? 'LIGHTS FULL • READY TO LAUNCH'
+          : 'GET READY • HANDS ON THE PADDLE';
 
         return (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#030710]/85 p-4 backdrop-blur-lg">
-            {/* Ambient radial glow tinted to the current countdown second */}
+          <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#02050a]/92 p-4 backdrop-blur-md">
+            {/* Full-screen red/green launch flash on tick */}
             <div
-              className="pointer-events-none absolute h-[420px] w-[420px] rounded-full opacity-25 blur-[100px] transition-colors duration-300"
-              style={{ backgroundColor: activeTheme.color }}
+              key={`flash-${displayNum}`}
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background: `radial-gradient(circle at 50% 48%, ${accent}66 0%, transparent 62%)`,
+                animation: 'raceFlash 0.5s ease-out forwards',
+              }}
             />
 
-            <div className="relative flex flex-col items-center text-center">
-              <div
-                className="rounded-full border px-4 py-1 text-[11px] font-black uppercase tracking-[0.32em] transition-colors duration-300"
-                style={{
-                  borderColor: `${activeTheme.color}66`,
-                  backgroundColor: `${activeTheme.color}18`,
-                  color: activeTheme.color,
-                }}
-              >
-                {isGo ? 'Live Again!' : 'All Teams Ready • Resuming In'}
-              </div>
-
-              {/* Animated SVG Radial Ring + Shockwave Pulses + Spring Pop Number */}
-              <div className="relative mt-6 flex h-64 w-64 items-center justify-center sm:h-72 sm:w-72">
-                {/* Shockwave pulse ring 1 */}
-                <span
-                  key={`p1-${displayNum}`}
-                  className="pointer-events-none absolute inset-4 rounded-full border-2"
-                  style={{
-                    borderColor: activeTheme.color,
-                    animation: 'cdRingPulse 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-                  }}
-                />
-                {/* Shockwave pulse ring 2 */}
-                <span
-                  key={`p2-${displayNum}`}
-                  className="pointer-events-none absolute inset-10 rounded-full border"
-                  style={{
-                    borderColor: activeTheme.color,
-                    animation: 'cdRingPulse 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.14s forwards',
-                  }}
-                />
-
-                <svg viewBox="0 0 260 260" className="h-full w-full -rotate-90">
-                  <circle
-                    cx="130"
-                    cy="130"
-                    r={ringRadius}
-                    fill="rgba(6,10,20,0.65)"
-                    stroke="rgba(148,179,224,0.16)"
-                    strokeWidth="12"
-                  />
-                  <circle
-                    cx="130"
-                    cy="130"
-                    r={ringRadius}
-                    fill="none"
-                    stroke={activeTheme.color}
-                    strokeWidth="12"
-                    strokeLinecap="round"
-                    strokeDasharray={ringCirc}
-                    strokeDashoffset={dashOffset}
-                    style={{
-                      filter: `drop-shadow(0 0 14px ${activeTheme.color})`,
-                      transition: 'stroke-dashoffset 180ms linear, stroke 250ms ease',
-                    }}
-                  />
-                </svg>
-
+            {/* Arcade horizontal speed lines */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {[12, 26, 42, 58, 74, 88].map((topPct, i) => (
                 <div
-                  key={displayNum}
-                  className="absolute font-display font-black leading-none text-white select-none"
+                  key={`${displayNum}-${i}`}
+                  className="absolute left-0 h-[2px] w-2/3 rounded-full"
                   style={{
-                    fontSize: isGo ? 'clamp(4.5rem, 16vw, 6.2rem)' : 'clamp(6rem, 22vw, 8.2rem)',
-                    color: isGo ? activeTheme.color : '#ffffff',
-                    textShadow: `0 0 42px ${activeTheme.color}bb, 0 8px 24px rgba(0,0,0,0.75)`,
-                    animation: 'cdPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both',
+                    top: `${topPct}%`,
+                    background: `linear-gradient(90deg, transparent, ${accent}, transparent)`,
+                    animation: `raceSpeedLine ${isGo ? 0.42 : 0.65}s ease-out ${i * 0.05}s infinite`,
                   }}
-                >
-                  {displayNum}
+                />
+              ))}
+            </div>
+
+            <div className="relative flex w-full max-w-2xl flex-col items-center">
+              {/* Top Checkered Racing Ribbon */}
+              <div
+                className="mb-3 h-2.5 w-64 rounded-full border border-white/20 opacity-85 sm:w-80"
+                style={{
+                  backgroundImage:
+                    'repeating-linear-gradient(90deg, #fff 0 12px, #0a0f1a 12px 24px)',
+                }}
+              />
+
+              {/* Carbon-Fiber F1 Starting-Lights Gantry */}
+              <div className="relative w-full max-w-lg rounded-3xl border-2 border-slate-700/80 bg-gradient-to-b from-[#1e2530] via-[#0c1118] to-[#06090e] px-5 py-6 shadow-[0_28px_80px_-10px_rgba(0,0,0,0.95),inset_0_2px_0_rgba(255,255,255,0.12)] sm:px-7 sm:py-7">
+                {/* Support steel struts */}
+                <div className="pointer-events-none absolute -top-16 left-10 h-16 w-2.5 bg-gradient-to-b from-transparent to-slate-700/90" />
+                <div className="pointer-events-none absolute -top-16 right-10 h-16 w-2.5 bg-gradient-to-b from-transparent to-slate-700/90" />
+
+                <div className="grid grid-cols-5 gap-3 sm:gap-4">
+                  {[1, 2, 3, 4, 5].map((pod) => {
+                    const isLit = pod <= litCount;
+                    const lampColor = isGo ? '#22c55e' : '#ff2a2a';
+                    return (
+                      <div
+                        key={pod}
+                        className="flex flex-col items-center gap-2.5 rounded-2xl border border-white/10 bg-[#05070b] p-2.5 shadow-[inset_0_4px_14px_rgba(0,0,0,0.9)] sm:p-3"
+                      >
+                        {[0, 1].map((lamp) => (
+                          <div
+                            key={lamp}
+                            className="aspect-square w-full rounded-full border transition-all duration-100"
+                            style={
+                              isLit
+                                ? {
+                                    borderColor: isGo ? '#86efac' : '#fca5a5',
+                                    background: `radial-gradient(circle at 35% 30%, #ffffff 0%, ${lampColor} 38%, ${isGo ? '#14532d' : '#7f1d1d'} 100%)`,
+                                    boxShadow: `0 0 18px ${lampColor}, 0 0 38px ${lampColor}aa, inset 0 0 8px rgba(255,255,255,0.6)`,
+                                  }
+                                : {
+                                    borderColor: 'rgba(255,255,255,0.08)',
+                                    background: 'radial-gradient(circle at 35% 30%, #2a1f1f 0%, #110b0b 65%, #050404 100%)',
+                                    boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.9)',
+                                  }
+                            }
+                          />
+                        ))}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
+              {/* Giant Slanted Arcade Racing Number (5, 4, 3, 2, 1, GO!) */}
               <div
-                className="mt-5 font-display text-2xl font-extrabold uppercase tracking-[0.26em] transition-colors duration-300 sm:text-3xl"
-                style={{ color: activeTheme.color }}
+                key={displayNum}
+                className="mt-7 font-display font-black italic leading-none tracking-tight select-none"
+                style={{
+                  fontSize: isGo ? 'clamp(5.2rem, 19vw, 8.8rem)' : 'clamp(6.8rem, 25vw, 11rem)',
+                  color: isGo ? '#4ade80' : '#ffffff',
+                  textShadow: isGo
+                    ? '0 0 40px rgba(34,197,94,0.95), 0 0 90px rgba(34,197,94,0.55), 0 10px 0 rgba(5,46,22,0.95)'
+                    : '0 0 36px rgba(239,68,68,0.85), 0 10px 0 rgba(69,10,10,0.95)',
+                  animation: 'raceSlam 0.42s cubic-bezier(0.2, 1, 0.35, 1) both',
+                }}
               >
-                {activeTheme.label}
+                {displayNum}
               </div>
 
-              {/* 5-4-3-2-1 Step Progress Dots */}
-              <div className="mt-5 flex items-center gap-3">
-                {[5, 4, 3, 2, 1].map((n) => {
-                  const active = !isGo && countdownSec === n;
-                  const passed = isGo || countdownSec < n;
-                  return (
-                    <span
-                      key={n}
-                      className={`flex h-9 w-9 items-center justify-center rounded-full border font-mono text-sm font-black transition-all duration-300 ${
-                        active ? 'scale-115 text-[#060a14]' : passed ? 'text-white/90' : 'text-slate-500'
-                      }`}
-                      style={
-                        active
-                          ? {
-                              backgroundColor: activeTheme.color,
-                              borderColor: activeTheme.color,
-                              boxShadow: `0 0 20px ${activeTheme.color}`,
-                            }
-                          : passed
-                          ? {
-                              backgroundColor: `${activeTheme.color}26`,
-                              borderColor: `${activeTheme.color}66`,
-                            }
-                          : {
-                              backgroundColor: 'rgba(11,18,33,0.7)',
-                              borderColor: 'rgba(148,179,224,0.2)',
-                            }
-                      }
-                    >
-                      {n}
-                    </span>
-                  );
-                })}
+              {/* Racing Status Strip */}
+              <div
+                className="mt-3 rounded-xl border px-5 py-2 font-display text-sm font-black uppercase italic tracking-[0.26em] shadow-xl sm:text-base"
+                style={{
+                  borderColor: `${accent}88`,
+                  backgroundColor: `${accent}22`,
+                  color: isGo ? '#bbf7d0' : '#fecaca',
+                }}
+              >
+                {subText}
               </div>
             </div>
           </div>

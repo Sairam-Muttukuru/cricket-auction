@@ -466,3 +466,47 @@
     opacity: 0;
   }
 }
+
+@keyframes raceSlam {
+  0% {
+    opacity: 0;
+    transform: skewX(-10deg) scale(2.8);
+    filter: blur(12px);
+  }
+  32% {
+    opacity: 1;
+    transform: skewX(-10deg) scale(0.9);
+    filter: blur(0px);
+  }
+  52% {
+    transform: skewX(-10deg) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: skewX(-10deg) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes raceSpeedLine {
+  0% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(110%);
+    opacity: 0;
+  }
+}
+
+@keyframes raceFlash {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
