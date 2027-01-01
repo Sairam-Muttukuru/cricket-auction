@@ -26,6 +26,7 @@ import {
 } from '../utils/sound.js';
 import { TeamLogo } from '../components/TeamLogo.jsx';
 import { PlayerPhoto } from '../components/PlayerPhoto.jsx';
+import { LiveAuctioneer } from '../components/LiveAuctioneer.jsx';
 import { UnsoldInterestPanel } from '../components/UnsoldInterestPanel.jsx';
 import { LineupBuilder } from '../components/LineupBuilder.jsx';
 import { RankingsPanel } from '../components/RankingsPanel.jsx';
@@ -1431,6 +1432,17 @@ export function RoomPage() {
         ) : (
           /* ================== LIVE / PAUSED AUCTION VIEW (Full-width Hero Stage!) ================== */
           <div className="space-y-5">
+            {/* Live Auctioneer Host Desk (Dynamic 4 Poses + Real-Time Commentary + Spoken Voice!) */}
+            <LiveAuctioneer
+              activePlayer={activePlayer}
+              activeLot={activeLot}
+              highestTeam={highestTeam}
+              minNextBid={minNextBid}
+              timeLeftSec={timeLeftSec}
+              lastResult={room.lastResult}
+              soundOn={soundOn}
+            />
+
             {/* Center Stage */}
             <div className="space-y-5">
               {/* Active Player Spotlight Card — Sweeter, Larger Broadcast Hero */}
