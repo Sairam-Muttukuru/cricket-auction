@@ -378,6 +378,13 @@ function Icon({ name }) {
           <path d="M4 22V4h11l-1 4h6v9h-8l1-4H4" />
         </svg>
       );
+    case 'crown':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 18l2-11 5 4 3-6 3 6 5-4 2 11z" />
+          <line x1="2" y1="21" x2="22" y2="21" />
+        </svg>
+      );
     default:
       return null;
   }
@@ -915,6 +922,10 @@ export function RoomPage() {
     (p) => p.status === 'unsold' || p.status === 'passed'
   ).length;
   const upcomingCount = room.players.filter((p) => p.status === 'upcoming').length;
+  const totalSoldCount = room.players.filter((p) => p.status === 'sold').length;
+  const activeSetUpcomingCount = room.players.filter(
+    (p) => p.setId === room.currentSetId && p.status === 'upcoming'
+  ).length;
 
   return (
     <div className="arena-grid flex-1 px-3 py-3 sm:px-5 sm:py-3.5">
@@ -980,8 +991,9 @@ export function RoomPage() {
             </button>
 
             {isAdmin && (
-              <span className="rounded-lg border border-[#fb923c]/40 bg-[#fb923c]/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#fff7ed]">
-                👑 Admin
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-gradient-to-r from-amber-500/20 via-[#fb923c]/20 to-red-500/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-amber-200 shadow-[0_0_18px_-6px_rgba(251,146,60,0.65)]">
+                <Icon name="crown" />
+                Host Admin
               </span>
             )}
           </div>
@@ -1581,14 +1593,26 @@ export function RoomPage() {
             <div className="order-1 space-y-4 lg:order-2 lg:col-span-9">
               {/* Active Player Spotlight Card — Crisp Broadcast Hero fitting 100% ABOVE the fold! */}
               <div
-                className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-[#10182b] via-[#0b1120] to-[#070a13] p-4 shadow-[0_26px_70px_-24px_rgba(0,0,0,0.92)] transition-colors duration-300 sm:p-5"
+                className={`relative overflow-hidden rounded-3xl border bg-gradient-to-br from-[#10182b] via-[#0b1120] to-[#070a13] p-4 shadow-[0_26px_70px_-24px_rgba(0,0,0,0.92)] transition-colors duration-300 sm:p-5 ${
+                  isAdmin ? 'ring-1 ring-amber-400/25' : ''
+                }`}
                 style={{
-                  borderColor: highestTeam ? `${highestTeam.color}70` : 'rgba(251,146,60,0.34)',
+                  borderColor: highestTeam
+                    ? `${highestTeam.color}78`
+                    : isAdmin
+                    ? 'rgba(251,191,36,0.42)'
+                    : 'rgba(251,146,60,0.34)',
                   boxShadow: highestTeam
                     ? `0 24px 64px -22px ${highestTeam.color}42`
+                    : isAdmin
+                    ? '0 26px 70px -22px rgba(245,158,11,0.28)'
                     : '0 24px 64px -22px rgba(249,115,22,0.18)',
                 }}
               >
+                {/* Gilded-Ember Broadcast Director Top Accent Bar (Admin only!) */}
+                {isAdmin && (
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-amber-400 to-transparent opacity-90" />
+                )}
                 {/* Ambient spotlight halos */}
                 <div
                   className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full opacity-18 blur-[100px] transition-colors duration-500"
@@ -1660,11 +1684,15 @@ export function RoomPage() {
                           </span>
                         )}
                         {isAdmin && (
-                          <>
+                          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-[#060a14]/75 p-0.5 pl-2.5 shadow-inner backdrop-blur-sm">
+                            <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.18em] text-amber-300">
+                              <Icon name="crown" />
+                              Host
+                            </span>
                             <button
                               type="button"
                               onClick={() => sendWs({ type: 'admin:pass_player' })}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#94b3e0]/25 bg-[#111b30] px-2.5 py-1 text-[10px] font-bold text-[#e2e8f0] transition hover:border-[#fb923c]/50 hover:text-[#fff7ed]"
+                              className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-gradient-to-b from-[#1a2640] to-[#0f172a] px-2.5 py-1 text-[10px] font-bold text-[#f1f5f9] shadow-sm transition hover:-translate-y-[1px] hover:border-amber-400/50 hover:text-white active:scale-95"
                             >
                               <Icon name="skip" />
                               Skip Player
@@ -1672,12 +1700,12 @@ export function RoomPage() {
                             <button
                               type="button"
                               onClick={() => sendWs({ type: 'admin:pass_set', setId: room.currentSetId })}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#fb923c]/30 bg-[#fb923c]/10 px-2.5 py-1 text-[10px] font-bold text-[#fff7ed] transition hover:bg-[#fb923c]/20"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#fb923c]/45 bg-gradient-to-b from-[#fb923c]/25 to-[#dc2626]/20 px-2.5 py-1 text-[10px] font-bold text-[#fff7ed] shadow-sm transition hover:-translate-y-[1px] hover:from-[#fb923c]/35 hover:to-[#dc2626]/30 active:scale-95"
                             >
                               <Icon name="fastforward" />
                               Skip Set
                             </button>
-                          </>
+                          </div>
                         )}
                       </div>
 
@@ -2100,69 +2128,101 @@ export function RoomPage() {
                 )}
               </div>
 
-              {/* Professional Broadcast Admin Control Console */}
+              {/* Broadcast Director Admin Command Deck (Exclusive Luxury Look for Host Admin!) */}
               {isAdmin && room.status !== 'completed' && (
-                <div className="overflow-hidden rounded-2xl border border-[#fb923c]/28 bg-gradient-to-b from-[#0e172a]/95 to-[#080e1c]/95 shadow-xl backdrop-blur-xl">
-                  <div className="flex items-center justify-between border-b border-[#94b3e0]/12 bg-[#060a14]/55 px-5 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-[#fb923c]" />
-                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#fdba74]">
-                        Auctioneer Console
+                <div className="relative overflow-hidden rounded-3xl border border-amber-400/35 bg-gradient-to-b from-[#111a2f]/98 via-[#0b1120]/98 to-[#070b15]/98 shadow-[0_24px_65px_-24px_rgba(245,158,11,0.32)] backdrop-blur-xl">
+                  {/* Top gold-ember accent hairline */}
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+
+                  {/* Header Bar with Live Telemetry Counters */}
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-amber-400/15 bg-gradient-to-r from-[#090d19]/90 via-[#10182b]/90 to-[#090d19]/90 px-5 py-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-amber-400/45 bg-gradient-to-br from-amber-400/25 via-[#f97316]/20 to-red-600/20 text-amber-300 shadow-[0_0_16px_-4px_rgba(251,191,36,0.55)]">
+                        <Icon name="crown" />
+                      </span>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-display text-xs font-black uppercase tracking-[0.2em] text-amber-200">
+                            Auctioneer Command Deck
+                          </span>
+                          <span className="rounded-md border border-emerald-400/35 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-emerald-300">
+                            Auto-Next 3s
+                          </span>
+                        </div>
+                        <div className="text-[10px] font-medium text-[#8da3c4]">
+                          Private host controls • Only visible to you
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                      <span className="rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-emerald-200 tabular-nums">
+                        SOLD {totalSoldCount}
+                      </span>
+                      <span className="rounded-lg border border-amber-400/25 bg-amber-500/10 px-2.5 py-1 font-mono text-amber-200 tabular-nums">
+                        UNSOLD {unsoldOrPassedCount}
+                      </span>
+                      <span className="rounded-lg border border-sky-400/25 bg-sky-500/10 px-2.5 py-1 font-mono text-sky-200 tabular-nums">
+                        LEFT {upcomingCount}
                       </span>
                     </div>
-                    <span className="text-[10px] font-medium uppercase tracking-widest text-[#6f85a6]">
-                      Host Only • Auto-Next Enabled
-                    </span>
                   </div>
 
-                  <div className="grid gap-3 p-4 sm:grid-cols-3">
-                    {/* Lot Actions */}
-                    <div className="space-y-1.5">
-                      <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#6f85a6]">
-                        Active Lot
+                  {/* 3 Sculpted Control Pods */}
+                  <div className="grid gap-3.5 p-4 lg:grid-cols-3">
+                    {/* POD 1: Active Lot Controls */}
+                    <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#060a14]/70 p-3 shadow-inner">
+                      <div className="mb-2.5 flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-gradient-to-r from-[#fb923c] to-[#dc2626] shadow-[0_0_8px_#f97316]" />
+                        <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#fdba74]">
+                          Active Lot
+                        </span>
                       </div>
-                      <div className="grid grid-cols-2 gap-1.5">
+                      <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           disabled={!activeLot}
                           onClick={() => sendWs({ type: 'admin:force_sold' })}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#fb923c]/45 bg-gradient-to-b from-[#fb923c]/25 to-[#dc2626]/15 px-3 py-2.5 text-[11px] font-bold text-[#fff7ed] transition hover:from-[#fb923c]/35 hover:to-[#dc2626]/25 disabled:cursor-not-allowed disabled:opacity-30"
+                          className="btn-sheen col-span-2 inline-flex items-center justify-center gap-2 rounded-xl border border-amber-300/50 bg-gradient-to-r from-[#f59e0b] via-[#f97316] to-[#dc2626] px-4 py-2.5 text-xs font-black uppercase tracking-[0.12em] text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.75)] transition hover:-translate-y-[1px] hover:brightness-110 active:translate-y-0 active:scale-[0.98] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-30 disabled:shadow-none"
                         >
                           <Icon name="gavel" />
-                          Force Sold
+                          Hammer Down • Force Sold
                         </button>
                         <button
                           type="button"
                           disabled={!activeLot}
                           onClick={() => sendWs({ type: 'admin:pass_player' })}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/22 bg-[#111b30] px-3 py-2.5 text-[11px] font-semibold text-[#e2e8f0] transition hover:border-[#fb923c]/40 hover:bg-[#16233d] disabled:cursor-not-allowed disabled:opacity-30"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-gradient-to-b from-[#1a2640] to-[#0f172a] px-3 py-2.5 text-[11px] font-bold text-[#f1f5f9] shadow-sm transition hover:-translate-y-[1px] hover:border-amber-400/50 hover:text-white active:scale-[0.97] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Icon name="skip" />
-                          Skip Player Bid
+                          Skip Player
                         </button>
                         <button
                           type="button"
                           disabled={!activeLot || activeLot.bids.length === 0}
                           onClick={() => sendWs({ type: 'admin:undo_bid' })}
-                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/18 bg-[#0b1221] px-3 py-2 text-[11px] font-semibold text-[#cbd5e1] transition hover:border-[#94b3e0]/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/25 bg-gradient-to-b from-[#1c1a27] to-[#0e101c] px-3 py-2.5 text-[11px] font-bold text-amber-100 shadow-sm transition hover:-translate-y-[1px] hover:border-amber-400/55 hover:text-white active:scale-[0.97] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Icon name="undo" />
-                          Undo Last Bid
+                          Undo Bid
                         </button>
                       </div>
                     </div>
 
-                    {/* Flow Controls */}
-                    <div className="space-y-1.5">
-                      <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#6f85a6]">
-                        Flow Control
+                    {/* POD 2: Flow Controls */}
+                    <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#060a14]/70 p-3 shadow-inner">
+                      <div className="mb-2.5 flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
+                        <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-200">
+                          Flow Control
+                        </span>
                       </div>
-                      <div className="grid grid-cols-2 gap-1.5">
+                      <div className="grid grid-cols-2 gap-2">
                         {room.status === 'live' ? (
                           <button
                             type="button"
                             onClick={() => sendWs({ type: 'admin:pause' })}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/22 bg-[#111b30] px-3 py-2.5 text-[11px] font-semibold text-white transition hover:border-[#fb923c]/45 hover:bg-[#16233d]"
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-400/35 bg-gradient-to-b from-sky-500/20 to-sky-900/20 px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-100 shadow-sm transition hover:-translate-y-[1px] hover:border-sky-300/60 hover:from-sky-500/30 active:scale-[0.97]"
                           >
                             <Icon name="pause" />
                             Pause
@@ -2171,7 +2231,7 @@ export function RoomPage() {
                           <button
                             type="button"
                             onClick={() => sendWs({ type: 'admin:resume' })}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+                            className="btn-sheen inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300/50 bg-gradient-to-r from-emerald-500 to-teal-600 px-3 py-2.5 text-[11px] font-black uppercase tracking-wider text-white shadow-[0_8px_20px_-8px_rgba(16,185,129,0.75)] transition hover:-translate-y-[1px] hover:brightness-110 active:scale-[0.97]"
                           >
                             <Icon name="play" />
                             Resume
@@ -2181,7 +2241,7 @@ export function RoomPage() {
                           type="button"
                           disabled={Boolean(activeLot)}
                           onClick={() => sendWs({ type: 'admin:next' })}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#fb923c]/35 bg-[#fb923c]/12 px-3 py-2.5 text-[11px] font-bold text-[#fff7ed] transition hover:bg-[#fb923c]/22 disabled:cursor-not-allowed disabled:opacity-30"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#fb923c]/40 bg-gradient-to-b from-[#fb923c]/20 to-[#9a3412]/15 px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-[#fff7ed] shadow-sm transition hover:-translate-y-[1px] hover:border-[#fb923c]/70 hover:from-[#fb923c]/30 active:scale-[0.97] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Icon name="play" />
                           Next Now
@@ -2189,36 +2249,45 @@ export function RoomPage() {
                         <button
                           type="button"
                           onClick={() => sendWs({ type: 'admin:pass_set', setId: room.currentSetId })}
-                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#94b3e0]/20 bg-[#0b1221] px-3 py-2 text-[11px] font-semibold text-[#fdba74] transition hover:border-[#fb923c]/45 hover:bg-[#fb923c]/10"
+                          className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl border border-amber-400/30 bg-gradient-to-b from-[#172036] to-[#0c1222] px-3 py-2.5 text-[11px] font-bold text-amber-200 shadow-sm transition hover:-translate-y-[1px] hover:border-amber-400/60 hover:text-white active:scale-[0.98]"
                         >
                           <Icon name="fastforward" />
-                          Skip Whole {currentSet?.shortName} Set
+                          <span>Skip {currentSet?.shortName} Set</span>
+                          <span className="rounded-md bg-amber-400/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                            {activeSetUpcomingCount} left
+                          </span>
                         </button>
                       </div>
                     </div>
 
-                    {/* Session Controls */}
-                    <div className="space-y-1.5">
-                      <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#6f85a6]">
-                        Session
+                    {/* POD 3: Session & Finish */}
+                    <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#060a14]/70 p-3 shadow-inner">
+                      <div className="mb-2.5 flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                        <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-emerald-200">
+                          Session &amp; Wrap-Up
+                        </span>
                       </div>
-                      <div className="grid grid-cols-2 gap-1.5">
+                      <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           disabled={Boolean(activeLot) || unsoldOrPassedCount === 0}
                           onClick={() => sendWs({ type: 'admin:open_unsold_round' })}
                           title="All teams pick ≥7 interested unsold players & click Ready"
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#fb923c]/35 bg-[#fb923c]/12 px-2.5 py-2.5 text-[11px] font-bold text-[#fff7ed] transition hover:bg-[#fb923c]/20 disabled:cursor-not-allowed disabled:opacity-30"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#fb923c]/35 bg-gradient-to-b from-[#fb923c]/18 to-[#0f172a] px-2.5 py-2.5 text-[11px] font-bold text-[#fff7ed] shadow-sm transition hover:-translate-y-[1px] hover:border-[#fb923c]/65 active:scale-[0.97] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Icon name="refresh" />
-                          Unsold Round ({unsoldOrPassedCount})
+                          <span>Unsold</span>
+                          <span className="rounded bg-[#fb923c]/25 px-1 font-mono text-[9px]">
+                            {unsoldOrPassedCount}
+                          </span>
                         </button>
                         <button
                           type="button"
                           disabled={Boolean(activeLot) || unsoldOrPassedCount === 0}
                           onClick={() => sendWs({ type: 'admin:auto_fill' })}
                           title="Smartly fills teams below minimum from unsold/passed players"
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-orange-400/30 bg-orange-500/12 px-2.5 py-2.5 text-[11px] font-semibold text-orange-200 transition hover:bg-orange-500/20 disabled:cursor-not-allowed disabled:opacity-30"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-gradient-to-b from-amber-500/18 to-[#0f172a] px-2.5 py-2.5 text-[11px] font-bold text-amber-100 shadow-sm transition hover:-translate-y-[1px] hover:border-amber-400/65 active:scale-[0.97] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Icon name="sparkles" />
                           Auto-Fill
@@ -2226,7 +2295,7 @@ export function RoomPage() {
                         <button
                           type="button"
                           onClick={() => sendWs({ type: 'admin:start_lineup' })}
-                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/12 px-3 py-2 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/22"
+                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/45 bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-emerald-600/20 px-3 py-2 text-[11px] font-extrabold text-emerald-100 shadow-sm transition hover:-translate-y-[1px] hover:border-emerald-300/70 hover:from-emerald-500/30 hover:to-teal-500/30 active:scale-[0.98]"
                         >
                           <Icon name="sparkles" />
                           Lock Squads &amp; Build Playing XI →
@@ -2234,7 +2303,7 @@ export function RoomPage() {
                         <button
                           type="button"
                           onClick={() => setShowEndConfirm(true)}
-                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/45 bg-rose-500/14 px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-rose-200 transition hover:bg-rose-500/25"
+                          className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/55 bg-gradient-to-r from-rose-600/25 via-red-600/25 to-rose-700/25 px-3 py-2 text-[11px] font-black uppercase tracking-[0.14em] text-rose-100 shadow-sm transition hover:-translate-y-[1px] hover:border-rose-400 hover:from-rose-600/40 hover:to-red-600/40 hover:shadow-[0_8px_20px_-8px_rgba(244,63,94,0.7)] active:scale-[0.98]"
                         >
                           <Icon name="flag" />
                           End Auction
