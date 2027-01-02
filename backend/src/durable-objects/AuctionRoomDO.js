@@ -254,7 +254,11 @@ export class AuctionRoomDO extends DurableObject {
       }
 
       case 'bid:submit': {
-        const res = submitBid(this.state, participantId, msg.amount, nowMs);
+        const clientClickAtMs =
+          typeof msg.clientClickAtMs === 'number' && Number.isFinite(msg.clientClickAtMs)
+            ? msg.clientClickAtMs
+            : null;
+        const res = submitBid(this.state, participantId, msg.amount, nowMs, clientClickAtMs);
         if (!res.ok) {
           ws.send(
             JSON.stringify({
@@ -262,6 +266,7 @@ export class AuctionRoomDO extends DurableObject {
               code: res.code,
               message: res.message,
               minNextBid: res.minNextBid,
+              deltaMs: res.deltaMs,
             })
           );
           return;

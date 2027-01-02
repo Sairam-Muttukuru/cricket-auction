@@ -14,39 +14,9 @@ export const PLAYER_SETS = [
     "shortName": "Batters 1"
   },
   {
-    "id": "batters_2",
-    "name": "Batters Set 2",
-    "shortName": "Batters 2"
-  },
-  {
-    "id": "batters_3",
-    "name": "Batters Set 3",
-    "shortName": "Batters 3"
-  },
-  {
-    "id": "batters_4",
-    "name": "Batters Set 4",
-    "shortName": "Batters 4"
-  },
-  {
-    "id": "batters_5",
-    "name": "Batters Set 5",
-    "shortName": "Batters 5"
-  },
-  {
-    "id": "batters_6",
-    "name": "Batters Set 6",
-    "shortName": "Batters 6"
-  },
-  {
-    "id": "wicketkeepers_1",
-    "name": "Wicketkeepers Set 1",
-    "shortName": "Keepers 1"
-  },
-  {
-    "id": "wicketkeepers_2",
-    "name": "Wicketkeepers Set 2",
-    "shortName": "Keepers 2"
+    "id": "pace_bowlers_1",
+    "name": "Pace Bowlers Set 1",
+    "shortName": "Pacers 1"
   },
   {
     "id": "all_rounders_1",
@@ -54,19 +24,19 @@ export const PLAYER_SETS = [
     "shortName": "All-Rounders 1"
   },
   {
-    "id": "all_rounders_2",
-    "name": "All-Rounders Set 2",
-    "shortName": "All-Rounders 2"
+    "id": "spin_bowlers_1",
+    "name": "Spin Bowlers Set 1",
+    "shortName": "Spinners 1"
   },
   {
-    "id": "all_rounders_3",
-    "name": "All-Rounders Set 3",
-    "shortName": "All-Rounders 3"
+    "id": "wicketkeepers_1",
+    "name": "Wicketkeepers Set 1",
+    "shortName": "Keepers 1"
   },
   {
-    "id": "pace_bowlers_1",
-    "name": "Pace Bowlers Set 1",
-    "shortName": "Pacers 1"
+    "id": "batters_2",
+    "name": "Batters Set 2",
+    "shortName": "Batters 2"
   },
   {
     "id": "pace_bowlers_2",
@@ -74,9 +44,44 @@ export const PLAYER_SETS = [
     "shortName": "Pacers 2"
   },
   {
+    "id": "all_rounders_2",
+    "name": "All-Rounders Set 2",
+    "shortName": "All-Rounders 2"
+  },
+  {
+    "id": "spin_bowlers_2",
+    "name": "Spin Bowlers Set 2",
+    "shortName": "Spinners 2"
+  },
+  {
+    "id": "wicketkeepers_2",
+    "name": "Wicketkeepers Set 2",
+    "shortName": "Keepers 2"
+  },
+  {
+    "id": "batters_3",
+    "name": "Batters Set 3",
+    "shortName": "Batters 3"
+  },
+  {
     "id": "pace_bowlers_3",
     "name": "Pace Bowlers Set 3",
     "shortName": "Pacers 3"
+  },
+  {
+    "id": "all_rounders_3",
+    "name": "All-Rounders Set 3",
+    "shortName": "All-Rounders 3"
+  },
+  {
+    "id": "spin_bowlers_3",
+    "name": "Spin Bowlers Set 3",
+    "shortName": "Spinners 3"
+  },
+  {
+    "id": "batters_4",
+    "name": "Batters Set 4",
+    "shortName": "Batters 4"
   },
   {
     "id": "pace_bowlers_4",
@@ -84,9 +89,19 @@ export const PLAYER_SETS = [
     "shortName": "Pacers 4"
   },
   {
+    "id": "batters_5",
+    "name": "Batters Set 5",
+    "shortName": "Batters 5"
+  },
+  {
     "id": "pace_bowlers_5",
     "name": "Pace Bowlers Set 5",
     "shortName": "Pacers 5"
+  },
+  {
+    "id": "batters_6",
+    "name": "Batters Set 6",
+    "shortName": "Batters 6"
   },
   {
     "id": "pace_bowlers_6",
@@ -97,21 +112,6 @@ export const PLAYER_SETS = [
     "id": "pace_bowlers_7",
     "name": "Pace Bowlers Set 7",
     "shortName": "Pacers 7"
-  },
-  {
-    "id": "spin_bowlers_1",
-    "name": "Spin Bowlers Set 1",
-    "shortName": "Spinners 1"
-  },
-  {
-    "id": "spin_bowlers_2",
-    "name": "Spin Bowlers Set 2",
-    "shortName": "Spinners 2"
-  },
-  {
-    "id": "spin_bowlers_3",
-    "name": "Spin Bowlers Set 3",
-    "shortName": "Spinners 3"
   }
 ];
 

@@ -30,6 +30,24 @@ import { RankingsPanel } from '../components/RankingsPanel.jsx';
 
 const REACTION_EMOJIS = ['🔥', '🔨', '💰', '😱', '👏', '🏏', '😂', '💎'];
 
+const ROLE_GROUPS = [
+  { key: 'batter', label: 'Batters', emoji: '🏏', accent: 'text-amber-300 border-amber-400/30 bg-amber-500/10' },
+  { key: 'wicketkeeper', label: 'Wicketkeepers', emoji: '🧤', accent: 'text-sky-300 border-sky-400/30 bg-sky-500/10' },
+  { key: 'all_rounder', label: 'All-Rounders', emoji: '⚡', accent: 'text-emerald-300 border-emerald-400/30 bg-emerald-500/10' },
+  { key: 'pace_bowler', label: 'Fast Bowlers', emoji: '🔥', accent: 'text-rose-300 border-rose-400/30 bg-rose-500/10' },
+  { key: 'spin_bowler', label: 'Spinners', emoji: '🌀', accent: 'text-violet-300 border-violet-400/30 bg-violet-500/10' },
+];
+
+function formatMsTime(ms) {
+  if (!Number.isFinite(ms)) return '';
+  const d = new Date(ms);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  const mmm = String(d.getMilliseconds()).padStart(3, '0');
+  return `${hh}:${mm}:${ss}.${mmm}`;
+}
+
 function formatMiniStat(player) {
   const s = player?.stats;
   if (!s || !s.matches) return player?.country || '';
@@ -255,16 +273,28 @@ function SoldCelebrationCard({ result, player, team, config, nextInSec, isAdmin,
           </div>
         )}
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-4 flex flex-col items-center gap-2">
           {nextInSec > 0 && (
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#94b3e0]/20 bg-[#060a14]/70 px-4 py-1.5 text-xs font-semibold text-[#cbd5e1]">
-              <span
-                className="h-2 w-2 animate-pulse rounded-full"
-                style={{ backgroundColor: accent }}
-              />
-              Next player in {nextInSec}s…
-            </span>
+            <>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#94b3e0]/20 bg-[#060a14]/70 px-4 py-1.5 text-xs font-semibold text-[#cbd5e1]">
+                <span
+                  className="h-2 w-2 animate-pulse rounded-full"
+                  style={{ backgroundColor: accent }}
+                />
+                Next player in {nextInSec}s…
+              </span>
+              <div className="h-1.5 w-52 overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="anim-progress h-full w-full"
+                  style={{
+                    background: `linear-gradient(90deg, ${accent}, ${secondary})`,
+                    animationDuration: '3000ms',
+                  }}
+                />
+              </div>
+            </>
           )}
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
           {isAdmin && (
             <button
               type="button"
@@ -283,6 +313,7 @@ function SoldCelebrationCard({ result, player, team, config, nextInSec, isAdmin,
               Re-Auction Unsold ({unsoldCount})
             </button>
           )}
+          </div>
         </div>
       </div>
     </div>
@@ -460,7 +491,7 @@ export function RoomPage() {
   const [copied, setCopied] = useState(false);
   const [flashKey, setFlashKey] = useState(0);
   const [reactions, setReactions] = useState([]); // floating emoji bursts
-  const [expandedTeamId, setExpandedTeamId] = useState(null);
+  const [rosterModalTeamId, setRosterModalTeamId] = useState(null);
 
   const wsRef = useRef(null);
   const soundRef = useRef(true);
@@ -477,17 +508,18 @@ export function RoomPage() {
   }, [openPanel]);
 
   useEffect(() => {
-    if (!openPanel && !showRoomInfo && !showRulesModal) return;
+    if (!openPanel && !showRoomInfo && !showRulesModal && !rosterModalTeamId) return;
     const onKey = (e) => {
       if (e.key === 'Escape') {
         setOpenPanel(null);
         setShowRoomInfo(false);
         setShowRulesModal(false);
+        setRosterModalTeamId(null);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [openPanel, showRoomInfo, showRulesModal]);
+  }, [openPanel, showRoomInfo, showRulesModal, rosterModalTeamId]);
 
   const togglePanel = useCallback((panelId) => {
     setOpenPanel((prev) => (prev === panelId ? null : panelId));
@@ -1037,8 +1069,17 @@ export function RoomPage() {
             <button
               type="button"
               onClick={() => setSoundOn((s) => !s)}
-              title={soundOn ? 'Mute auction sounds' : 'Unmute auction sounds'}
-              className="rounded-lg border border-[#94b3e0]/20 bg-[#060a14] px-2.5 py-1.5 text-xs font-semibold text-[#cbd5e1]"
+              title={
+                soundOn
+                  ? 'Mute auction sounds & host voice (Voice Chat stays ON)'
+                  : 'Unmute auction sounds & host voice (Voice Chat stays ON)'
+              }
+              aria-label={soundOn ? 'Mute auction sounds only' : 'Unmute auction sounds only'}
+              className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                soundOn
+                  ? 'border-[#94b3e0]/20 bg-[#060a14] text-[#cbd5e1] hover:border-orange-400/40'
+                  : 'border-rose-400/40 bg-rose-500/15 text-rose-200'
+              }`}
             >
               {soundOn ? '🔊' : '🔇'}
             </button>
@@ -1457,10 +1498,87 @@ export function RoomPage() {
             onOpenSquads={() => setShowSquads(true)}
           />
         ) : (
-          /* ================== LIVE / PAUSED AUCTION VIEW (Full-Width Broadcast Stage!) ================== */
-          <div className="space-y-4">
-            {/* Main Bidding Arena (Full width, Auctioneer integrated cleanly above player name!) */}
-            <div className="space-y-4">
+          /* ================== LIVE / PAUSED AUCTION VIEW (Left Participating Teams Rail + Broadcast Stage!) ================== */
+          <div className="grid gap-4 lg:grid-cols-12 lg:items-start">
+            {/* LEFT RAIL: ONLY Participating / Claimed Teams — tap any team to view squad grouped by role */}
+            <aside className="order-2 rounded-2xl border border-[#94b3e0]/15 bg-[#0b1221]/85 p-3 lg:order-1 lg:col-span-3 lg:sticky lg:top-20">
+              <div className="mb-2.5 flex items-center justify-between px-1">
+                <div>
+                  <h3 className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#fdba74]">
+                    Teams ({participatingTeams.length})
+                  </h3>
+                  <p className="text-[10px] text-[#7f97b8]">Tap team for roster</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSquads(true)}
+                  className="rounded-lg border border-[#fb923c]/25 bg-[#fb923c]/10 px-2 py-1 text-[10px] font-bold text-[#fdba74] hover:bg-[#fb923c]/20"
+                >
+                  All
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
+                {participatingTeams.map((t) => {
+                  const remaining = t.initialPurse - t.spentAmount;
+                  const needs = getTeamNeeds(t, room.config);
+                  const isLead = activeLot?.highestTeamId === t.id;
+                  const isMine = t.ownerId === selfId;
+                  const inVoice = t.ownerId && voicePeerMap.has(t.ownerId);
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setRosterModalTeamId(t.id)}
+                      className={`group flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition ${
+                        isLead
+                          ? 'border-[#fb923c]/80 bg-[#fb923c]/18 shadow-[0_0_20px_-8px_rgba(249,115,22,0.55)]'
+                          : isMine
+                          ? 'border-[#fb923c]/40 bg-[#111b30]/90 hover:border-[#fb923c]/70'
+                          : 'border-[#94b3e0]/15 bg-[#060a14]/80 hover:border-[#fb923c]/45 hover:bg-[#111b30]/75'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <TeamLogo team={t} size="sm" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1">
+                            <span className="truncate font-display text-xs font-extrabold text-white">
+                              {t.code}
+                            </span>
+                            {isLead && (
+                              <span className="shrink-0 rounded bg-[#fb923c]/30 px-1 py-0.5 text-[8px] font-black uppercase text-[#fff7ed]">
+                                #1
+                              </span>
+                            )}
+                            {inVoice && (
+                              <span className="shrink-0 text-[10px]" title="In Voice Chat">
+                                {voicePeerMap.get(t.ownerId)?.muted ? '🔇' : '🎙'}
+                              </span>
+                            )}
+                          </div>
+                          <div className="truncate text-[10px] text-[#9fb2cc]">
+                            {t.ownerName}
+                          </div>
+                          <div className="mt-0.5 font-mono text-[11px] font-extrabold text-[#fdba74] tabular-nums">
+                            {formatInr(remaining)}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className="rounded-md bg-[#111b30] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                          {needs.squadCount}/{room.config.maxSquadSize}
+                        </div>
+                        <div className="mt-0.5 text-[9px] text-[#8da3c4]">
+                          IN {needs.indianCount} • OS {needs.overseasCount}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+
+            {/* MAIN BIDDING ARENA */}
+            <div className="order-1 space-y-4 lg:order-2 lg:col-span-9">
               {/* Active Player Spotlight Card — Crisp Broadcast Hero fitting 100% ABOVE the fold! */}
               <div
                 className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-[#10182b] via-[#0b1120] to-[#070a13] p-4 shadow-[0_26px_70px_-24px_rgba(0,0,0,0.92)] transition-colors duration-300 sm:p-5"
@@ -1742,7 +1860,13 @@ export function RoomPage() {
                           <button
                             type="button"
                             disabled={!canBid(minNextBid)}
-                            onClick={() => sendWs({ type: 'bid:submit', amount: minNextBid })}
+                            onClick={() =>
+                              sendWs({
+                                type: 'bid:submit',
+                                amount: minNextBid,
+                                clientClickAtMs: Date.now(),
+                              })
+                            }
                             className="btn-sheen rounded-xl bg-gradient-to-r from-[#fb923c] via-[#f97316] to-[#dc2626] px-6 py-3.5 text-sm font-extrabold uppercase tracking-[0.08em] text-[#fff7ed] shadow-lg transition hover:scale-[1.02] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             {activeLot.highestTeamId === myTeam.id
@@ -1752,7 +1876,13 @@ export function RoomPage() {
                           <button
                             type="button"
                             disabled={!canBid(jump50Amount)}
-                            onClick={() => sendWs({ type: 'bid:submit', amount: jump50Amount })}
+                            onClick={() =>
+                              sendWs({
+                                type: 'bid:submit',
+                                amount: jump50Amount,
+                                clientClickAtMs: Date.now(),
+                              })
+                            }
                             className="rounded-xl border border-[#fb923c]/40 bg-[#fb923c]/10 px-4 py-3.5 text-xs font-bold uppercase text-[#fdba74] transition hover:bg-[#fb923c]/20 disabled:opacity-35"
                           >
                             +₹50 L
@@ -1760,7 +1890,13 @@ export function RoomPage() {
                           <button
                             type="button"
                             disabled={!canBid(jump1CrAmount)}
-                            onClick={() => sendWs({ type: 'bid:submit', amount: jump1CrAmount })}
+                            onClick={() =>
+                              sendWs({
+                                type: 'bid:submit',
+                                amount: jump1CrAmount,
+                                clientClickAtMs: Date.now(),
+                              })
+                            }
                             className="rounded-xl border border-[#94b3e0]/25 bg-[#111b30] px-4 py-3.5 text-xs font-bold uppercase text-white transition hover:border-[#fb923c]/50 disabled:opacity-35"
                           >
                             +₹1 Cr
@@ -2141,211 +2277,26 @@ export function RoomPage() {
                           </span>
                           <TeamLogo teamId={b.teamId} code={b.teamCode} color={b.teamColor} size="xs" />
                           <span className="font-bold text-white">{b.teamCode}</span>
-                          <span className="text-[#9fb2cc]">{b.bidderName}</span>
+                          <span className="hidden text-[#9fb2cc] sm:inline">{b.bidderName}</span>
                           {idx === 0 && (
                             <span className="rounded bg-[#fb923c]/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-[#fff7ed]">
                               Priority #1
                             </span>
                           )}
                         </div>
-                        <span className="font-mono text-sm font-extrabold text-[#fdba74] tabular-nums">
-                          {formatInr(b.amount)}
-                        </span>
+                        <div className="flex items-center gap-2.5">
+                          {b.atMs && (
+                            <span className="font-mono text-[10px] text-[#7f97b8] tabular-nums">
+                              {formatMsTime(b.atMs)}
+                            </span>
+                          )}
+                          <span className="font-mono text-sm font-extrabold text-[#fdba74] tabular-nums">
+                            {formatInr(b.amount)}
+                          </span>
+                        </div>
                       </div>
                     ))
                   )}
-                </div>
-              </div>
-
-              {/* Participating Teams Live Board (Purse, Overseas, & Bought Players!) */}
-              <div className="rounded-2xl border border-[#94b3e0]/15 bg-[#0b1221]/85 p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#cbd5e1]">
-                      Participating Teams ({participatingTeams.length}/10)
-                    </h3>
-                    <p className="mt-0.5 text-[11px] text-[#8da3c4]">
-                      Purse left, squad slots, overseas cap &amp; signed players — tap any team to expand
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowSquads(true)}
-                    className="rounded-lg border border-[#fb923c]/30 bg-[#fb923c]/10 px-3 py-1 text-[11px] font-bold text-[#fdba74] hover:bg-[#fb923c]/20"
-                  >
-                    View All Rosters
-                  </button>
-                </div>
-
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {participatingTeams.map((t) => {
-                    const remaining = t.initialPurse - t.spentAmount;
-                    const needs = getTeamNeeds(t, room.config);
-                    const isLead = activeLot?.highestTeamId === t.id;
-                    const isExpanded = expandedTeamId === t.id;
-                    return (
-                      <div
-                        key={t.id}
-                        className={`rounded-2xl border p-3.5 transition ${
-                          isLead
-                            ? 'border-[#fb923c]/65 bg-[#fb923c]/12 shadow-[0_0_24px_-10px_rgba(249,115,22,0.45)]'
-                            : t.ownerId === selfId
-                            ? 'border-[#fb923c]/30 bg-[#111b30]/85'
-                            : 'border-[#94b3e0]/14 bg-[#060a14]/75'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setExpandedTeamId(isExpanded ? null : t.id)}
-                          className="flex w-full items-center justify-between gap-2 text-left"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <TeamLogo team={t} size="md" />
-                            <div>
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-display text-sm font-extrabold text-white">
-                                  {t.code}
-                                </span>
-                                <span className="text-[11px] text-[#9fb2cc]">
-                                  {t.ownerName}
-                                </span>
-                                {isLead && (
-                                  <span className="rounded bg-[#fb923c]/25 px-1.5 py-0.5 text-[9px] font-black uppercase text-[#fff7ed]">
-                                    #1
-                                  </span>
-                                )}
-                              </div>
-                              <div className="mt-0.5 text-[10px] text-[#8da3c4]">
-                                Squad {needs.squadCount}/{room.config.minSquadSize}–{room.config.maxSquadSize} • IN {needs.indianCount} • OS {needs.overseasCount}/{overseasCap}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <div className="font-mono text-sm font-extrabold text-[#fdba74] tabular-nums">
-                              {formatInr(remaining)}
-                            </div>
-                            <div className="text-[10px] text-[#6f85a6]">
-                              Spent {formatInr(t.spentAmount)} {isExpanded ? '▴' : '▾'}
-                            </div>
-                          </div>
-                        </button>
-
-                        {/* Live Indian / Foreign / Role Needs Tracker after every buy! */}
-                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#94b3e0]/10 pt-2">
-                          {needs.isMinMet ? (
-                            <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                              ✓ Min Squad &amp; IN Quota Met
-                            </span>
-                          ) : (
-                            <>
-                              {needs.totalNeeded > 0 && (
-                                <span className="rounded-md border border-[#fb923c]/30 bg-[#fb923c]/10 px-2 py-0.5 text-[10px] font-bold text-[#fff7ed]">
-                                  Need {needs.totalNeeded} more
-                                </span>
-                              )}
-                              {needs.indianNeeded > 0 && (
-                                <span className="rounded-md border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">
-                                  ≥{needs.indianNeeded} IN needed
-                                </span>
-                              )}
-                              <span className="rounded-md bg-[#111b30] px-2 py-0.5 text-[10px] font-semibold text-[#9fb2cc]">
-                                OS left: {needs.overseasSlotsLeft}
-                              </span>
-                            </>
-                          )}
-                          {needs.missingRoles.slice(0, 3).map((mr) => (
-                            <span
-                              key={mr.role}
-                              className="rounded-md border border-orange-400/20 bg-orange-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-orange-200"
-                            >
-                              +{mr.count} {mr.label}
-                            </span>
-                          ))}
-                        </div>
-
-                        {/* Detailed bought players list with real photos & stats when clicked! */}
-                        {t.squad.length > 0 ? (
-                          isExpanded ? (
-                            <div className="mt-2.5 max-h-60 space-y-1.5 overflow-y-auto border-t border-[#94b3e0]/12 pt-2.5 pr-1">
-                              {t.squad.map((p) => {
-                                const fullP = room.players.find((rp) => rp.id === p.id) || p;
-                                return (
-                                  <div
-                                    key={p.id}
-                                    className="flex items-center justify-between gap-2 rounded-xl border border-[#94b3e0]/12 bg-[#0b1221]/90 p-2"
-                                  >
-                                    <div className="flex min-w-0 items-center gap-2.5">
-                                      <PlayerThumb player={fullP} size="md" />
-                                      <div className="min-w-0">
-                                        <div className="flex items-center gap-1.5">
-                                          <span className="truncate text-xs font-bold text-white">
-                                            {p.name}
-                                          </span>
-                                          <span
-                                            className={`shrink-0 rounded px-1 py-0.5 text-[8px] font-bold uppercase ${
-                                              p.overseas
-                                                ? 'bg-orange-500/20 text-orange-300'
-                                                : 'bg-[#fb923c]/15 text-[#fdba74]'
-                                            }`}
-                                          >
-                                            {p.overseas ? 'OS' : 'IN'}
-                                          </span>
-                                          {p.autoAssigned && (
-                                            <span
-                                              title={p.assignReason}
-                                              className="shrink-0 rounded bg-orange-500/25 px-1 py-0.5 text-[8px] font-bold uppercase text-orange-200"
-                                            >
-                                              AUTO
-                                            </span>
-                                          )}
-                                        </div>
-                                        <PlayerProfilePills player={fullP} size="xs" className="mt-1" />
-                                        <div className="mt-1 truncate text-[10px] text-[#8da3c4]">
-                                          {formatMiniStat(fullP)}
-                                        </div>
-                                      </div>
-                                    </div>
-                                    <span className="shrink-0 font-mono text-xs font-extrabold text-[#fdba74] tabular-nums">
-                                      {formatInr(p.price)}
-                                    </span>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          ) : (
-                            <div className="mt-2 flex flex-wrap gap-1.5">
-                              {t.squad.slice(-3).map((p) => {
-                                const fullP = room.players.find((rp) => rp.id === p.id) || p;
-                                return (
-                                  <span
-                                    key={p.id}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#94b3e0]/14 bg-[#0b1221]/90 py-0.5 pl-0.5 pr-2 text-[10px] font-semibold text-white"
-                                  >
-                                    <span className="h-5 w-5 overflow-hidden rounded-md bg-[#111b30]">
-                                      <PlayerPhoto player={fullP} badgeSize="sm" className="h-full w-full object-cover object-top" />
-                                    </span>
-                                    <span className="max-w-[90px] truncate">{p.name}</span>
-                                    <span className="font-mono text-[#fdba74]">
-                                      {formatInr(p.price)}
-                                    </span>
-                                  </span>
-                                );
-                              })}
-                              {t.squad.length > 3 && (
-                                <span className="rounded-lg bg-[#111b30] px-2 py-1 text-[10px] font-bold text-[#9fb2cc]">
-                                  +{t.squad.length - 3} more
-                                </span>
-                              )}
-                            </div>
-                          )
-                        ) : (
-                          <div className="mt-1.5 text-[10px] text-[#5c7291]">
-                            No players bought yet
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
                 </div>
               </div>
             </div>
@@ -2843,6 +2794,118 @@ export function RoomPage() {
       )}
 
       {/* Franchise Rosters Modal */}
+      {rosterModalTeamId && (() => {
+        const modalTeam = room.teams.find((t) => t.id === rosterModalTeamId);
+        if (!modalTeam) return null;
+        const needs = getTeamNeeds(modalTeam, room.config);
+        const remaining = modalTeam.initialPurse - modalTeam.spentAmount;
+        return (
+          <div
+            className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+            onClick={() => setRosterModalTeamId(null)}
+          >
+            <div
+              className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border bg-[#0b1221] shadow-2xl"
+              style={{ borderColor: `${modalTeam.color || '#fb923c'}70` }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-[#94b3e0]/15 bg-[#070d1a] px-5 py-4">
+                <div className="flex items-center gap-3">
+                  <TeamLogo team={modalTeam} size="lg" />
+                  <div>
+                    <h2 className="font-display text-xl font-black text-white">
+                      {modalTeam.name} ({modalTeam.code})
+                    </h2>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[#9fb2cc]">
+                      <span>{modalTeam.ownerName || 'Owner'}</span>
+                      <span>•</span>
+                      <span className="font-mono font-bold text-[#fdba74]">
+                        {formatInr(remaining)} left
+                      </span>
+                      <span>•</span>
+                      <span>
+                        {needs.squadCount}/{room.config.maxSquadSize} players (IN {needs.indianCount} • OS {needs.overseasCount})
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRosterModalTeamId(null)}
+                  aria-label="Close team roster"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-400/40 bg-rose-500/15 text-sm font-black text-rose-200 transition hover:bg-rose-500/30 hover:text-white"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-4 overflow-y-auto p-5">
+                {modalTeam.squad.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-[#94b3e0]/20 py-10 text-center text-sm text-[#7f97b8]">
+                    {modalTeam.code} hasn't acquired any players yet.
+                  </div>
+                ) : (
+                  ROLE_GROUPS.map((grp) => {
+                    const groupPlayers = modalTeam.squad
+                      .map((sq) => ({
+                        ...sq,
+                        full: room.players.find((rp) => rp.id === sq.id) || sq,
+                      }))
+                      .filter((item) => (item.full.role || item.role) === grp.key);
+                    if (groupPlayers.length === 0) return null;
+                    return (
+                      <div key={grp.key} className="space-y-2">
+                        <div className="flex items-center justify-between border-b border-[#94b3e0]/12 pb-1.5">
+                          <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider ${grp.accent}`}>
+                            <span>{grp.emoji}</span>
+                            {grp.label}
+                          </span>
+                          <span className="font-mono text-xs font-bold text-[#9fb2cc]">
+                            {groupPlayers.length}
+                          </span>
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {groupPlayers.map((item) => (
+                            <div
+                              key={item.id}
+                              className="flex items-center justify-between gap-2.5 rounded-xl border border-[#94b3e0]/14 bg-[#060a14]/85 p-2.5"
+                            >
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <PlayerThumb player={item.full} size="md" />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="truncate text-xs font-bold text-white">
+                                      {item.name}
+                                    </span>
+                                    <span
+                                      className={`shrink-0 rounded px-1 py-0.5 text-[8px] font-bold uppercase ${
+                                        item.overseas
+                                          ? 'bg-orange-500/20 text-orange-300'
+                                          : 'bg-[#fb923c]/15 text-[#fdba74]'
+                                      }`}
+                                    >
+                                      {item.overseas ? 'OS' : 'IN'}
+                                    </span>
+                                  </div>
+                                  <PlayerProfilePills player={item.full} size="xs" className="mt-1" />
+                                </div>
+                              </div>
+                              <span className="shrink-0 font-mono text-xs font-extrabold text-[#fdba74] tabular-nums">
+                                {formatInr(item.price)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {showSquads && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
           <div className="flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-[#fb923c]/35 bg-[#0b1221] shadow-2xl">
@@ -3029,7 +3092,10 @@ function RoomSidebar({
       <div className="flex-1 overflow-y-auto p-3.5">
         {activeTab === 'teams' && (
           <div className="space-y-2">
-            {room.teams.map((t) => {
+            {(room.status === 'lobby' || !room.teams.some((t) => t.ownerId === selfId)
+              ? room.teams
+              : room.teams.filter((t) => Boolean(t.ownerId))
+            ).map((t) => {
               const isMine = t.ownerId === selfId;
               const isClaimed = Boolean(t.ownerId);
               const isLead = room.currentLot?.highestTeamId === t.id;
@@ -3109,40 +3175,56 @@ function RoomSidebar({
                           No players bought by {t.code} yet.
                         </div>
                       ) : (
-                        <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
-                          {t.squad.map((p) => {
-                            const fullP = room.players.find((rp) => rp.id === p.id) || p;
+                        <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
+                          {ROLE_GROUPS.map((grp) => {
+                            const grpPlayers = t.squad
+                              .map((sq) => ({
+                                ...sq,
+                                fullP: room.players.find((rp) => rp.id === sq.id) || sq,
+                              }))
+                              .filter((item) => (item.fullP.role || item.role) === grp.key);
+                            if (grpPlayers.length === 0) return null;
                             return (
-                              <div
-                                key={p.id}
-                                className="flex items-center justify-between gap-2 rounded-lg border border-[#94b3e0]/12 bg-[#0b1221] p-2"
-                              >
-                                <div className="flex min-w-0 items-center gap-2">
-                                  <PlayerThumb player={fullP} size="md" />
-                                  <div className="min-w-0">
-                                    <div className="flex items-center gap-1">
-                                      <span className="truncate text-xs font-bold text-white">
-                                        {p.name}
-                                      </span>
-                                      <span
-                                        className={`shrink-0 rounded px-1 text-[8px] font-bold uppercase ${
-                                          p.overseas
-                                            ? 'bg-orange-500/20 text-orange-300'
-                                            : 'bg-[#fb923c]/15 text-[#fdba74]'
-                                        }`}
-                                      >
-                                        {p.overseas ? 'OS' : 'IN'}
-                                      </span>
-                                    </div>
-                                    <PlayerProfilePills player={fullP} size="xs" className="mt-1" />
-                                    <div className="mt-0.5 truncate text-[10px] text-[#8da3c4]">
-                                      {formatMiniStat(fullP)}
-                                    </div>
-                                  </div>
+                              <div key={grp.key} className="space-y-1">
+                                <div className="flex items-center justify-between px-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#cbd5e1]">
+                                  <span>
+                                    {grp.emoji} {grp.label}
+                                  </span>
+                                  <span className="font-mono text-[#7f97b8]">{grpPlayers.length}</span>
                                 </div>
-                                <span className="shrink-0 font-mono text-[11px] font-bold text-[#fdba74]">
-                                  {formatInr(p.price)}
-                                </span>
+                                {grpPlayers.map(({ fullP, ...p }) => (
+                                  <div
+                                    key={p.id}
+                                    className="flex items-center justify-between gap-2 rounded-lg border border-[#94b3e0]/12 bg-[#0b1221] p-2"
+                                  >
+                                    <div className="flex min-w-0 items-center gap-2">
+                                      <PlayerThumb player={fullP} size="md" />
+                                      <div className="min-w-0">
+                                        <div className="flex items-center gap-1">
+                                          <span className="truncate text-xs font-bold text-white">
+                                            {p.name}
+                                          </span>
+                                          <span
+                                            className={`shrink-0 rounded px-1 text-[8px] font-bold uppercase ${
+                                              p.overseas
+                                                ? 'bg-orange-500/20 text-orange-300'
+                                                : 'bg-[#fb923c]/15 text-[#fdba74]'
+                                            }`}
+                                          >
+                                            {p.overseas ? 'OS' : 'IN'}
+                                          </span>
+                                        </div>
+                                        <PlayerProfilePills player={fullP} size="xs" className="mt-1" />
+                                        <div className="mt-0.5 truncate text-[10px] text-[#8da3c4]">
+                                          {formatMiniStat(fullP)}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <span className="shrink-0 font-mono text-[11px] font-bold text-[#fdba74]">
+                                      {formatInr(p.price)}
+                                    </span>
+                                  </div>
+                                ))}
                               </div>
                             );
                           })}

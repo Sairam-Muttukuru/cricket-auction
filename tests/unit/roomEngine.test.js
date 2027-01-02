@@ -76,6 +76,8 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
 
     expect(second.ok).toBe(false);
     expect(second.code).toBe('OUTBID_FIRST_IN_QUEUE');
+    expect(second.deltaMs).toBe(1);
+    expect(second.message).toContain('1 ms earlier');
     expect(second.minNextBid).toBe(opening + 20 * INR_LAKH);
 
     // SRH bids the next valid increment -> gets seq #2
@@ -129,6 +131,14 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
     expect(ps.ok).toBe(true);
     expect(ps.passedCount).toBeGreaterThanOrEqual(5);
     expect(ps.nextSetId).toBe(state.sets[1].id);
+    expect(state.sets.slice(0, 6).map((s) => s.id)).toEqual([
+      'marquee',
+      'batters_1',
+      'pace_bowlers_1',
+      'all_rounders_1',
+      'spin_bowlers_1',
+      'wicketkeepers_1',
+    ]);
 
     // Re-auction brings passed players back into upcoming
     const re = reauctionUnsold(state, 'p_admin', 2400);
@@ -261,7 +271,7 @@ describe('Auction room engine — 11 teams, FIFO bid queue, admin controls', () 
     submitBid(state, 'p_admin', 2 * INR_CRORE, 2100);
     const sold = finalizeCurrentLot(state, { actorId: 'p_admin', requireAdmin: true, nowMs: 2500 });
     expect(sold.ok).toBe(true);
-    expect(state.nextPlayerAtMs).toBe(2500 + 5400);
+    expect(state.nextPlayerAtMs).toBe(2500 + 3000);
     expect(state.currentLot).toBeNull();
 
     // Purchased squad record preserves real stats for Participating Teams view

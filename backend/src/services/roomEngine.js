@@ -266,6 +266,8 @@ function openLotForPlayer(state, player, nowMs = Date.now()) {
     highestBidderId: null,
     highestBidderName: null,
     highestBidSeq: null,
+    highestBidAtMs: null,
+    highestClientClickMs: null,
     deadlineAtMs,
     pausedRemainingMs: null,
     bids: [], // strictly ordered FIFO (newest first for display, bidSeq ascending in logic)
@@ -283,14 +285,18 @@ function findNextUpcomingPlayer(state, startSetId = null) {
   const setOrder = state.sets.map((s) => s.id);
   const startIdx = startSetId ? Math.max(0, setOrder.indexOf(startSetId)) : 0;
 
-  // Search from current set onwards first
+  // Search from current set onwards first — pick RANDOMLY from remaining upcoming players in that set
   for (let i = startIdx; i < setOrder.length; i++) {
     const sid = setOrder[i];
-    const match = state.players.find((p) => p.setId === sid && p.status === 'upcoming');
-    if (match) return match;
+    const candidates = state.players.filter((p) => p.setId === sid && p.status === 'upcoming');
+    if (candidates.length > 0) {
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
   }
-  // Wrap around if needed
-  return state.players.find((p) => p.status === 'upcoming') || null;
+  // Wrap around if needed — pick randomly from all remaining upcoming players
+  const remaining = state.players.filter((p) => p.status === 'upcoming');
+  if (remaining.length === 0) return null;
+  return remaining[Math.floor(Math.random() * remaining.length)];
 }
 
 export function updateRoomRules(state, actorId, updates = {}, nowMs = Date.now()) {
@@ -431,7 +437,13 @@ export function nextPlayer(state, actorId, nowMs = Date.now()) {
  * Executed inside the single-threaded Durable Object room:
  * the FIRST bidder processed for a given amount ALWAYS receives priority #1!
  */
-export function submitBid(state, participantId, requestedAmount, nowMs = Date.now()) {
+export function submitBid(
+  state,
+  participantId,
+  requestedAmount,
+  nowMs = Date.now(),
+  clientClickAtMs = null
+) {
   if (state.status !== 'live' || !state.currentLot) {
     return { ok: false, code: 'LOT_NOT_OPEN', message: 'Bidding is not currently open.' };
   }
@@ -493,13 +505,16 @@ export function submitBid(state, participantId, requestedAmount, nowMs = Date.no
 
   if (amount < minNextBid) {
     const leader = state.teams.find((t) => t.id === lot.highestTeamId);
+    const prevMs = Number.isFinite(lot.highestBidAtMs) ? lot.highestBidAtMs : nowMs;
+    const deltaMs = Math.max(1, Math.round(nowMs - prevMs));
     return {
       ok: false,
       code: 'OUTBID_FIRST_IN_QUEUE',
       message: leader
-        ? `${leader.code} bid ${formatInr(lot.currentBid)} first (Seq #${lot.highestBidSeq})! Next valid bid is ${formatInr(minNextBid)}.`
+        ? `${leader.code} bid ${formatInr(lot.currentBid)} first (${deltaMs} ms earlier • #${lot.highestBidSeq})! Next valid bid is ${formatInr(minNextBid)}.`
         : `Minimum opening bid is ${formatInr(minNextBid)}.`,
       minNextBid,
+      deltaMs,
     };
   }
 
@@ -511,6 +526,14 @@ export function submitBid(state, participantId, requestedAmount, nowMs = Date.no
       message: `Insufficient purse (${formatInr(remainingPurse)} left).`,
     };
   }
+
+  // Clamp clientClickAtMs within ±2500ms of server arrival to avoid skewed/spoofed clocks
+  const safeClientClickMs =
+    typeof clientClickAtMs === 'number' &&
+    Number.isFinite(clientClickAtMs) &&
+    Math.abs(nowMs - clientClickAtMs) <= 2500
+      ? Math.round(clientClickAtMs)
+      : nowMs;
 
   // Strictly increment FIFO sequence number & accept
   state.bidSeqCounter += 1;
@@ -526,6 +549,7 @@ export function submitBid(state, participantId, requestedAmount, nowMs = Date.no
     bidderName: participant.name,
     amount,
     atMs: nowMs,
+    clientClickAtMs: safeClientClickMs,
   };
 
   lot.currentBid = amount;
@@ -533,6 +557,8 @@ export function submitBid(state, participantId, requestedAmount, nowMs = Date.no
   lot.highestBidderId = participant.id;
   lot.highestBidderName = participant.name;
   lot.highestBidSeq = seq;
+  lot.highestBidAtMs = nowMs;
+  lot.highestClientClickMs = safeClientClickMs;
   lot.deadlineAtMs = nowMs + state.config.bidTimerSeconds * 1000;
   lot.bids.unshift(bidEntry);
   if (lot.bids.length > MAX_LOT_BIDS) {
@@ -544,7 +570,7 @@ export function submitBid(state, participantId, requestedAmount, nowMs = Date.no
 
 export function finalizeCurrentLot(
   state,
-  { actorId = null, requireAdmin = false, nowMs = Date.now(), autoAdvanceMs = 5400 } = {}
+  { actorId = null, requireAdmin = false, nowMs = Date.now(), autoAdvanceMs = 3000 } = {}
 ) {
   if (requireAdmin) {
     const err = assertAdmin(state, actorId);
