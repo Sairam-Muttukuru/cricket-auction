@@ -15,6 +15,16 @@ export function getParticipantId() {
   return id;
 }
 
+export function saveParticipantId(id) {
+  if (typeof window === 'undefined') return '';
+  const clean = String(id || '').trim().slice(0, 64);
+  if (clean && /^p_[A-Za-z0-9_-]+$/.test(clean)) {
+    window.localStorage.setItem(PID_KEY, clean);
+    return clean;
+  }
+  return '';
+}
+
 export function getSavedDisplayName() {
   if (typeof window === 'undefined') return '';
   return window.localStorage.getItem(NAME_KEY) || '';

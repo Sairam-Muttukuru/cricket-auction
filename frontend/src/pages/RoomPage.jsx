@@ -13,6 +13,7 @@ import {
   getParticipantId,
   getSavedDisplayName,
   saveDisplayName,
+  saveParticipantId,
 } from '../utils/identity.js';
 import { useVoiceChat } from '../hooks/useVoiceChat.js';
 import {
@@ -415,7 +416,21 @@ export function RoomPage() {
   const navigate = useNavigate();
   const roomCode = (rawCode || '').toUpperCase();
 
-  const selfId = useMemo(() => getParticipantId(), []);
+  // Support switching devices seamlessly via ?pid=<id>&name=<name> private link!
+  const selfId = useMemo(() => {
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      const qPid = sp.get('pid');
+      const qName = sp.get('name');
+      const saved = qPid ? saveParticipantId(qPid) : '';
+      if (qName) saveDisplayName(qName);
+      if (qPid || qName) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+      if (saved) return saved;
+    }
+    return getParticipantId();
+  }, []);
   const [nameInput, setNameInput] = useState(getSavedDisplayName());
   const [joinedName, setJoinedName] = useState(getSavedDisplayName());
 
@@ -430,6 +445,9 @@ export function RoomPage() {
   const [showRenameModal, setShowRenameModal] = useState(false);
   const [renameValue, setRenameValue] = useState(getSavedDisplayName());
   const [showEndConfirm, setShowEndConfirm] = useState(false);
+  const [showRoomInfo, setShowRoomInfo] = useState(false);
+  const [showRulesModal, setShowRulesModal] = useState(false);
+  const [copiedPrivate, setCopiedPrivate] = useState(false);
   const prevCountdownRef = useRef(0);
   const prevRoomStatusRef = useRef(null);
   const goFlashTimerRef = useRef(null);
@@ -459,13 +477,17 @@ export function RoomPage() {
   }, [openPanel]);
 
   useEffect(() => {
-    if (!openPanel) return;
+    if (!openPanel && !showRoomInfo && !showRulesModal) return;
     const onKey = (e) => {
-      if (e.key === 'Escape') setOpenPanel(null);
+      if (e.key === 'Escape') {
+        setOpenPanel(null);
+        setShowRoomInfo(false);
+        setShowRulesModal(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [openPanel]);
+  }, [openPanel, showRoomInfo, showRulesModal]);
 
   const togglePanel = useCallback((panelId) => {
     setOpenPanel((prev) => (prev === panelId ? null : panelId));
@@ -1019,6 +1041,25 @@ export function RoomPage() {
               className="rounded-lg border border-[#94b3e0]/20 bg-[#060a14] px-2.5 py-1.5 text-xs font-semibold text-[#cbd5e1]"
             >
               {soundOn ? '🔊' : '🔇'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowRoomInfo(true)}
+              title="Room info & switch device link"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-orange-400/35 bg-orange-500/12 px-2.5 py-1.5 text-xs font-bold text-orange-200 transition hover:bg-orange-500/22 hover:text-white"
+            >
+              <span>Room Info</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowRulesModal(true)}
+              aria-label="Game rules and auction info"
+              title="Game rules & player counts"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#94b3e0]/25 bg-[#060a14] font-serif text-sm font-black italic text-orange-200 transition hover:border-orange-400/55 hover:bg-orange-500/15 hover:text-white"
+            >
+              i
             </button>
 
             <button
@@ -2486,6 +2527,273 @@ export function RoomPage() {
       )}
 
       {/* Change Display Name Modal */}
+      {/* Room Info & Private Switch-Device Link Modal */}
+      {showRoomInfo && (() => {
+        const publicUrl = `${window.location.origin}/room/${room.code}`;
+        const privateUrl = `${window.location.origin}/room/${room.code}?pid=${encodeURIComponent(
+          selfId
+        )}&name=${encodeURIComponent(joinedName || 'Player')}`;
+
+        const copyText = (text, onDone) => {
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(text).catch(() => {
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              ta.remove();
+            });
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          onDone();
+        };
+
+        return (
+          <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-lg rounded-3xl border border-orange-400/35 bg-[#0b101d] p-6 shadow-2xl">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-orange-300">
+                    Room Info • Switch Device
+                  </div>
+                  <h3 className="mt-1 font-display text-2xl font-black text-white">
+                    {room.name}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowRoomInfo(false)}
+                  aria-label="Close room info"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] text-sm font-black text-slate-200 hover:border-rose-400/50 hover:bg-rose-500/20 hover:text-rose-200"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Room Code & Status */}
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-white/10 bg-[#060912] p-3">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Room Code</div>
+                  <div className="mt-0.5 font-mono text-xl font-black tracking-widest text-orange-300">
+                    {room.code}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-[#060912] p-3">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Your Team</div>
+                  <div className="mt-0.5 flex items-center gap-2 font-display text-lg font-black text-white">
+                    {myTeam ? (
+                      <>
+                        <TeamLogo team={myTeam} size="xs" />
+                        <span>{myTeam.code}</span>
+                      </>
+                    ) : (
+                      <span className="text-slate-400">Not Claimed</span>
+                    )}
+                    {isAdmin && (
+                      <span className="rounded bg-orange-500/20 px-1.5 py-0.5 text-[9px] text-orange-200">
+                        ADMIN
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Private Resume Link for switching to phone/laptop mid-auction! */}
+              <div className="mt-4 rounded-2xl border border-orange-400/40 bg-orange-500/[0.08] p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-orange-200">
+                    📱 Private Room Link (Switch Device)
+                  </span>
+                  <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-black uppercase text-rose-200">
+                    Keep Private
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-300">
+                  Open this link on your phone or another laptop to continue bidding with <strong className="text-white">your exact team{isAdmin ? ' & Admin controls' : ''}</strong>!
+                </p>
+                <div className="mt-2.5 flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={privateUrl}
+                    className="min-w-0 flex-1 rounded-xl border border-white/15 bg-[#060912] px-3 py-2 font-mono text-[11px] text-orange-100 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyText(privateUrl, () => {
+                        setCopiedPrivate(true);
+                        showToast('success', '📱 Private device-switch link copied!');
+                        setTimeout(() => setCopiedPrivate(false), 2200);
+                      })
+                    }
+                    className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+                      copiedPrivate
+                        ? 'bg-emerald-500 text-[#04110b]'
+                        : 'bg-gradient-to-r from-[#fb923c] to-[#dc2626] text-white'
+                    }`}
+                  >
+                    {copiedPrivate ? 'Copied ✓' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Public Invite Link for friends */}
+              <div className="mt-3 rounded-2xl border border-white/12 bg-[#060912] p-4">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+                  🔗 Public Invite Link (For Friends)
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={publicUrl}
+                    className="min-w-0 flex-1 rounded-xl border border-white/15 bg-[#0b101d] px-3 py-2 font-mono text-[11px] text-slate-200 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyText(publicUrl, () => {
+                        setCopied(true);
+                        showToast('success', '🔗 Public room invite link copied!');
+                        setTimeout(() => setCopied(false), 2200);
+                      })
+                    }
+                    className="shrink-0 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20"
+                  >
+                    {copied ? 'Copied ✓' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Connected Participants Snapshot */}
+              <div className="mt-4">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Connected Players ({room.participants.filter((p) => p.online).length}/{room.participants.length} online)
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {room.participants.map((p) => {
+                    const pt = room.teams.find((t) => t.id === p.teamId);
+                    return (
+                      <span
+                        key={p.id}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#060912] px-2.5 py-1 text-[11px] font-semibold text-white"
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${p.online ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+                        <span>{p.name}</span>
+                        {pt && <span className="text-orange-300">({pt.code})</span>}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Game Rules & Live Pool Counts Modal (ⓘ Info Icon) */}
+      {showRulesModal && (() => {
+        const totalPool = room.players.length;
+        const soldPool = room.players.filter((p) => p.status === 'sold').length;
+        const unsoldPool = room.players.filter((p) => p.status === 'unsold' || p.status === 'passed').length;
+        const leftPool = room.players.filter((p) => p.status === 'upcoming' || p.status === 'live').length;
+        const rules = [
+          { label: 'Min Players / Team', value: room.config.minSquadSize },
+          { label: 'Max Players / Team', value: room.config.maxSquadSize },
+          { label: 'Max Overseas (Squad)', value: room.config.maxOverseasInSquad ?? 6 },
+          { label: 'Max Overseas (Playing XI)', value: room.config.maxOverseasInXi ?? 4 },
+          { label: 'Min Indian (Playing XI)', value: room.config.minDomesticInXi ?? (11 - (room.config.maxOverseasInXi ?? 4)) },
+          { label: 'Substitutes Allowed', value: room.config.maxSubstitutes ?? 4 },
+          { label: 'Starting Purse', value: formatInr(room.config.startingPurse) },
+          { label: 'Bid Increment', value: formatInr(room.config.bidIncrement) },
+          { label: 'Bid Timer', value: `${room.config.bidTimerSeconds}s` },
+          { label: 'Total IPL Players', value: totalPool },
+          { label: 'Total Auction Sets', value: room.sets.length },
+          { label: 'Teams (Min / Max)', value: `2 – ${room.teams.length}` },
+        ];
+        return (
+          <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+            <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-orange-400/35 bg-[#0b101d] p-6 shadow-2xl">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-orange-300">
+                    Official T20 Mega Auction Rules
+                  </div>
+                  <h3 className="mt-1 font-display text-2xl font-black text-white">
+                    Game Rules &amp; Player Pool
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowRulesModal(false)}
+                  aria-label="Close game rules"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] text-sm font-black text-slate-200 hover:border-rose-400/50 hover:bg-rose-500/20 hover:text-rose-200"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Live Pool Progress Pills */}
+              <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                <div className="rounded-xl border border-white/10 bg-[#060912] p-3 text-center">
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Total</div>
+                  <div className="mt-0.5 font-mono text-lg font-black text-white">{totalPool}</div>
+                </div>
+                <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-center">
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-emerald-300">Sold</div>
+                  <div className="mt-0.5 font-mono text-lg font-black text-emerald-200">{soldPool}</div>
+                </div>
+                <div className="rounded-xl border border-rose-400/25 bg-rose-500/10 p-3 text-center">
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-rose-300">Unsold</div>
+                  <div className="mt-0.5 font-mono text-lg font-black text-rose-200">{unsoldPool}</div>
+                </div>
+                <div className="col-span-3 rounded-xl border border-orange-400/25 bg-orange-500/10 p-3 text-center sm:col-span-1">
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-orange-300">Remaining</div>
+                  <div className="mt-0.5 font-mono text-lg font-black text-orange-200">{leftPool}</div>
+                </div>
+              </div>
+
+              {/* All Configured Rules Grid */}
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {rules.map((r) => (
+                  <div key={r.label} className="rounded-xl border border-white/10 bg-[#060912] px-3.5 py-2.5">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      {r.label}
+                    </div>
+                    <div className="mt-0.5 font-display text-xl font-black text-orange-200">
+                      {r.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Concise Auction Gameplay Highlights */}
+              <div className="mt-4 rounded-2xl border border-white/10 bg-[#060912] p-4 text-xs leading-relaxed text-slate-300">
+                <div className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-orange-300">
+                  How It Works
+                </div>
+                <ul className="space-y-1.5 list-disc pl-4">
+                  <li><strong className="text-white">First Bid Priority:</strong> Exact FIFO server queue — whoever clicks Bid first holds Priority #1.</li>
+                  <li><strong className="text-white">Auto-Advance:</strong> After every Sold or Unsold lot, the next player opens automatically.</li>
+                  <li><strong className="text-white">Offline Protection:</strong> If any team disconnects, bidding pauses until everyone reconnects and marks Ready.</li>
+                  <li><strong className="text-white">Unsold Round:</strong> Each team shortlists at least 7 unsold players, then only shortlisted players return for Round 2.</li>
+                  <li><strong className="text-white">Playing XI &amp; Subs:</strong> After bidding, drag-and-drop your 11 (max {room.config.maxOverseasInXi ?? 4} overseas) + {room.config.maxSubstitutes ?? 4} substitutes, pick Captain, Vice-Captain &amp; Wicketkeeper.</li>
+                  <li><strong className="text-white">Smart Auto-Fill:</strong> Any team below the minimum squad size is cleverly filled from missing roles automatically.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {showRenameModal && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
           <form
