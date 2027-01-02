@@ -8,13 +8,6 @@ const POSE_LIST = [
   { key: 'sold', src: '/images/auctioneer/sold.jpg', alt: 'Auctioneer hammer down sold' },
 ];
 
-const POSE_META = {
-  idle: { badge: 'ON STAGE', badgeCls: 'border-orange-300/40 bg-[#090b12]/80 text-orange-200', ring: '#fb923c' },
-  bidding: { badge: 'LIVE CALL', badgeCls: 'border-orange-400/55 bg-orange-500/22 text-orange-100', ring: '#fb923c' },
-  urgent: { badge: 'FINAL CALL', badgeCls: 'border-rose-400/60 bg-rose-500/25 text-rose-100', ring: '#fb7185' },
-  sold: { badge: 'SOLD!', badgeCls: 'border-emerald-400/60 bg-emerald-500/25 text-emerald-100', ring: '#10b981' },
-};
-
 let activeTtsAudio = null;
 let activeTtsAbort = null;
 let geminiTtsAvailable = true;
@@ -145,9 +138,19 @@ function spokenAmount(amount = 0) {
   return `${remLakhs} lakh`;
 }
 
+function rolePhrase(role = '') {
+  if (role === 'wicketkeeper') return 'a wicketkeeper';
+  if (role === 'all_rounder') return 'an all-rounder';
+  if (role === 'pace_bowler') return 'a fast bowler';
+  if (role === 'spin_bowler') return 'a spinner';
+  return 'a batter';
+}
+
 function buildAuctioneerLine({
   mode,
   playerName,
+  playerRole,
+  playerCountry,
   basePrice,
   currentBid,
   minNextBid,
@@ -158,14 +161,14 @@ function buildAuctioneerLine({
 }) {
   if (mode === 'sold') {
     return {
-      text: `Sold. ${playerName} to ${teamCode} for ${formatInr(soldPrice)}.`,
+      text: `Sold! ${playerName} goes to ${teamCode} for ${formatInr(soldPrice)}.`,
       spoken: `Sold! ${playerName} to ${teamCode} for ${spokenAmount(soldPrice)}.`,
       key: `sold-${playerName}-${teamCode}-${soldPrice}`,
     };
   }
   if (mode === 'unsold') {
     return {
-      text: `${playerName} remains unsold.`,
+      text: `No bids for ${playerName}. Remains unsold.`,
       spoken: `Unsold. ${playerName}.`,
       key: `unsold-${playerName}`,
     };
@@ -173,13 +176,13 @@ function buildAuctioneerLine({
   if (mode === 'urgent') {
     if (timeLeftSec <= 2) {
       return {
-        text: `Final call — ${formatInr(currentBid)} with ${teamCode}.`,
+        text: `Final call! ${formatInr(currentBid)} with ${teamCode}.`,
         spoken: `Final call. ${spokenAmount(currentBid)} with ${teamCode}.`,
         key: `final-${playerName}-${currentBid}-${teamCode}`,
       };
     }
     return {
-      text: `Fair warning. ${formatInr(currentBid)} with ${teamCode}.`,
+      text: `Fair warning — ${formatInr(currentBid)} with ${teamCode}.`,
       spoken: `Fair warning. ${spokenAmount(currentBid)} with ${teamCode}.`,
       key: `warn-${playerName}-${currentBid}-${teamCode}`,
     };
@@ -188,7 +191,7 @@ function buildAuctioneerLine({
     const highWar = currentBid >= 10 * INR_CRORE;
     if (highWar) {
       return {
-        text: `${formatInr(currentBid)} with ${teamCode}. Next bid ${formatInr(minNextBid)}.`,
+        text: `${formatInr(currentBid)} with ${teamCode}. Looking for ${formatInr(minNextBid)}.`,
         spoken: `${spokenAmount(currentBid)} with ${teamCode}.`,
         key: `bid-${playerName}-${currentBid}-${teamCode}`,
       };
@@ -203,7 +206,7 @@ function buildAuctioneerLine({
         spoken: `${spokenAmount(currentBid)} with ${teamCode}.`,
       },
       {
-        text: `${teamCode} holds ${formatInr(currentBid)}. Next is ${formatInr(minNextBid)}.`,
+        text: `${teamCode} holds ${formatInr(currentBid)}. Next bid ${formatInr(minNextBid)}.`,
         spoken: `${teamCode} at ${spokenAmount(currentBid)}.`,
       },
     ];
@@ -215,17 +218,16 @@ function buildAuctioneerLine({
     };
   }
   return {
-    text: `${playerName}. Base price ${formatInr(basePrice)}.`,
-    spoken: `${playerName}. Base price ${spokenAmount(basePrice)}.`,
+    text: `Next up, ${rolePhrase(playerRole)} from ${playerCountry || 'IPL'}: ${playerName}! Starting at ${formatInr(basePrice)}.`,
+    spoken: `Next up, ${rolePhrase(playerRole)} from ${playerCountry || 'IPL'}, ${playerName}. Starting at ${spokenAmount(basePrice)}.`,
     key: `idle-${playerName}`,
   };
 }
 
 /**
- * Compact, above-the-fold Live Auctioneer Broadcast Panel.
- * - Automatically clears stale chat lines when a new player enters the block!
- * - Stacked preloaded 4-pose portrait with silky 500ms crossfade
- * - Clean conversational speech bubble matching the Sunset Ember & Crimson stage
+ * Compact inline Auctioneer + crisp white pointed speech bubble,
+ * placed cleanly right ABOVE the active player's name inside the spotlight card!
+ * All 4 poses are preloaded & smoothly crossfade (500ms ease-out, zero flicker).
  */
 export function LiveAuctioneer({
   activePlayer,
@@ -237,9 +239,7 @@ export function LiveAuctioneer({
   soundOn = true,
 }) {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [feed, setFeed] = useState([]);
   const lastSpokenKeyRef = useRef('');
-  const prevPlayerIdRef = useRef(null);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.speechSynthesis) return;
@@ -258,8 +258,7 @@ export function LiveAuctioneer({
   }, [activeLot, highestTeam, lastResult, timeLeftSec]);
 
   const poseKey = mode === 'unsold' ? 'idle' : mode;
-  const meta = POSE_META[poseKey] || POSE_META.idle;
-  const accent = highestTeam?.color || meta.ring;
+  const accent = highestTeam?.color || (mode === 'urgent' ? '#fb7185' : '#fb923c');
 
   const line = useMemo(() => {
     if (!activeLot && lastResult) {
@@ -273,6 +272,8 @@ export function LiveAuctioneer({
     return buildAuctioneerLine({
       mode,
       playerName: activePlayer?.name || 'the next player',
+      playerRole: activePlayer?.role || 'batter',
+      playerCountry: activePlayer?.country || 'India',
       basePrice: activeLot?.basePrice || 0,
       currentBid: activeLot?.currentBid || activeLot?.basePrice || 0,
       minNextBid: minNextBid || 0,
@@ -280,25 +281,7 @@ export function LiveAuctioneer({
       timeLeftSec: timeLeftSec || 0,
       bidCount: (activeLot?.bids || []).length,
     });
-  }, [activeLot, activePlayer?.name, highestTeam?.code, lastResult, minNextBid, mode, timeLeftSec]);
-
-  // Clear stale calls from the PREVIOUS player immediately when a new lot opens!
-  useEffect(() => {
-    const curId = activePlayer?.id || null;
-    if (curId && curId !== prevPlayerIdRef.current) {
-      prevPlayerIdRef.current = curId;
-      setFeed([]);
-    }
-  }, [activePlayer?.id]);
-
-  // Append unique line for the current player (keep max 2 crisp bubbles so card stays compact!)
-  useEffect(() => {
-    if (!line.key) return;
-    setFeed((prev) => {
-      if (prev.length > 0 && prev[prev.length - 1].key === line.key) return prev;
-      return [...prev.slice(-1), { key: line.key, text: line.text, mode, accent }];
-    });
-  }, [line.key, line.text, mode, accent]);
+  }, [activeLot, activePlayer?.name, activePlayer?.role, activePlayer?.country, highestTeam?.code, lastResult, minNextBid, mode, timeLeftSec]);
 
   useEffect(() => {
     if (!soundOn || !voiceEnabled) {
@@ -318,38 +301,15 @@ export function LiveAuctioneer({
   useEffect(() => () => stopAllSpeech(), []);
 
   return (
-    <div
-      className="flex flex-col overflow-hidden rounded-3xl border bg-gradient-to-b from-[#0e1526]/95 via-[#0a101e]/95 to-[#070b14]/98 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] transition-colors duration-500"
-      style={{ borderColor: `${accent}45` }}
-    >
-      {/* Compact Header */}
-      <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#060912]/85 px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-          <span className="font-display text-xs font-extrabold uppercase tracking-[0.2em] text-[#fff7ed]">
-            Auctioneer Desk
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            const next = !voiceEnabled;
-            setVoiceEnabled(next);
-            if (!next) stopAllSpeech();
-          }}
-          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider transition ${
-            voiceEnabled && soundOn
-              ? 'border-emerald-400/45 bg-emerald-500/18 text-emerald-200 hover:bg-emerald-500/28'
-              : 'border-white/15 bg-white/[0.04] text-slate-400 hover:text-white'
-          }`}
-        >
-          {voiceEnabled && soundOn ? '🎙 On' : '🔇 Off'}
-        </button>
-      </div>
-
-      {/* Crisp Broadcast Studio Crop — fits comfortably above the fold! */}
-      <div className="relative h-[230px] w-full overflow-hidden bg-[#060912] sm:h-[255px]">
+    <div className="flex items-center justify-center gap-3 sm:justify-start">
+      {/* Compact studio portrait nestled right above the player's name */}
+      <div
+        className="relative h-20 w-[72px] shrink-0 overflow-hidden rounded-2xl border-2 bg-[#060912] shadow-xl transition-colors duration-500 sm:h-24 sm:w-[86px]"
+        style={{
+          borderColor: accent,
+          boxShadow: `0 10px 28px -8px ${accent}66`,
+        }}
+      >
         {POSE_LIST.map((pose) => {
           const isActive = pose.key === poseKey;
           return (
@@ -360,52 +320,44 @@ export function LiveAuctioneer({
               loading="eager"
               decoding="async"
               className={`absolute inset-0 h-full w-full object-cover object-[center_14%] transition-all duration-500 ease-out ${
-                isActive ? 'scale-100 opacity-100' : 'scale-[1.03] opacity-0'
+                isActive ? 'scale-100 opacity-100' : 'scale-[1.04] opacity-0'
               }`}
             />
           );
         })}
-
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0a101e] via-[#0a101e]/45 to-transparent" />
-        <span
-          className={`absolute bottom-2.5 left-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider backdrop-blur-md transition-colors duration-300 ${meta.badgeCls}`}
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-current" />
-          {meta.badge}
-        </span>
       </div>
 
-      {/* Clean Conversational Message Box (only current player's calls!) */}
-      <div className="space-y-2 p-3.5">
-        {feed.map((item, idx) => {
-          const isLatest = idx === feed.length - 1;
-          return (
-            <div
-              key={item.key}
-              className={`rounded-2xl rounded-tl-sm border px-3 py-2 transition-all duration-300 ${
-                isLatest
-                  ? 'border-white/14 bg-[#121c30] shadow-md'
-                  : 'border-white/[0.06] bg-white/[0.025] opacity-55'
-              }`}
-              style={isLatest ? { borderLeftWidth: '3px', borderLeftColor: accent } : undefined}
-            >
-              {isLatest && (
-                <div className="mb-0.5 text-[9px] font-extrabold uppercase tracking-[0.18em] text-orange-300">
-                  Auctioneer
-                </div>
-              )}
-              <p
-                className={
-                  isLatest
-                    ? 'font-display text-[15px] font-extrabold leading-snug tracking-wide text-[#fff7ed]'
-                    : 'text-[11px] font-medium text-slate-300'
-                }
-              >
-                {item.text}
-              </p>
-            </div>
-          );
-        })}
+      {/* Crisp bright white conversational speech bubble with left pointer tail! */}
+      <div className="relative min-w-0 flex-1">
+        {/* Left speech-bubble pointer triangle */}
+        <span
+          className="pointer-events-none absolute -left-2 top-1/2 h-4 w-4 -translate-y-1/2 rotate-45 rounded-[2px] bg-[#fffaf5]"
+          aria-hidden="true"
+        />
+        <div className="relative flex items-start justify-between gap-2 rounded-2xl bg-[#fffaf5] px-4 py-2.5 text-left text-[#111827] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.65)] sm:px-5 sm:py-3">
+          <p
+            key={line.key}
+            className="text-sm font-bold leading-snug text-[#111827] sm:text-[15px]"
+          >
+            {line.text}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !voiceEnabled;
+              setVoiceEnabled(next);
+              if (!next) stopAllSpeech();
+            }}
+            title={voiceEnabled ? 'Mute auctioneer voice' : 'Unmute auctioneer voice'}
+            className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] transition ${
+              voiceEnabled && soundOn
+                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25'
+                : 'border-slate-300 bg-slate-100 text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            {voiceEnabled && soundOn ? '🎙' : '🔇'}
+          </button>
+        </div>
       </div>
     </div>
   );

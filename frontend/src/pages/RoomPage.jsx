@@ -1416,10 +1416,10 @@ export function RoomPage() {
             onOpenSquads={() => setShowSquads(true)}
           />
         ) : (
-          /* ================== LIVE / PAUSED AUCTION VIEW (Balanced Above-the-Fold 12-Col Broadcast Stage!) ================== */
-          <div className="grid gap-4 lg:grid-cols-12 lg:items-start">
-            {/* Left/Main Bidding Arena (8 cols) */}
-            <div className="space-y-4 lg:col-span-8">
+          /* ================== LIVE / PAUSED AUCTION VIEW (Full-Width Broadcast Stage!) ================== */
+          <div className="space-y-4">
+            {/* Main Bidding Arena (Full width, Auctioneer integrated cleanly above player name!) */}
+            <div className="space-y-4">
               {/* Active Player Spotlight Card — Crisp Broadcast Hero fitting 100% ABOVE the fold! */}
               <div
                 className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-[#10182b] via-[#0b1120] to-[#070a13] p-4 shadow-[0_26px_70px_-24px_rgba(0,0,0,0.92)] transition-colors duration-300 sm:p-5"
@@ -1550,9 +1550,9 @@ export function RoomPage() {
                       />
                     </div>
 
-                    {/* Player Details — Balanced Above-the-Fold Broadcast Layout */}
-                    <div className="relative mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
-                      <div className="relative mx-auto h-52 w-44 shrink-0 overflow-hidden rounded-2xl border-2 border-orange-400/55 bg-[#060912] shadow-[0_20px_50px_-12px_rgba(249,115,22,0.28)] sm:mx-0 sm:h-56 sm:w-48">
+                    {/* Player Details — Player Portrait Left | Inline Auctioneer + Speech Bubble ABOVE Name Right! */}
+                    <div className="relative mt-4 flex flex-col gap-5 sm:flex-row sm:items-stretch sm:gap-6">
+                      <div className="relative mx-auto h-64 w-52 shrink-0 overflow-hidden rounded-2xl border-2 border-orange-400/55 bg-[#060912] shadow-[0_22px_54px_-12px_rgba(249,115,22,0.28)] sm:mx-0 sm:h-auto sm:min-h-[256px] sm:w-52 lg:w-56">
                         <PlayerPhoto
                           player={activePlayer}
                           badgeSize="lg"
@@ -1570,41 +1570,50 @@ export function RoomPage() {
                         </span>
                       </div>
 
-                      <div className="min-w-0 flex-1 text-center sm:text-left">
-                        <div className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-orange-300">
-                          {PLAYER_ROLE_LABELS[activePlayer.role] || activePlayer.role} •{' '}
-                          {activePlayer.country}
-                        </div>
-                        <h2 className="mt-1 font-display text-3xl font-black tracking-tight text-[#fff7ed] sm:text-4xl lg:text-[44px] lg:leading-none">
-                          {activePlayer.name}
-                        </h2>
-                        <PlayerProfilePills
-                          player={activePlayer}
-                          size="sm"
-                          className="mt-2 justify-center sm:justify-start"
+                      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3.5 text-center sm:text-left">
+                        {/* Inline Auctioneer Portrait + Crisp White Pointed Speech Bubble (exact reference placement!) */}
+                        <LiveAuctioneer
+                          activePlayer={activePlayer}
+                          activeLot={activeLot}
+                          highestTeam={highestTeam}
+                          minNextBid={minNextBid}
+                          timeLeftSec={timeLeftSec}
+                          lastResult={room.lastResult}
+                          soundOn={soundOn}
                         />
-                        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-orange-400/35 bg-[#060912]/85 px-3 py-1 text-xs font-medium text-slate-200">
-                            Base:{' '}
-                            <span className="font-mono text-sm font-black text-orange-200">
+
+                        {/* Player Name + Role on Left | Base Price Badge on Right */}
+                        <div className="flex flex-col items-center justify-between gap-3 sm:flex-row sm:items-center">
+                          <div className="min-w-0">
+                            <h2 className="font-display text-3xl font-black tracking-tight text-[#fff7ed] sm:text-4xl lg:text-[46px] lg:leading-none">
+                              {activePlayer.name}
+                            </h2>
+                            <div className="mt-1 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-orange-200/90 sm:justify-start">
+                              <span>{activePlayer.country}</span>
+                              <span className="h-1 w-1 rounded-full bg-orange-400/70" />
+                              <span>{PLAYER_ROLE_LABELS[activePlayer.role] || activePlayer.role}</span>
+                            </div>
+                            <PlayerProfilePills
+                              player={activePlayer}
+                              size="sm"
+                              className="mt-2 justify-center sm:justify-start"
+                            />
+                          </div>
+
+                          <div className="shrink-0 rounded-2xl border border-orange-300/40 bg-gradient-to-br from-[#fb923c] to-[#ea580c] px-4 py-2.5 text-center shadow-[0_12px_28px_-10px_rgba(249,115,22,0.65)]">
+                            <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-orange-100/90">
+                              Base Price
+                            </div>
+                            <div className="font-display text-2xl font-black leading-none text-[#fff7ed]">
                               {formatInr(activeLot.basePrice)}
-                            </span>
-                          </span>
-                          <span
-                            className={`rounded-lg border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider ${
-                              activePlayer.overseas
-                                ? 'border-indigo-400/40 bg-indigo-500/15 text-indigo-200'
-                                : 'border-orange-400/35 bg-orange-500/12 text-orange-200'
-                            }`}
-                          >
-                            {activePlayer.overseas ? 'Overseas' : 'Indian'}
-                          </span>
+                            </div>
+                          </div>
                         </div>
 
                         {/* Real IPL Career Stats Strip */}
                         {activePlayer.stats && activePlayer.stats.matches > 0 && (
-                          <div className="mt-3">
-                            <div className="grid grid-cols-5 gap-1.5">
+                          <div>
+                            <div className="grid grid-cols-5 gap-2">
                               {activePlayer.role === 'pace_bowler' || activePlayer.role === 'spin_bowler' ? (
                                 <>
                                   <StatPill label="MAT" value={activePlayer.stats.matches} />
@@ -2298,19 +2307,6 @@ export function RoomPage() {
                   })}
                 </div>
               </div>
-            </div>
-
-            {/* Dedicated Right 4-Col Auctioneer Host Desk + Conversational Message Box */}
-            <div className="lg:col-span-4 lg:sticky lg:top-[86px]">
-              <LiveAuctioneer
-                activePlayer={activePlayer}
-                activeLot={activeLot}
-                highestTeam={highestTeam}
-                minNextBid={minNextBid}
-                timeLeftSec={timeLeftSec}
-                lastResult={room.lastResult}
-                soundOn={soundOn}
-              />
             </div>
           </div>
         )}
