@@ -48,6 +48,31 @@ function formatMsTime(ms) {
   return `${hh}:${mm}:${ss}.${mmm}`;
 }
 
+/** Google Meet–style animated emerald equalizer bars reacting live to audio level */
+function SpeakingBars({ level = 0.5, active = false, className = '' }) {
+  const clamped = active ? Math.max(0.28, Math.min(1, level)) : 0;
+  const heights = active
+    ? [
+        Math.max(4, Math.round(clamped * 10)),
+        Math.max(6, Math.round(clamped * 15)),
+        Math.max(4, Math.round(clamped * 11)),
+      ]
+    : [3, 3, 3];
+  return (
+    <span className={`inline-flex h-4 items-center gap-[2px] ${className}`} aria-hidden="true">
+      {heights.map((h, i) => (
+        <span
+          key={i}
+          className={`w-[3px] rounded-full transition-all duration-100 ${
+            active ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]' : 'bg-slate-600/60'
+          }`}
+          style={{ height: `${h}px` }}
+        />
+      ))}
+    </span>
+  );
+}
+
 function formatMiniStat(player) {
   const s = player?.stats;
   if (!s || !s.matches) return player?.country || '';
@@ -918,6 +943,18 @@ export function RoomPage() {
   const isUrgent = room.status === 'live' && activeLot && timeLeftSec > 0 && timeLeftSec <= 4;
 
   const voicePeerMap = new Map((room.voicePeers || []).map((p) => [p.id, p]));
+  const activeSpeakers = (room.voicePeers || [])
+    .filter((vp) => !vp.muted && voice.speakingIds?.has(vp.id))
+    .map((vp) => {
+      const p = room.participants.find((x) => x.id === vp.id);
+      const t = p ? room.teams.find((tm) => tm.id === p.teamId) : null;
+      return {
+        id: vp.id,
+        name: vp.id === selfId ? 'You' : (p?.name || 'Guest'),
+        teamCode: t?.code || '',
+        level: voice.audioLevels?.[vp.id] || 0.5,
+      };
+    });
   const unsoldOrPassedCount = room.players.filter(
     (p) => p.status === 'unsold' || p.status === 'passed'
   ).length;
@@ -1054,24 +1091,33 @@ export function RoomPage() {
               )}
             </button>
 
-            {/* Quick Voice Mute/Leave when connected */}
+            {/* Quick Voice Mute/Leave + Live Speaking Chip when connected */}
             {voice.joined && (
               <>
+                {activeSpeakers.length > 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/55 bg-emerald-500/18 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 shadow-[0_0_16px_-6px_rgba(16,185,129,0.7)]">
+                    <SpeakingBars active level={activeSpeakers[0].level} />
+                    <span className="max-w-[96px] truncate">{activeSpeakers[0].name}</span>
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={voice.toggleMute}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                  title={voice.muted ? 'Unmute your microphone' : 'Mute your microphone'}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
                     voice.muted
-                      ? 'border-rose-400/40 bg-rose-500/15 text-rose-200'
-                      : 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                      ? 'border-rose-400/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30'
+                      : voice.speakingIds?.has(selfId)
+                      ? 'border-emerald-300 bg-emerald-500/30 text-white shadow-[0_0_16px_-4px_rgba(52,211,153,0.85)]'
+                      : 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
                   }`}
                 >
-                  {voice.muted ? '🔇 Muted' : '🎙 Live'}
+                  {voice.muted ? '🔇 Muted' : '🎙 Mic On'}
                 </button>
                 <button
                   type="button"
                   onClick={voice.leaveVoice}
-                  className="rounded-lg border border-[#94b3e0]/20 bg-[#060a14] px-2.5 py-1.5 text-xs font-semibold text-[#cbd5e1] hover:bg-white/10"
+                  className="rounded-lg border border-[#94b3e0]/20 bg-[#060a14] px-2.5 py-1.5 text-xs font-semibold text-[#cbd5e1] hover:border-rose-400/40 hover:bg-rose-500/15 hover:text-rose-200"
                 >
                   Leave
                 </button>
@@ -1147,6 +1193,18 @@ export function RoomPage() {
           <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-2 text-xs text-rose-200">
             {voice.error}
           </div>
+        )}
+
+        {/* Autoplay blocked unlock prompt (Chrome/Safari/mobile) */}
+        {voice.joined && voice.autoplayBlocked && (
+          <button
+            type="button"
+            onClick={voice.unlockAudio}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 py-2.5 text-xs font-extrabold text-amber-100 shadow-lg transition hover:bg-amber-500/25"
+          >
+            <span>🔊</span>
+            <span>Browser paused incoming voice — tap here to hear everyone live!</span>
+          </button>
         )}
 
         {/* Inline Paused / Offline Player Ready-Gate Banner (never covers player face or chat button!) */}
@@ -1445,11 +1503,17 @@ export function RoomPage() {
                 <div className="mt-3 flex flex-wrap gap-2.5">
                   {room.participants.map((p) => {
                     const pTeam = room.teams.find((t) => t.id === p.teamId);
-                    const inVoice = voicePeerMap.has(p.id);
+                    const vp = voicePeerMap.get(p.id);
+                    const inVoice = Boolean(vp);
+                    const isSpeaking = inVoice && !vp.muted && voice.speakingIds?.has(p.id);
                     return (
                       <div
                         key={p.id}
-                        className="inline-flex items-center gap-2 rounded-xl border border-[#94b3e0]/15 bg-[#060a14]/80 px-3 py-2 text-xs"
+                        className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition ${
+                          isSpeaking
+                            ? 'border-emerald-400/80 bg-emerald-500/15 ring-2 ring-emerald-400/40 shadow-[0_0_16px_-6px_rgba(16,185,129,0.75)]'
+                            : 'border-[#94b3e0]/15 bg-[#060a14]/80'
+                        }`}
                       >
                         <span
                           className={`h-2 w-2 rounded-full ${
@@ -1460,9 +1524,17 @@ export function RoomPage() {
                         {p.id === room.adminId && <span title="Room Admin">👑</span>}
                         {pTeam && <TeamLogo team={pTeam} size="xs" />}
                         {inVoice && (
-                          <span title="In Voice Chat" className="text-emerald-300">
-                            {voicePeerMap.get(p.id)?.muted ? '🔇' : '🎙'}
-                          </span>
+                          isSpeaking ? (
+                            <SpeakingBars active level={voice.audioLevels?.[p.id] || 0.5} />
+                          ) : vp.muted ? (
+                            <span title="Muted in Voice Chat" className="rounded bg-rose-500/20 px-1 py-0.5 text-[10px] text-rose-300">
+                              🔇
+                            </span>
+                          ) : (
+                            <span title="In Voice Chat (Unmuted)" className="text-emerald-300">
+                              🎙
+                            </span>
+                          )
                         )}
                         {isAdmin && p.id !== selfId && (
                           <button
@@ -1535,14 +1607,18 @@ export function RoomPage() {
                   const needs = getTeamNeeds(t, room.config);
                   const isLead = activeLot?.highestTeamId === t.id;
                   const isMine = t.ownerId === selfId;
-                  const inVoice = t.ownerId && voicePeerMap.has(t.ownerId);
+                  const vp = t.ownerId ? voicePeerMap.get(t.ownerId) : null;
+                  const inVoice = Boolean(vp);
+                  const isSpeaking = inVoice && !vp.muted && voice.speakingIds?.has(t.ownerId);
                   return (
                     <button
                       key={t.id}
                       type="button"
                       onClick={() => setRosterModalTeamId(t.id)}
                       className={`group flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition ${
-                        isLead
+                        isSpeaking
+                          ? 'border-emerald-400 bg-emerald-500/15 ring-2 ring-emerald-400/50 shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)]'
+                          : isLead
                           ? 'border-[#fb923c]/80 bg-[#fb923c]/18 shadow-[0_0_20px_-8px_rgba(249,115,22,0.55)]'
                           : isMine
                           ? 'border-[#fb923c]/40 bg-[#111b30]/90 hover:border-[#fb923c]/70'
@@ -1550,7 +1626,23 @@ export function RoomPage() {
                       }`}
                     >
                       <div className="flex min-w-0 items-center gap-2">
-                        <TeamLogo team={t} size="sm" />
+                        <div className="relative shrink-0">
+                          <TeamLogo team={t} size="sm" />
+                          {inVoice && (
+                            <span
+                              title={isSpeaking ? 'Speaking' : vp.muted ? 'Muted' : 'Mic On'}
+                              className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border border-[#060a14] text-[9px] shadow ${
+                                isSpeaking
+                                  ? 'bg-emerald-400 text-[#04110b] animate-pulse'
+                                  : vp.muted
+                                  ? 'bg-rose-500 text-white'
+                                  : 'bg-emerald-600 text-white'
+                              }`}
+                            >
+                              {vp.muted ? '🔇' : '🎙'}
+                            </span>
+                          )}
+                        </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1">
                             <span className="truncate font-display text-xs font-extrabold text-white">
@@ -1561,10 +1653,12 @@ export function RoomPage() {
                                 #1
                               </span>
                             )}
-                            {inVoice && (
-                              <span className="shrink-0 text-[10px]" title="In Voice Chat">
-                                {voicePeerMap.get(t.ownerId)?.muted ? '🔇' : '🎙'}
-                              </span>
+                            {isSpeaking && (
+                              <SpeakingBars
+                                active
+                                level={voice.audioLevels?.[t.ownerId] || 0.6}
+                                className="shrink-0"
+                              />
                             )}
                           </div>
                           <div className="truncate text-[10px] text-[#9fb2cc]">
@@ -2407,6 +2501,66 @@ export function RoomPage() {
         </div>
       )}
 
+      {/* Floating Google Meet–Style Voice Pill (Bottom-Left, opposite Chat bubble!) */}
+      {voice.joined && openPanel !== 'voice' && (
+        <div className="fixed bottom-5 left-5 z-[80] flex items-center gap-2 rounded-full border border-emerald-400/40 bg-[#0b1221]/95 px-2.5 py-2 shadow-[0_14px_38px_-6px_rgba(0,0,0,0.8)] backdrop-blur-xl">
+          <button
+            type="button"
+            onClick={() => togglePanel('voice')}
+            className="flex items-center gap-2 rounded-full pl-1 pr-2 text-left"
+            title="Open Voice Room"
+          >
+            {activeSpeakers.length > 0 ? (
+              <>
+                <SpeakingBars active level={activeSpeakers[0].level} />
+                <span className="max-w-[110px] truncate text-xs font-extrabold text-emerald-200">
+                  {activeSpeakers[0].name}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                <span className="text-xs font-bold text-white">
+                  {room.voicePeers?.length || 1} in call
+                </span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={voice.toggleMute}
+            title={voice.muted ? 'Unmute Mic' : 'Mute Mic'}
+            className={`flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 ${
+              voice.muted
+                ? 'border-rose-400/60 bg-rose-500 text-white'
+                : 'border-emerald-400/50 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/35'
+            }`}
+          >
+            {voice.muted ? '🔇' : '🎙'}
+          </button>
+          <button
+            type="button"
+            onClick={voice.toggleDeafen}
+            title={voice.deafened ? 'Unmute incoming voice' : 'Deafen incoming voice'}
+            className={`flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 ${
+              voice.deafened
+                ? 'border-amber-400/60 bg-amber-500/25 text-amber-100'
+                : 'border-white/15 bg-white/10 text-white hover:bg-white/20'
+            }`}
+          >
+            {voice.deafened ? '🔕' : '🎧'}
+          </button>
+          <button
+            type="button"
+            onClick={voice.leaveVoice}
+            title="Leave Voice Call"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-rose-400/50 bg-rose-600/85 text-xs font-black text-white transition hover:bg-rose-500 active:scale-95"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* WhatsApp-Style Floating Chat Emoji Button with Unread Message Badge */}
       <button
         type="button"
@@ -3203,11 +3357,17 @@ function RoomSidebar({
                           <span className="font-normal text-[#9fb2cc]">
                             • {t.ownerName || 'Tap to claim'}
                           </span>
-                          {t.ownerId && voicePeerMap.has(t.ownerId) && (
-                            <span className="text-[10px]">
-                              {voicePeerMap.get(t.ownerId)?.muted ? '🔇' : '🎙'}
-                            </span>
-                          )}
+                          {t.ownerId && voicePeerMap.has(t.ownerId) && (() => {
+                            const vp = voicePeerMap.get(t.ownerId);
+                            const isSpk = !vp.muted && voice.speakingIds?.has(t.ownerId);
+                            return isSpk ? (
+                              <SpeakingBars active level={voice.audioLevels?.[t.ownerId] || 0.6} />
+                            ) : (
+                              <span className="text-[10px]">
+                                {vp.muted ? '🔇' : '🎙'}
+                              </span>
+                            );
+                          })()}
                         </div>
                         <div className="text-[10px] text-[#8da3c4]">
                           {needs.squadCount}/{room.config.minSquadSize}–{room.config.maxSquadSize} players
@@ -3351,79 +3511,216 @@ function RoomSidebar({
           </div>
         )}
 
-        {activeTab === 'voice' && (
+        {activeTab === 'voice' && (() => {
+          const drawerSpeakers = (room.voicePeers || []).filter(
+            (vp) => !vp.muted && voice.speakingIds?.has(vp.id)
+          );
+          const firstSpk = drawerSpeakers[0]
+            ? room.participants.find((x) => x.id === drawerSpeakers[0].id)
+            : null;
+          return (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[#fb923c]/25 bg-[#060a14]/80 p-4 text-center">
-              <div className="text-sm font-bold text-white">Live Room Voice Chat</div>
-              <p className="mt-1 text-xs text-[#9fb2cc]">
-                Direct peer-to-peer audio via WebRTC — talk with your friends live while bidding!
+            {/* Google Meet–style Call Controls Card */}
+            <div className="rounded-2xl border border-emerald-400/25 bg-gradient-to-b from-[#0d1729] to-[#060a14] p-4 text-center shadow-inner">
+              <div className="flex items-center justify-center gap-2">
+                <span className={`h-2.5 w-2.5 rounded-full ${voice.joined ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'}`} />
+                <div className="text-sm font-extrabold text-white">
+                  {voice.joined ? 'Live Voice Meeting' : 'Room Voice Meeting'}
+                </div>
+              </div>
+              <p className="mt-1 text-[11px] text-[#9fb2cc]">
+                {voice.joined
+                  ? `${room.voicePeers?.length || 1} connected • ${firstSpk ? `${firstSpk.id === selfId ? 'You are' : `${firstSpk.name} is`} speaking` : 'Quiet right now'}`
+                  : 'Google Meet–style P2P voice chat — see who is talking and who is muted live!'}
               </p>
-              <div className="mt-4 flex justify-center gap-2">
+
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 {voice.joined ? (
                   <>
                     <button
                       type="button"
                       onClick={voice.toggleMute}
-                      className={`rounded-xl px-4 py-2 text-xs font-bold ${
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2.5 text-xs font-extrabold transition active:scale-95 ${
                         voice.muted
-                          ? 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
-                          : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                          ? 'border-rose-400/60 bg-rose-500 text-white shadow-[0_6px_18px_-6px_rgba(244,63,94,0.7)]'
+                          : 'border-emerald-400/50 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30'
                       }`}
                     >
-                      {voice.muted ? '🔇 Unmute Mic' : '🎙 Mute Mic'}
+                      <span>{voice.muted ? '🔇' : '🎙'}</span>
+                      <span>{voice.muted ? 'Unmute Mic' : 'Mute Mic'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={voice.toggleDeafen}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2.5 text-xs font-bold transition active:scale-95 ${
+                        voice.deafened
+                          ? 'border-amber-400/60 bg-amber-500/25 text-amber-100'
+                          : 'border-white/15 bg-[#111b30] text-slate-200 hover:bg-white/10'
+                      }`}
+                      title="Mute/unmute incoming voice audio only"
+                    >
+                      <span>{voice.deafened ? '🔕' : '🎧'}</span>
+                      <span>{voice.deafened ? 'Deafened' : 'Speaker On'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={voice.leaveVoice}
-                      className="rounded-xl border border-[#94b3e0]/25 px-4 py-2 text-xs font-bold text-white"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/50 bg-rose-600/90 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-rose-500 active:scale-95"
                     >
-                      Leave
+                      Leave Call
                     </button>
                   </>
                 ) : (
                   <button
                     type="button"
                     onClick={voice.joinVoice}
-                    className="btn-sheen rounded-xl bg-gradient-to-r from-[#f97316] to-[#dc2626] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#fff7ed]"
+                    className="btn-sheen inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-[0_8px_24px_-8px_rgba(16,185,129,0.7)] transition hover:brightness-110 active:scale-95"
                   >
-                    🎧 Join Voice Channel
+                    <span>🎧</span>
+                    <span>Join Voice Call</span>
                   </button>
                 )}
               </div>
+
+              {voice.joined && voice.autoplayBlocked && (
+                <button
+                  type="button"
+                  onClick={voice.unlockAudio}
+                  className="mt-3 w-full rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-[11px] font-bold text-amber-100 hover:bg-amber-500/25"
+                >
+                  🔊 Tap to Enable Incoming Voice Audio
+                </button>
+              )}
             </div>
 
+            {/* Google Meet–Style Participant Grid */}
             <div className="space-y-2">
-              <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8da3c4]">
-                In Voice ({room.voicePeers?.length || 0})
+              <div className="flex items-center justify-between px-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8da3c4]">
+                <span>Participants in Voice ({room.voicePeers?.length || 0})</span>
+                <span className="text-emerald-300">
+                  {(room.voicePeers || []).filter((vp) => !vp.muted).length} unmuted •{' '}
+                  {(room.voicePeers || []).filter((vp) => vp.muted).length} muted
+                </span>
               </div>
-              {(!room.voicePeers || room.voicePeers.length === 0) ? (
-                <div className="rounded-xl border border-dashed border-[#94b3e0]/15 py-6 text-center text-xs text-[#6f85a6]">
-                  No one in voice yet.
+
+              {!room.voicePeers || room.voicePeers.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#94b3e0]/20 py-8 text-center text-xs text-[#6f85a6]">
+                  No one is in the voice call yet. Tap <strong>Join Voice Call</strong> above!
                 </div>
               ) : (
-                room.voicePeers.map((vp) => {
-                  const p = room.participants.find((x) => x.id === vp.id);
-                  const team = p ? room.teams.find((t) => t.id === p.teamId) : null;
-                  return (
-                    <div
-                      key={vp.id}
-                      className="flex items-center justify-between rounded-xl border border-[#94b3e0]/15 bg-[#060a14]/75 px-3 py-2.5 text-xs"
-                    >
-                      <div className="flex items-center gap-2">
-                        {team && <TeamLogo team={team} size="xs" />}
-                        <span className="font-bold text-white">
-                          {p?.name || 'Guest'}
-                          {vp.id === selfId ? ' (You)' : ''}
-                        </span>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {room.voicePeers.map((vp) => {
+                    const p = room.participants.find((x) => x.id === vp.id);
+                    const team = p ? room.teams.find((t) => t.id === p.teamId) : null;
+                    const isSelf = vp.id === selfId;
+                    const isSpeaking = !vp.muted && voice.speakingIds?.has(vp.id);
+                    const level = voice.audioLevels?.[vp.id] || 0;
+                    const connState = isSelf
+                      ? 'self'
+                      : voice.peerStates?.[vp.id] || (voice.joined ? 'connecting' : 'remote');
+                    return (
+                      <div
+                        key={vp.id}
+                        className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border p-3.5 transition-all duration-150 ${
+                          isSpeaking
+                            ? 'border-emerald-400 bg-gradient-to-br from-emerald-500/20 via-[#0b1520] to-[#060a14] ring-2 ring-emerald-400/50 shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)]'
+                            : vp.muted
+                            ? 'border-rose-400/25 bg-[#090d16]/90'
+                            : 'border-[#94b3e0]/18 bg-[#0b1221]/90'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="relative">
+                            <div
+                              className={`flex h-11 w-11 items-center justify-center rounded-full border-2 transition ${
+                                isSpeaking
+                                  ? 'border-emerald-300 shadow-[0_0_16px_rgba(52,211,153,0.7)]'
+                                  : vp.muted
+                                  ? 'border-rose-400/40 opacity-85'
+                                  : 'border-white/20'
+                              }`}
+                            >
+                              {team ? (
+                                <TeamLogo team={team} size="sm" />
+                              ) : (
+                                <span className="font-display text-sm font-black text-white">
+                                  {(p?.name || 'G').slice(0, 1).toUpperCase()}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Live Mic Status Pill */}
+                          <div
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                              isSpeaking
+                                ? 'border-emerald-300/70 bg-emerald-500/25 text-emerald-100'
+                                : vp.muted
+                                ? 'border-rose-400/45 bg-rose-500/20 text-rose-200'
+                                : 'border-emerald-400/30 bg-emerald-500/12 text-emerald-300'
+                            }`}
+                          >
+                            {isSpeaking ? (
+                              <>
+                                <SpeakingBars active level={level} />
+                                <span>Talking</span>
+                              </>
+                            ) : vp.muted ? (
+                              <>
+                                <span>🔇</span>
+                                <span>Muted</span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                <span>Mic On</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-3 flex items-end justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-extrabold text-white">
+                              {p?.name || 'Guest'}
+                              {isSelf ? ' (You)' : ''}
+                            </div>
+                            <div className="flex items-center gap-1.5 text-[10px] text-[#8da3c4]">
+                              {team && <span className="font-bold text-[#fdba74]">{team.code}</span>}
+                              {!isSelf && connState === 'connected' && (
+                                <span className="text-emerald-300">• Connected</span>
+                              )}
+                              {!isSelf && connState === 'connecting' && (
+                                <span className="text-amber-300">• Connecting…</span>
+                              )}
+                              {!isSelf && connState === 'reconnecting' && (
+                                <span className="text-amber-300">• Reconnecting…</span>
+                              )}
+                              {!isSelf && connState === 'failed' && (
+                                <span className="text-rose-300">• Audio dropped</span>
+                              )}
+                            </div>
+                          </div>
+
+                          {!isSelf && voice.joined && (connState === 'failed' || connState === 'reconnecting') && (
+                            <button
+                              type="button"
+                              onClick={() => voice.reconnectPeer(vp.id)}
+                              className="shrink-0 rounded-lg border border-amber-400/40 bg-amber-500/20 px-2 py-1 text-[10px] font-bold text-amber-100 hover:bg-amber-500/30"
+                            >
+                              Retry
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <span>{vp.muted ? '🔇' : '🟢 🎙'}</span>
-                    </div>
-                  );
-                })
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {activeTab === 'sets' && (
           <div className="space-y-2.5">
